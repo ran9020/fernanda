@@ -11,11 +11,37 @@ F.toast = function (msg, ms, undo) {
 };
 F.sheet = function (html, onMount) {
   var s = $('sheet');
-  s.innerHTML = '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog"><div class="grab"></div>' + html + '</div></div>';
+  s.innerHTML = '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog"><div class="grab-zone"><div class="grab"></div></div>' + html + '</div></div>';
   s.classList.remove('hide'); document.body.style.overflow = 'hidden';
+  swipeToClose(s.querySelector('.sheet'));
   if (onMount) onMount(s.querySelector('.sheet'));
   F.applyLang();
 };
+/* drag a sheet down to close it (from the handle, or from anywhere when scrolled to the top) */
+function swipeToClose(sh) {
+  var y0 = null, dy = 0, t0 = 0, fromGrab = false;
+  sh.addEventListener('touchstart', function (ev) {
+    fromGrab = !!ev.target.closest('.grab-zone');
+    var tag = ev.target.tagName;
+    if (!fromGrab && (sh.scrollTop > 0 || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) { y0 = null; return; }
+    y0 = ev.touches[0].clientY; dy = 0; t0 = Date.now(); sh.style.transition = 'none';
+  }, { passive: true });
+  sh.addEventListener('touchmove', function (ev) {
+    if (y0 == null) return;
+    dy = ev.touches[0].clientY - y0;
+    if (dy <= 0) { sh.style.transform = ''; if (!fromGrab) y0 = null; return; }
+    ev.preventDefault();
+    sh.style.transform = 'translateY(' + dy + 'px)';
+    var sc = sh.parentNode; if (sc) sc.style.background = 'rgba(42,18,21,' + Math.max(0, .55 - dy / 900) + ')';
+  }, { passive: false });
+  sh.addEventListener('touchend', function () {
+    if (y0 == null) return; y0 = null;
+    var fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    sh.style.transition = 'transform .18s ease-out';
+    if (dy > 110 || fast) { sh.style.transform = 'translateY(100%)'; setTimeout(F.close, 170); }
+    else { sh.style.transform = ''; var sc = sh.parentNode; if (sc) sc.style.background = ''; }
+  });
+}
 F.close = function () { var s = $('sheet'); s.classList.add('hide'); s.innerHTML = ''; document.body.style.overflow = ''; S.form = null; };
 function head(title, okLabel) {
   return '<div class="sheet-h"><button class="x" data-a="close">' + t('ביטול') + '</button><span class="h-font">' + title + '</span>' + (okLabel === false ? '<span style="width:40px"></span>' : '<button class="ok" data-a="save">' + (okLabel || t('שמירה')) + '</button>') + '</div>';
@@ -403,7 +429,7 @@ F.habitPick = function () {
 F.settings = function () {
   var a = F.auth(), me = F.me(), m = F.member(me);
   var tone = F.ps('tone', 'dry'), home = F.ps('home', { habits: true, agenda: true, tasks: true, money: true });
-  var h = '<div class="sheet-h"><span class="h-font" style="font-size:24px">' + t('הגדרות') + '</span><button class="x" data-a="close">' + t('סגירה') + '</button></div>';
+  var h = '<div class="sheet-h"><span class="h-font" style="font-size:24px">' + t('הגדרות') + '</span></div>';
   h += '<div class="card sh" style="background:var(--yel);display:flex;gap:12px;align-items:center">' + F.face(me, 52) + '<div class="grow"><div style="font-weight:800;font-size:17px">' + esc(m.name || a.name) + '</div><div style="font-size:12px" class="ltr">' + esc(me) + '</div></div><button class="btn sm wh" data-a="profile">' + t('עריכה') + '</button></div>';
   h += '<div class="lbl">' + esc(F.ferEmoji()) + ' ' + t('פרננדה') + '</div><div class="card" style="margin-top:0">';
   h += '<div class="row"><span>🎭 ' + t('דמות') + '</span><div class="grow"></div><div class="chips">' + ['💁🏻‍♀️', '🧉', '🦩', '🐈‍⬛', '👵🏻'].map(function (e) { return '<button class="chip' + (F.ferEmoji() === e ? ' on' : '') + '" data-a="ferEmoji" data-v="' + e + '" style="padding:4px 8px;font-size:18px">' + e + '</button>'; }).join('') + '<button class="chip" data-a="ferEmojiAny">' + t('כל אימוג׳י') + '</button></div></div>';

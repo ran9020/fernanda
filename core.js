@@ -53,7 +53,7 @@ F.startLogin = function (silent) {
   if (silent) store.set('fer.silentAt', String(Date.now()));
   var p = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPES, include_granted_scopes: 'true', state: st };
   if (auth.email) p.login_hint = auth.email;
-  if (silent) p.prompt = 'none';
+  p.prompt = silent ? 'none' : 'select_account';
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + qs(p));
 };
 F.handleRedirect = function () {
@@ -79,7 +79,7 @@ F.missingScopes = function () {
 F.logout = function () {
   try { if (auth.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(auth.token), { method: 'POST', mode: 'no-cors' }); } catch (e) {}
   auth = { token: '', exp: 0, email: '', name: '', picture: '' }; saveAuth();
-  store.del('fer.cache');
+  store.del('fer.cache'); store.del('fer.silentAt');
   location.reload();
 };
 F.auth = function () { return auth; };
