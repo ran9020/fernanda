@@ -91,10 +91,15 @@ F.taskForm = function (x, preset) {
   h += '<input class="field" name="title" placeholder="' + t('מה צריך לעשות?') + '" value="' + esc(x ? x.title : (preset && preset.title) || '') + '" autocomplete="off">';
   if (whoOpts.length > 1) h += '<div class="lbl">' + t('של מי?') + '</div>' + chips('owner', whoOpts, f.owner) + '<div class="hint" id="ownerHint"></div>';
   h += '<div class="lbl">' + t('עד מתי') + '</div>' + dueChips(f.due);
-  h += '<div class="lbl">⏰ ' + t('שעה') + '</div><div class="grid2"><input type="time" name="time" value="' + esc(f.time) + '"><button type="button" class="chip" data-a="clearTime">' + t('בלי שעה') + '</button></div>';
+  var tOpts = [['', t('בלי')], ['09:00', '09:00'], ['13:00', '13:00'], ['18:00', '18:00'], ['21:00', '21:00']];
+  var tCustom = f.time && !tOpts.some(function (o) { return o[0] === f.time; });
+  h += '<div class="lbl">⏰ ' + t('שעה') + '</div>' + chips('timeC', tOpts.concat([['__', '🕐 ' + t('אחרת')]]), tCustom ? '__' : f.time) + '<input type="time" name="time" class="field' + (tCustom ? '' : ' hide') + '" value="' + esc(f.time) + '" style="max-width:100%">';
   h += '<div class="hint">' + t('תזכורות בפוש מגיעות בשלב הבא. בינתיים השעה מופיעה ב"הבא" במסך הבית.') + '</div>';
   h += '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('repeat', [['', t('לא')], ['day', t('כל יום')], ['week', t('כל שבוע')], ['month', t('כל חודש')]], f.repeat);
   h += '<div class="lbl">' + t('הערה') + '</div><textarea name="note" rows="2">' + esc(x ? x.note : '') + '</textarea>';
+  f.files = (x && x.files ? x.files.slice() : []);
+  h += F.filesBlock(f.files);
+  if (x && x.kind === 's') h += F.threadHtml('task:' + x.id);
   if (x) h += '<button class="btn wh" data-a="taskDel" style="color:var(--bur)">🗑️ ' + t('מחיקה') + '</button>';
   F.sheet(h, function (el) {
     updOwnerHint();
@@ -110,22 +115,23 @@ F.saveTask = function () {
   var f = S.form, x = f.x, me = F.me();
   var title = fv('title'); if (!title) { F.toast(t('צריך כותרת')); return; }
   var due = f.due === '__' ? fv('dueDate') : f.due; if (fv('dueDate') && f.due === '__') due = fv('dueDate');
-  var time = fv('time'), note = fv('note'), owner = f.owner || me, rep = f.repeat || '';
+  var time = f.timeC === '__' || f.timeC == null ? fv('time') : f.timeC, note = fv('note'), owner = f.owner || me, rep = f.repeat || '', files = f.files || [];
   if (rep && !due) due = todayStr();
   var toG = owner === me && !S.tasksErr;
   var p;
   if (x && x.kind === 'g' && toG) {
     var body = { title: title, notes: note }; body.due = due ? due + 'T00:00:00.000Z' : null;
-    p = F.tasksApi.patch(x.id, body).then(function (r) { Object.assign(x.raw, r); return F.setMeta(x.id, time, rep); });
+    p = F.tasksApi.patch(x.id, body).then(function (r) { Object.assign(x.raw, r); return F.setMeta(x.id, time, rep, files); });
   } else if (x && x.kind === 's' && !toG) {
-    p = S.shared.update('tasks', x.raw, { title: title, owner: owner, due: due, time: time, repeat: rep, note: note });
+    p = S.shared.update('tasks', x.raw, { title: title, owner: owner, due: due, time: time, repeat: rep, note: note, files: files });
   } else {
     var del = !x ? Promise.resolve() : x.kind === 'g' ? F.tasksApi.del(x.id).then(function () { S.gtasks = S.gtasks.filter(function (g) { return g.id !== x.id; }); }) : S.shared.remove('tasks', x.raw);
     p = del.then(function () {
-      if (toG) return F.tasksApi.add({ title: title, notes: note, due: due }).then(function (g) { S.gtasks.push(g); if (time || rep) return F.setMeta(g.id, time, rep); });
-      return S.shared.append('tasks', { id: uid(), title: title, owner: owner, createdBy: me, due: due, time: time, repeat: rep, note: note, done: false });
+      if (toG) return F.tasksApi.add({ title: title, notes: note, due: due }).then(function (g) { S.gtasks.push(g); if (time || rep || files.length) return F.setMeta(g.id, time, rep, files); });
+      return S.shared.append('tasks', { id: uid(), title: title, owner: owner, createdBy: me, due: due, time: time, repeat: rep, note: note, done: false, files: files });
     });
   }
+  if (!toG && files.length) F.shareFiles(files, F.others().map(function (o) { return o.email; }));
   F.close();
   var ln = owner !== me && owner !== 'all' ? F.line('taskGiven', { who: F.member(owner).name }) : F.line('taskAdded', {}, title);
   F.run(p).then(function () { if (!x) F.toast(F.lang === 'es' ? ln.es : ln.he); }).catch(function () {});
@@ -226,6 +232,8 @@ F.moneyForm = function (m, kind, preset) {
   h += '<input class="field" name="desc" placeholder="' + t('על מה?') + '" value="' + esc(src.desc || '') + '">';
   h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', list.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category);
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
+  S.form.files = m && m.files ? m.files.slice() : (preset && preset.files) || [];
+  h += F.filesBlock(S.form.files);
   h += '<div class="hint">🔒 ' + t('נשמר רק בדרייב שלך.') + '</div>';
   if (m) h += '<button class="btn wh" data-a="moneyDel" style="color:var(--bur)">🗑️ ' + t('מחיקה') + '</button>';
   F.sheet(h, function (el) { if (!m) setTimeout(function () { var i = el.querySelector('[name=amount]'); if (!i.value) i.focus(); }, 250); });
@@ -236,7 +244,7 @@ F.saveMoney = function () {
   var cat = f.category || F.guessCat(desc) || 'other';
   F.close();
   var p = F.rate(cur).then(function (rate) {
-    var o = { kind: f.mk, date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate) };
+    var o = { kind: f.mk, date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), files: f.files || [] };
     return f.m ? S.priv.update('money', f.m, o) : S.priv.append('money', Object.assign({ id: uid() }, o));
   });
   F.run(p).then(function (r) { if (!f.m && f.mk === 'expense') { var l = F.line('expenseAdded', { amt: money(r.amountILS, 'ILS') }, r.id); F.toast(F.lang === 'es' ? l.es : l.he); } }).catch(function () {});
@@ -258,6 +266,9 @@ F.expenseForm = function (e, preset) {
   h += '<div class="lbl">' + t('איך מתחלקים?') + '</div>' + chips('mode', [['equal', '⚖️ ' + t('שווה בשווה')], ['percent', '% ' + t('אחוזים')], ['exact', '₪ ' + t('סכום מדויק')], ['one', '🙋 ' + t('רק של…')]], mode);
   h += '<div id="splitBox"></div><div class="split-line" id="splitLine"></div>';
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
+  S.form.files = e && e.files ? e.files.slice() : (preset && preset.files) || [];
+  h += F.filesBlock(S.form.files);
+  if (e) h += F.threadHtml('exp:' + e.id);
   if (e) h += '<div class="hint">' + tf('נוסף ע״י {w}', { w: F.mname(e.createdBy) }) + '</div><button class="btn wh" data-a="expDel" style="color:var(--bur)">🗑️ ' + t('מחיקה') + '</button>';
   F.sheet(h, function (el) {
     F.splitUI();
@@ -301,9 +312,10 @@ F.saveExpense = function () {
   if (Math.abs(sum - amount) > 0.05) { F.toast(t('החלוקה לא שווה לסכום')); return; }
   var cur = fv('currency') || 'ILS', desc = fv('desc'), date = fv('date') || todayStr(), cat = f.category || F.guessCat(desc) || 'other';
   F.close();
+  if ((f.files || []).length) F.shareFiles(f.files, F.others().map(function (o) { return o.email; }));
   var p = F.rate(cur).then(function (rate) {
     var shILS = {}; Object.keys(sh).forEach(function (k) { shILS[k] = r2(sh[k] * rate); });
-    var o = { date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), paidBy: f.paidBy, shares: shILS, mode: f.mode };
+    var o = { date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), paidBy: f.paidBy, shares: shILS, mode: f.mode, files: f.files || [] };
     return f.e ? S.shared.update('expenses', f.e, o) : S.shared.append('expenses', Object.assign({ id: uid(), createdBy: F.me(), createdAt: new Date().toISOString() }, o));
   });
   F.run(p).then(function (r) { if (!f.e) { var l = F.line('expenseAdded', { amt: money(r.amountILS, 'ILS') }, r.id); F.toast(F.lang === 'es' ? l.es : l.he); } }).catch(function () {});
@@ -345,7 +357,7 @@ F.shopToggle = function (id) {
   var it = S.shared.find('shopping', id); if (!it) return;
   var openBefore = F.shopItems().filter(function (i) { return !i.done; }).length;
   var dn = !it.done;
-  F.run(S.shared.update('shopping', it, { done: dn, doneAt: dn ? new Date().toISOString() : '' })).then(function () {
+  F.run(S.shared.update('shopping', it, { done: dn, doneAt: dn ? new Date().toISOString() : '', doneBy: dn ? F.me() : '' })).then(function () {
     if (dn && openBefore === 1) F.celebrate('🛒', t('כל הקניות נקנו'), F.line('shopAllBought', {}));
   }).catch(function () {});
 };
@@ -357,6 +369,7 @@ F.shopForm = function (it, staple) {
   h += '<div class="grid2" style="grid-template-columns:70px 1fr;margin-top:12px"><input name="emoji" value="' + esc(src.emoji || '') + '" placeholder="🙂" style="text-align:center;font-size:22px"><input name="name" value="' + esc(src.name || '') + '" placeholder="' + t('שם') + '"></div>';
   h += '<div class="grid2 field"><input name="qty" value="' + esc(src.qty || '') + '" placeholder="' + t('כמות') + '"><input name="place" value="' + esc(src.place || '') + '" placeholder="' + t('איפה קונים') + '"></div>';
   h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', F.SHOPCATS.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category);
+  if (!isSt && it) h += F.threadHtml('shop:' + it.id);
   if (!isSt && it && !it.stapleId) h += '<button class="btn wh" data-a="makeStaple">📦 ' + t('להפוך לקבוע') + '</button>';
   if (it || staple) h += '<button class="btn wh" data-a="' + (isSt ? 'stapleDel' : 'shopDel') + '" style="color:var(--bur)">🗑️ ' + t('מחיקה') + '</button>';
   F.sheet(h, function (el) { if (!src.name) setTimeout(function () { el.querySelector('[name=name]').focus(); }, 250); });
@@ -548,6 +561,7 @@ var A = {
   chip: function (el) {
     setChip(el); var n = el.getAttribute('data-n');
     if (n === 'mode') F.splitUI(); else if (n === 'one' || n === 'paidBy') F.splitCalc(); else if (n === 'owner') updOwnerHint();
+    if (n === 'timeC') { var ti = document.querySelector('#sheet [name=time]'); var cu = el.getAttribute('data-v') === '__'; ti.classList.toggle('hide', !cu); if (cu) { if (!ti.value) ti.value = '20:00'; try { ti.showPicker(); } catch (e) {} } else ti.value = el.getAttribute('data-v'); }
     if (n === 'due' && S.form) { var d = document.querySelector('#sheet [name=dueDate]'); if (d) { var c = el.getAttribute('data-v') === '__'; d.classList.toggle('hide', !c); if (c) { if (!d.value) d.value = addDays(todayStr(), 2); try { d.showPicker(); } catch (e) {} } else d.value = ''; } }
   },
   clearTime: function () { var i = document.querySelector('#sheet [name=time]'); if (i) i.value = ''; },
@@ -575,8 +589,8 @@ var A = {
   incomeNew: function () { F.close(); F.moneyForm(null, 'income'); },
   moneyEdit: function (el) { var m = S.priv.find('money', el.getAttribute('data-id')); if (m) F.moneyForm(m); },
   moneyDel: function () { var m = S.form.m; F.close(); var undo = function () { F.run(S.priv.update('money', m, { deleted: '' })).catch(function () {}); }; F.run(S.priv.remove('money', m)).then(function () { F.toast(t('נמחק'), 4000, undo); }).catch(function () {}); },
-  toShared: function () { var pre = { amount: fv('amount'), currency: fv('currency'), desc: fv('desc'), category: S.form.category, date: fv('date') }; F.expenseForm(null, pre); },
-  toPersonal: function () { var pre = { amount: fv('amount'), currency: fv('currency'), desc: fv('desc'), category: S.form.category, date: fv('date') }; F.moneyForm(null, 'expense', pre); },
+  toShared: function () { var pre = { amount: fv('amount'), currency: fv('currency'), desc: fv('desc'), category: S.form.category, date: fv('date'), files: S.form.files }; F.expenseForm(null, pre); },
+  toPersonal: function () { var pre = { amount: fv('amount'), currency: fv('currency'), desc: fv('desc'), category: S.form.category, date: fv('date'), files: S.form.files }; F.moneyForm(null, 'expense', pre); },
   expNew: function () { F.close(); if (F.members().length < 2) { F.toast(t('קודם מזמינים מישהו למרחב 👫')); } F.expenseForm(null); },
   expEdit: function (el) { var e = S.shared.find('expenses', el.getAttribute('data-id')); if (e) F.expenseForm(e); },
   expDel: function () { var e = S.form.e; F.close(); var undo = function () { F.run(S.shared.update('expenses', e, { deleted: '' })).catch(function () {}); }; F.run(S.shared.remove('expenses', e)).then(function () { F.toast(t('נמחק'), 4000, undo); }).catch(function () {}); },
@@ -649,6 +663,17 @@ var A = {
     F.createBook('Fernanda – משותף', F.SHARED, 'shared').then(function (id) { return setSet(S.priv, 'sharedId', id).then(function () { store.set('fer.shared.' + F.me(), id); S.sharedErr = 0; return F.sync(true); }); }).catch(function (e) { el.disabled = false; el.textContent = t('יצירה'); F.handleErr(e); });
   },
   importCasita: function () { F.importSheet(); },
+  react: function (el) { F.react(el.getAttribute('data-t'), el.getAttribute('data-v')); },
+  commentDel: function (el) { var c = S.shared.find('comments', el.getAttribute('data-id')); var tg = el.getAttribute('data-t'); if (c) { F.run(S.shared.remove('comments', c)).then(function () { F.refreshThread(tg); }).catch(function () {}); F.refreshThread(tg); } },
+  seenAll: function () { store.set('fer.seen.' + F.me(), String(Date.now())); F.render(); },
+  openTarget: function (el) {
+    var p = String(el.getAttribute('data-t') || '').split(':'), id = p.slice(1).join(':');
+    if (p[0] === 'exp') { var e = S.shared.find('expenses', id); if (e) F.expenseForm(e); }
+    else if (p[0] === 'task') { var x = F.findTask('s', id); if (x) F.taskForm(x); }
+    else if (p[0] === 'shop') { var it = S.shared.find('shopping', id); if (it) F.shopForm(it); }
+    else F.go('shop');
+  },
+  fileRm: function (el) { S.form.files.splice(Number(el.getAttribute('data-i')), 1); $('filesBox').innerHTML = F.filesHtml(S.form.files, true); },
   logout: function () { if (confirm(t('להתנתק?'))) F.logout(); }
 };
 F.A = A;
@@ -689,11 +714,24 @@ document.addEventListener('submit', function (ev) {
     inp.value = ''; F.run(p).catch(function () {});
   } else if (f === 'shopAdd') { inp.value = ''; F.addShop(v); }
   else if (f === 'quickAdd') { F.commitQuick(v); }
+  else if (f === 'comment') { inp.value = ''; F.comment(ev.target.getAttribute('data-t'), v); }
   else if (f === 'joinLink') {
     var m = v.match(/join=([\w-]{20,})/) || v.match(/\/d\/([\w-]{20,})/) || v.match(/^([\w-]{30,})$/);
     if (!m) { F.toast(t('הקישור לא נראה נכון')); return; }
     setSet(S.priv, 'sharedId', m[1]).then(function () { store.set('fer.shared.' + F.me(), m[1]); S.sharedErr = 0; return F.sync(true); }, F.handleErr);
   }
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.id !== 'fileIn' || !S.form) return;
+  var files = [].slice.call(ev.target.files || []); if (!files.length) return;
+  var f = S.form, hint = $('filesHint');
+  var shareWith = [];
+  if (hint) hint.textContent = '⏳ ' + t('מעלה…');
+  Promise.all(files.map(function (fl) { return F.uploadFile(fl, shareWith); })).then(function (res) {
+    if (S.form !== f) return;
+    f.files = (f.files || []).concat(res);
+    $('filesBox').innerHTML = F.filesHtml(f.files, true); if (hint) hint.textContent = '';
+  }, function (e) { if (hint) hint.textContent = ''; F.handleErr(e); });
 });
 document.addEventListener('input', function (ev) {
   if (ev.target.id === 'stapleQ') { S.stapleQ = ev.target.value; var pos = ev.target.selectionStart; F.render(); var i = $('stapleQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} } }
@@ -736,6 +774,16 @@ F.applyLang = function () {
 };
 
 /* ---------- login & boot ---------- */
+/* iOS home-screen app: Google may open in an in-app window that shares this app's storage.
+   When the login finishes there, the app itself notices the new token and continues. */
+function tokenArrived() {
+  var l = $('login');
+  if (!l || l.classList.contains('hide') || !tokenValid() || F.missingScopes().length) return;
+  if (Date.now() - Number(store.get('fer.reloadAt') || 0) < 10000) return;
+  store.set('fer.reloadAt', String(Date.now())); location.reload();
+}
+setInterval(tokenArrived, 1500);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tokenArrived(); });
 F.showLogin = function (msg) {
   var el = $('login'); el.classList.remove('hide');
   $('loginMsg').textContent = msg || '';
@@ -763,7 +811,11 @@ F.boot = function () {
   var miss = F.missingScopes();
   if (miss.length) { F.showLogin(t('צריך לאשר את כל ההרשאות (גיליונות, דרייב, משימות). עוד ניסיון, והפעם לסמן הכול.')); return; }
   $('login').classList.add('hide');
-  var p = F.auth().email ? Promise.resolve() : F.userinfo();
+  // after a fresh Google redirect, always re-check who logged in (another account may have been chosen)
+  var prevEmail = F.auth().email;
+  var p = (r && r.ok) || !prevEmail ? F.userinfo().then(function () {
+    if (prevEmail && prevEmail !== F.auth().email) { store.del('fer.cache'); S.priv = null; S.shared = null; S.gtasks = []; }
+  }) : Promise.resolve();
   p.then(function () {
     if (F.cacheLoad()) { S.ready = true; F.render(); F.sync(true); }
     else { $('app').innerHTML = '<div class="top"><div class="logo">Fernanda<b>.</b></div></div>' + F.ferHtml({ he: t('רגע, אני מסדרת את הניירת.'), es: 'Un segundito.' }); F.sync(true); }

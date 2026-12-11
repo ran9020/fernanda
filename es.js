@@ -262,5 +262,16 @@ window.ES = {
 "קוראת את הגיליון…": "Leyendo la planilla…",
 "מייבאת {e} הוצאות, {s} קניות, {k} קבועים, {t} משימות…": "Importando {e} gastos, {s} compras, {k} fijos, {t} tareas…",
 "הייבוא הסתיים": "Importación lista",
-"{e} הוצאות, {s} קניות, {k} קבועים, {t} משימות. הכול פה.": "{e} gastos, {s} compras, {k} fijos, {t} tareas. Todo acá."
+"{e} הוצאות, {s} קניות, {k} קבועים, {t} משימות. הכול פה.": "{e} gastos, {s} compras, {k} fijos, {t} tareas. Todo acá.",
+"אחרת": "Otra",
+"תגובה…": "Comentario…",
+"תגובות": "Comentarios",
+"מה חדש": "Novedades",
+"ראיתי": "Visto",
+"עכשיו": "ahora",
+"לפני {n} דק׳": "hace {n} min",
+"קובץ": "Archivo",
+"קבלה / תמונה": "Ticket / foto",
+"קבצים": "Archivos",
+"מעלה…": "Subiendo…"
 };

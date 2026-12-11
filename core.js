@@ -120,7 +120,7 @@ F.userinfo = function () {
 
 /* ---------- Sheets table layer ---------- */
 function colLetter(n) { var s = ''; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1 };
+var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1, files: 1 };
 function decode(headers, row) {
   var o = {};
   headers.forEach(function (h, i) {
@@ -268,18 +268,19 @@ F.tasksApi = {
 /* ---------- schemas ---------- */
 F.SHARED = {
   members: ['id', 'email', 'name', 'emoji', 'color', 'joinedAt', 'updatedAt', 'deleted'],
-  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted'],
+  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files'],
   settlements: ['id', 'date', 'from', 'to', 'amount', 'note', 'createdBy', 'updatedAt', 'deleted'],
-  shopping: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'done', 'doneAt', 'addedBy', 'stapleId', 'updatedAt', 'deleted'],
+  shopping: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'done', 'doneAt', 'addedBy', 'stapleId', 'updatedAt', 'deleted', 'doneBy'],
   staples: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'updatedAt', 'deleted'],
-  tasks: ['id', 'title', 'owner', 'createdBy', 'due', 'time', 'repeat', 'done', 'doneAt', 'doneBy', 'note', 'updatedAt', 'deleted'],
+  tasks: ['id', 'title', 'owner', 'createdBy', 'due', 'time', 'repeat', 'done', 'doneAt', 'doneBy', 'note', 'updatedAt', 'deleted', 'files'],
+  comments: ['id', 'target', 'kind', 'text', 'by', 'createdAt', 'updatedAt', 'deleted'],
   settings: ['id', 'value', 'updatedAt']
 };
 F.PRIVATE = {
   habits: ['id', 'name', 'emoji', 'goal', 'unit', 'step', 'fav', 'order', 'color', 'quick', 'updatedAt', 'deleted'],
   habitlog: ['id', 'date', 'habit', 'count', 'updatedAt'],
-  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted'],
-  taskmeta: ['id', 'time', 'repeat', 'updatedAt'],
+  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files'],
+  taskmeta: ['id', 'time', 'repeat', 'updatedAt', 'files'],
   reminders: ['id', 'title', 'time', 'days', 'private', 'habit', 'active', 'updatedAt', 'deleted'],
   settings: ['id', 'value', 'updatedAt']
 };
@@ -294,4 +295,41 @@ F.rate = function (cur) {
     store.set('fer.rates', JSON.stringify({ at: Date.now(), r: j.rates }));
     return 1 / j.rates[cur];
   });
+};
+
+/* ---------- attachments (Drive, drive.file scope) ---------- */
+F.uploadFile = function (file, shareWith) {
+  var meta = { name: file.name || ('Fernanda ' + new Date().toISOString().slice(0, 16).replace('T', ' ')), mimeType: file.type || 'application/octet-stream', appProperties: { fernanda: 'file' } };
+  var getFolder = function () {
+    var key = 'fer.folder.' + auth.email;
+    var id = store.get(key);
+    if (id) return Promise.resolve(id);
+    var q = "appProperties has { key='fernanda' and value='folder' } and trashed=false and 'me' in owners";
+    return gfetch(DRIVE + '/files?q=' + encodeURIComponent(q) + '&fields=files(id)').then(function (j) {
+      if (j.files && j.files[0]) return j.files[0].id;
+      return gfetch(DRIVE + '/files?fields=id', { method: 'POST', body: { name: 'Fernanda – קבצים', mimeType: 'application/vnd.google-apps.folder', appProperties: { fernanda: 'folder' } } }).then(function (f) { return f.id; });
+    }).then(function (fid) { store.set(key, fid); return fid; });
+  };
+  return getFolder().then(function (folder) {
+    meta.parents = [folder];
+    var fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+    fd.append('file', file);
+    if (!tokenValid()) throw new AuthError('expired');
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink', { method: 'POST', headers: { Authorization: 'Bearer ' + auth.token }, body: fd }).then(function (r) {
+      if (r.status === 401) throw new AuthError('401');
+      return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || 'upload'); return j; });
+    });
+  }).then(function (f) {
+    var shares = (shareWith || []).map(function (em) {
+      return gfetch(DRIVE + '/files/' + f.id + '/permissions?sendNotificationEmail=false', { method: 'POST', body: { type: 'user', role: 'reader', emailAddress: em } }).catch(function () {});
+    });
+    return Promise.all(shares).then(function () { return { id: f.id, name: f.name, mime: f.mimeType, by: auth.email }; });
+  });
+};
+F.shareFiles = function (files, emails) {
+  var me = auth.email;
+  return Promise.all((files || []).filter(function (f) { return f.by === me; }).map(function (f) {
+    return Promise.all(emails.map(function (em) { return gfetch(DRIVE + '/files/' + f.id + '/permissions?sendNotificationEmail=false', { method: 'POST', body: { type: 'user', role: 'reader', emailAddress: em } }).catch(function () {}); }));
+  }));
 };

@@ -151,11 +151,11 @@ F.allTasks = function () {
   var me = F.me(), out = [];
   S.gtasks.forEach(function (g) {
     var m = S.meta[g.id] || {};
-    out.push({ kind: 'g', id: g.id, title: g.title, note: g.notes || '', due: g.due ? g.due.slice(0, 10) : '', time: m.time || '', repeat: m.repeat || '',
+    out.push({ kind: 'g', id: g.id, title: g.title, note: g.notes || '', due: g.due ? g.due.slice(0, 10) : '', time: m.time || '', repeat: m.repeat || '', files: m.files || [],
       done: g.status === 'completed', doneAt: g.completed ? ymd(new Date(g.completed)) : '', owner: me, createdBy: me, raw: g });
   });
   if (S.shared) S.shared.live('tasks').forEach(function (s) {
-    out.push({ kind: 's', id: s.id, title: s.title, note: s.note || '', due: s.due || '', time: s.time || '', repeat: s.repeat || '', done: !!s.done,
+    out.push({ kind: 's', id: s.id, title: s.title, note: s.note || '', due: s.due || '', time: s.time || '', repeat: s.repeat || '', done: !!s.done, files: s.files || [],
       doneAt: s.doneAt ? String(s.doneAt).slice(0, 10) : '', owner: s.owner || 'all', createdBy: s.createdBy, raw: s });
   });
   return out;
@@ -182,11 +182,11 @@ F.nextDue = function (due, rep) {
   while (n && n < todayStr()) n = rep === 'day' ? addDays(n, 1) : rep === 'week' ? addDays(n, 7) : addMonths(n, 1);
   return n;
 };
-F.setMeta = function (gid, time, repeat) {
-  var m = S.meta[gid];
-  if (!time && !repeat) { return m ? S.priv.update('taskmeta', m, { time: '', repeat: '' }) : Promise.resolve(); }
-  if (m) return S.priv.update('taskmeta', m, { time: time, repeat: repeat });
-  return S.priv.append('taskmeta', { id: gid, time: time, repeat: repeat }).then(function (r) { S.meta[gid] = r; });
+F.setMeta = function (gid, time, repeat, files) {
+  var m = S.meta[gid]; files = files || [];
+  if (!time && !repeat && !files.length) { return m ? S.priv.update('taskmeta', m, { time: '', repeat: '', files: [] }) : Promise.resolve(); }
+  if (m) return S.priv.update('taskmeta', m, { time: time, repeat: repeat, files: files });
+  return S.priv.append('taskmeta', { id: gid, time: time, repeat: repeat, files: files }).then(function (r) { S.meta[gid] = r; });
 };
 F.toggleTask = function (x) {
   var td = todayStr();
@@ -353,6 +353,7 @@ F.vToday = function () {
       return '<button class="ag" data-a="taskEdit" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + esc(x.time) + '</div><div class="a2">' + esc(x.title) + '</div></button>';
     }).join('') + '</div>';
   }
+  h += F.activityHtml();
   if (home.tasks !== false) {
     h += '<div class="card"><div class="card-h"><button class="h-font" data-a="go" data-v="tasks">' + t('משימות להיום') + '</button><span class="pill">' + done + '/' + tasks.length + '</span></div>';
     if (!tasks.length) h += '<div class="empty">' + t('אין משימות להיום.') + ' <button class="link" data-a="taskNew">' + t('להוסיף?') + '</button></div>';
@@ -375,6 +376,8 @@ F.taskRow = function (x) {
   var sub = [];
   if (x.due) sub.push(F.dueLabel(x.due)); if (x.time) sub.push('⏰ ' + x.time); if (x.repeat) sub.push('🔁');
   if (x.kind === 's' && x.createdBy && x.createdBy !== F.me() && x.owner === F.me()) sub.push(tf('מאת {who}', { who: F.member(x.createdBy).name }));
+  if (x.files && x.files.length) sub.push('📎' + x.files.length);
+  if (x.kind === 's') { var bd = F.badge('task:' + x.id); if (bd) sub.push(bd); }
   var late = !x.done && x.due && x.due < todayStr();
   var who = x.kind === 's' && x.owner !== F.me() ? (x.owner === 'all' ? '<span title="' + t('שנינו') + '">👫</span>' : F.face(x.owner, 26)) : '';
   return '<div class="row' + (x.done ? ' done' : '') + '"><button class="chk' + (x.done ? ' on' : '') + '" data-a="taskToggle" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" aria-label="✓">' + (x.done ? '✓' : '') + '</button>' +
@@ -413,7 +416,7 @@ F.vMoney = function () {
   var tab = S.moneyTab, mk = S.month;
   var h = topbar(t('כסף'));
   h += '<div class="seg"><button data-a="mt" data-t="mine" class="' + (tab === 'mine' ? 'on' : '') + '">🙋 ' + t('שלי') + '</button><button data-a="mt" data-t="shared" class="' + (tab === 'shared' ? 'on' : '') + '">☕️ Mitá mitá</button></div>';
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><button class="icon-btn" data-a="mon" data-n="-1">' + (F.lang === 'es' ? '‹' : '›') + '</button><span class="h-font" style="font-size:18px">' + esc(F.monthName(mk)) + '</span><button class="icon-btn" data-a="mon" data-n="1"' + (mk >= monthKey(todayStr()) ? ' disabled style="opacity:.3"' : '') + '>' + (F.lang === 'es' ? '›' : '‹') + '</button></div>';
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><button class="icon-btn" data-a="mon" data-n="-1">' + (F.lang === 'es' ? '‹' : '‹') + '</button><span class="h-font" style="font-size:18px">' + esc(F.monthName(mk)) + '</span><button class="icon-btn" data-a="mon" data-n="1"' + (mk >= monthKey(todayStr()) ? ' disabled style="opacity:.3"' : '') + '>' + (F.lang === 'es' ? '›' : '›') + '</button></div>';
   return h + (tab === 'shared' ? F.vShared(mk) : F.vMine(mk));
 };
 F.vMine = function (mk) {
@@ -480,7 +483,7 @@ F.vShared = function (mk) {
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e), paidMe = e.paidBy === me;
     var eff = paidMe ? amt - mine : -mine;
-    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('💳 ' + F.mname(e.paidBy)) + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
+    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('💳 ' + F.mname(e.paidBy)) + (e.files && e.files.length ? ' · 📎' : '') + esc(F.badge('exp:' + e.id) ? ' · ' + F.badge('exp:' + e.id) : '') + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
       (Math.abs(eff) >= 0.01 ? '<div class="num" style="font-size:11.5px;font-weight:700;color:' + (eff > 0 ? '#1d7a5f' : 'var(--bur)') + '">' + (eff > 0 ? '+' : '−') + money(Math.abs(eff), 'ILS') + '</div>' : '') + '</div></button>';
   }).join('') : '<div class="empty">' + t('אין הוצאות משותפות בחודש הזה.') + '</div>') + '</div>';
   var sts = S.shared.live('settlements').filter(function (s) { return monthKey(s.date) === mk; });
@@ -513,7 +516,7 @@ F.vShop = function () {
 };
 function catOfExists(list, id) { return list.some(function (c) { return c[0] === id; }); }
 function shopRow(i) {
-  var sub = [i.qty, i.place].filter(Boolean).join(' · ');
+  var sub = [i.qty, i.place, i.done && i.doneBy && i.doneBy !== F.me() ? '✓ ' + F.member(i.doneBy).name : '', F.badge('shop:' + i.id)].filter(Boolean).join(' · ');
   return '<div class="row' + (i.done ? ' done' : '') + '"><button class="chk' + (i.done ? ' on' : '') + '" data-a="shopToggle" data-id="' + esc(i.id) + '">' + (i.done ? '✓' : '') + '</button><span style="font-size:22px">' + esc(i.emoji || catOf(F.SHOPCATS, i.category)[1]) + '</span>' +
     '<button class="grow" style="text-align:start" data-a="shopEdit" data-id="' + esc(i.id) + '"><div class="t">' + esc(i.name) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</button></div>';
 }
@@ -546,3 +549,108 @@ F.vSetup = function () {
   h += '<div class="card"><div class="h-font" style="font-size:18px">🔗 ' + t('קיבלת הזמנה?') + '</div><p style="margin:6px 0 0;font-size:14px">' + t('פותחים את קישור ההזמנה, או מדביקים אותו כאן:') + '</p><form class="addline" data-f="joinLink"><input name="q" placeholder="https://…?join=…" dir="ltr"><button class="go" type="submit">›</button></form></div>';
   return h;
 };
+
+/* ---------- comments & reactions ---------- */
+F.idTime = function (id) { id = String(id || ''); if (/^c_/.test(id) || id.length < 10) return 0; var n = parseInt(id.slice(0, 8), 36); return n > 1.6e12 && n < 2.2e12 ? n : 0; };
+F.comments = function (target) { return S.shared ? S.shared.live('comments').filter(function (c) { return c.target === target; }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); }) : []; };
+F.badge = function (target) {
+  var cs = F.comments(target); if (!cs.length) return '';
+  var reacts = {}, n = 0;
+  cs.forEach(function (c) { if (c.kind === 'react') reacts[c.text] = (reacts[c.text] || 0) + 1; else n++; });
+  return Object.keys(reacts).join('') + (n ? ' 💬' + n : '');
+};
+F.REACTS = ['👍', '❤️', '😂', '😮', '🙄', '🙏'];
+F.threadInner = function (target) {
+  var cs = F.comments(target), me = F.me();
+  var reacts = {}; cs.forEach(function (c) { if (c.kind === 'react') (reacts[c.text] = reacts[c.text] || []).push(c.by); });
+  var h = '<div class="chips" style="margin-top:4px">' + F.REACTS.map(function (e) {
+    var by = reacts[e] || [], mine = by.indexOf(me) >= 0;
+    return '<button type="button" class="chip' + (mine ? ' on' : '') + '" data-a="react" data-t="' + esc(target) + '" data-v="' + e + '" style="padding:4px 10px;font-size:16px">' + e + (by.length ? ' <b style="font-size:12px">' + by.length + '</b>' : '') + '</button>';
+  }).join('') + '</div>';
+  var texts = cs.filter(function (c) { return c.kind !== 'react'; });
+  h += texts.map(function (c) {
+    var d = new Date(c.createdAt), when = isNaN(d) ? '' : (ymd(d) === todayStr() ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : F.dueLabel(ymd(d)));
+    return '<div class="row" style="align-items:flex-start">' + F.face(c.by, 28) + '<div class="grow"><div class="s">' + esc(F.mname(c.by)) + ' · ' + esc(when) + '</div><div class="t" style="white-space:pre-wrap">' + esc(c.text) + '</div></div>' + (c.by === me ? '<button class="link" data-a="commentDel" data-id="' + esc(c.id) + '" data-t="' + esc(target) + '" style="font-size:12px">✕</button>' : '') + '</div>';
+  }).join('');
+  h += '<form class="addline" data-f="comment" data-t="' + esc(target) + '"><input name="q" placeholder="' + t('תגובה…') + '" autocomplete="off"><button class="go" type="submit" style="font-size:18px">↩︎</button></form>';
+  return h;
+};
+F.threadHtml = function (target) {
+  if (!S.shared || F.members().length < 2) return '';
+  return '<div class="lbl">💬 ' + t('תגובות') + '</div><div class="card" style="margin-top:0" data-thread="' + esc(target) + '">' + F.threadInner(target) + '</div>';
+};
+F.refreshThread = function (target) {
+  [].forEach.call(document.querySelectorAll('[data-thread]'), function (el) { if (el.getAttribute('data-thread') === target) el.innerHTML = F.threadInner(target); });
+};
+F.react = function (target, emoji) {
+  var me = F.me(), mine = F.comments(target).filter(function (c) { return c.kind === 'react' && c.by === me && c.text === emoji; })[0];
+  var p = mine ? S.shared.remove('comments', mine) : S.shared.append('comments', { id: uid(), target: target, kind: 'react', text: emoji, by: me, createdAt: new Date().toISOString() });
+  F.refreshThread(target);
+  return F.run(p).then(function () { F.refreshThread(target); });
+};
+F.comment = function (target, text) {
+  var p = S.shared.append('comments', { id: uid(), target: target, kind: 'text', text: text, by: F.me(), createdAt: new Date().toISOString() });
+  F.refreshThread(target);
+  return F.run(p).then(function () { F.refreshThread(target); });
+};
+
+/* ---------- what the others did (Today) ---------- */
+F.activity = function () {
+  if (!S.shared || F.members().length < 2) return [];
+  var me = F.me(), since = Math.max(Date.now() - 3 * 864e5, Number(store.get('fer.seen.' + me) || 0)), out = [];
+  var ts = function (s) { var n = Date.parse(s); return isNaN(n) ? 0 : n; };
+  S.shared.live('expenses').forEach(function (e) {
+    var at = F.idTime(e.id) || ts(e.createdAt);
+    if (e.createdBy && e.createdBy !== me && at > since) out.push({ at: at, by: e.createdBy, target: 'exp:' + e.id, icon: catOf(F.CATS, e.category)[1], text: (e.desc || t(catOf(F.CATS, e.category)[2])) + ' · ' + money(e.amountILS || e.amount, 'ILS') });
+  });
+  S.shared.live('tasks').forEach(function (x) {
+    var at = F.idTime(x.id);
+    if (x.createdBy && x.createdBy !== me && at > since && (x.owner === me || x.owner === 'all')) out.push({ at: at, by: x.createdBy, target: 'task:' + x.id, icon: x.owner === me ? '📬' : '👫', text: x.title });
+    var dt = ts(x.doneAt);
+    if (x.done && x.doneBy && x.doneBy !== me && dt > since) out.push({ at: dt, by: x.doneBy, target: 'task:' + x.id, icon: '✅', text: x.title });
+  });
+  var shopDone = {};
+  S.shared.live('shopping').forEach(function (i) { var dt = ts(i.doneAt); if (i.done && i.doneBy && i.doneBy !== me && dt > since) { var k = i.doneBy + ymd(new Date(dt)); (shopDone[k] = shopDone[k] || { at: dt, by: i.doneBy, names: [] }).names.push(i.name); if (dt > shopDone[k].at) shopDone[k].at = dt; } });
+  Object.keys(shopDone).forEach(function (k) { var s = shopDone[k]; out.push({ at: s.at, by: s.by, target: '', icon: '🛒', text: s.names.slice(0, 4).join(', ') + (s.names.length > 4 ? '…' : '') }); });
+  S.shared.live('comments').forEach(function (c) {
+    var at = ts(c.createdAt);
+    if (c.by !== me && at > since) out.push({ at: at, by: c.by, target: c.target, icon: c.kind === 'react' ? c.text : '💬', text: (c.kind === 'react' ? '' : c.text + ' · ') + F.targetLabel(c.target) });
+  });
+  return out.sort(function (a, b) { return b.at - a.at; });
+};
+F.targetLabel = function (target) {
+  var p = String(target).split(':'), id = p.slice(1).join(':');
+  var o = p[0] === 'exp' ? S.shared.find('expenses', id) : p[0] === 'task' ? S.shared.find('tasks', id) : p[0] === 'shop' ? S.shared.find('shopping', id) : null;
+  if (!o) return '';
+  return p[0] === 'exp' ? (o.desc || t(catOf(F.CATS, o.category)[2])) : (o.title || o.name || '');
+};
+F.activityHtml = function () {
+  var list = F.activity(); if (!list.length) return '';
+  var h = '<div class="card" style="background:var(--sky)"><div class="card-h"><span class="h-font">👀 ' + t('מה חדש') + '</span><button class="pill wh" data-a="seenAll">✓ ' + t('ראיתי') + '</button></div>';
+  h += list.slice(0, 5).map(function (a) {
+    var mine = a.target && F.comments(a.target).some(function (c) { return c.kind === 'react' && c.by === F.me() && c.text === '❤️'; });
+    return '<div class="row">' + F.face(a.by, 30) + '<button class="grow" style="text-align:start" data-a="openTarget" data-t="' + esc(a.target) + '"><div class="t">' + esc(a.icon) + ' ' + esc(a.text) + '</div><div class="s">' + esc(F.member(a.by).name) + ' · ' + esc(F.agoLabel(a.at)) + '</div></button>' +
+      (a.target ? '<button class="chip' + (mine ? ' on' : '') + '" data-a="react" data-t="' + esc(a.target) + '" data-v="❤️" style="padding:4px 9px">❤️</button>' : '') + '</div>';
+  }).join('') + '</div>';
+  return h;
+};
+F.agoLabel = function (ms) {
+  var m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return t('עכשיו'); if (m < 60) return tf('לפני {n} דק׳', { n: m });
+  var d = new Date(ms); if (ymd(d) === todayStr()) return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  return F.dueLabel(ymd(d));
+};
+
+/* ---------- attachments UI ---------- */
+F.filesHtml = function (files, editable) {
+  files = files || [];
+  var h = '<div class="chips" style="margin-top:6px">' + files.map(function (f, i) {
+    var img = /^image\//.test(f.mime || '');
+    return '<span class="chip" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px"><a href="https://drive.google.com/file/d/' + esc(f.id) + '/view" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px">' +
+      (img ? '<img src="https://drive.google.com/thumbnail?id=' + esc(f.id) + '&sz=w120" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:8px;border:1.5px solid var(--ink)" onerror="this.replaceWith(document.createTextNode(\'🖼️\'))">' : '📄') +
+      '<span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">' + esc(f.name || t('קובץ')) + '</span></a>' +
+      (editable ? '<button type="button" data-a="fileRm" data-i="' + i + '" style="font-weight:800;padding:0 2px">✕</button>' : '') + '</span>';
+  }).join('') + (editable ? '<label class="chip" style="cursor:pointer;background:var(--yel);font-weight:800">📎 ' + t('קבלה / תמונה') + '<input type="file" id="fileIn" accept="image/*,application/pdf" multiple style="display:none"></label>' : '') + '</div>';
+  return h;
+};
+F.filesBlock = function (files) { return '<div class="lbl">📎 ' + t('קבצים') + '</div><div id="filesBox">' + F.filesHtml(files, true) + '</div><div class="hint" id="filesHint"></div>'; };
