@@ -101,7 +101,7 @@ F.importCompare = function (i) {
 F.bankSheet = function () {
   var rows = S.form.rows, shared = F.members().length > 1;
   F.annotateImport(rows, F.privMoney().concat(F.sharedExp()));
-  rows.forEach(function (r) { if (r._init === undefined) { r._init = 1; if (r.dup) r.dest = 'skip'; } });
+  rows.forEach(function (r) { if (r._init === undefined) { r._init = 1; if (r.dup) r.dest = 'skip'; else if (S._impTarget === 'shared' && r.dest === 'priv' && shared) r.dest = 'shared'; } });
   var cnt = function (k) { return rows.filter(function (r) { return r.dest === k; }).length; };
   var h = head(t('ייבוא מהבנק / אשראי 📥'), t('ייבוא'));
   h += '<p style="font-size:14px">' + tf('{n} תנועות. לכל אחת בוחרים לאן: 🔒 אישי, ☕️ משותף (שילמתי, חצי־חצי), 💰 הכנסה או ⏭️ דילוג. כפולות וחיובי כרטיס מסומנים לדילוג.', { n: rows.filter(function (r) { return !r.hidden; }).length }) + '</p>';
@@ -601,3 +601,99 @@ F.A.methodNew2 = function () { var name = String(prompt(t('שם אמצעי הת�
 /* remember the last amount added, so "undo" removes exactly that */
 var _hAdd = F.A.hAdd;
 F.A.hAdd = function (el) { var id = el.getAttribute('data-id'), v = Number(el.getAttribute('data-v')); S._lastAdd = S._lastAdd || {}; if (v > 0) S._lastAdd[id] = v; else delete S._lastAdd[id]; _hAdd(el); };
+
+/* ================= Google Calendar: today's meetings on the home screen + new meeting ================= */
+var CAL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+F.calOk = function () { return /calendar/.test(String(F.auth().scopes || '')) && S.calErr !== 'api'; };
+F.calLoad = function () {
+  if (!/calendar/.test(String(F.auth().scopes || ''))) { S.cal = null; return Promise.resolve(); }
+  var from = new Date(todayStr() + 'T00:00:00'), to = new Date(from.getTime() + 8 * 864e5);
+  return F.gfetch(CAL + '?singleEvents=true&orderBy=startTime&maxResults=60&timeMin=' + encodeURIComponent(from.toISOString()) + '&timeMax=' + encodeURIComponent(to.toISOString()))
+    .then(function (j) { S.cal = (j.items || []).filter(function (e) { return e.status !== 'cancelled'; }); S.calErr = ''; }, function (e) { if (e && e.auth) throw e; S.calErr = e && e.status === 403 ? 'api' : 'err'; S.cal = null; });
+};
+F.calItem = function (e) {
+  var st = e.start || {}, en = e.end || {}, allDay = !!st.date && !st.dateTime;
+  var d = allDay ? st.date : ymd(new Date(st.dateTime)), hm = function (x) { var z = new Date(x); return pad(z.getHours()) + ':' + pad(z.getMinutes()); };
+  return { kind: 'cal', id: e.id, title: e.summary || t('(בלי כותרת)'), due: d, time: allDay ? '' : hm(st.dateTime), end: allDay ? '' : hm(en.dateTime), loc: e.location || '', link: e.htmlLink || '', meet: e.hangoutLink || '', mine: !e.organizer || e.organizer.self, raw: e };
+};
+F.calDay = function (d) { return (S.cal || []).map(F.calItem).filter(function (x) { return x.due === d; }); };
+F.calHomeExtra = function () {
+  if (!/calendar/.test(String(F.auth().scopes || ''))) return '<button class="row calconnect" data-a="calConnect">📅 ' + t('לחבר את היומן של גוגל') + '<span class="muted">›</span></button>';
+  if (S.calErr === 'api') return '<div class="hint">⚠️ ' + t('צריך להפעיל את Google Calendar API בפרויקט בגוגל קלאוד, ואז לרענן.') + '</div>';
+  var td = todayStr(), up = (S.cal || []).map(F.calItem).filter(function (x) { return x.due > td; }).slice(0, 4);
+  if (!up.length) return '';
+  return '<div class="calup"><div class="lbl" style="margin-top:4px">📅 ' + t('בימים הקרובים') + '</div>' + up.map(function (x) {
+    return '<button class="row" data-a="calOpen" data-id="' + esc(x.id) + '"><span class="calday">' + esc(F.dueLabel(x.due) || x.due) + '</span><span class="grow">' + esc(x.title) + '</span><span class="muted num">' + esc(x.time || t('כל היום')) + '</span></button>';
+  }).join('') + '</div>';
+};
+var _syncC = F.sync;
+F.sync = function (quiet) {
+  return _syncC(quiet).then(function (r) { return F.calLoad().then(function () { if (S.view === 'today' && F.render) F.render(); return r; }); });
+};
+F.calOpen = function (id) {
+  var e = (S.cal || []).filter(function (x) { return x.id === id; })[0]; if (!e) return;
+  var x = F.calItem(e);
+  var h = head('📅 ' + esc(x.title), false);
+  h += '<div class="card"><div class="row"><span class="grow">🗓️ ' + esc(F.dueLabel(x.due) || x.due) + ' · ' + esc(x.time ? x.time + (x.end ? '–' + x.end : '') : t('כל היום')) + '</span></div>' +
+    (x.loc ? '<div class="row"><span class="grow">📍 ' + esc(x.loc) + '</span></div>' : '') +
+    ((e.attendees || []).length ? '<div class="row"><span class="grow">👥 ' + esc(e.attendees.map(function (a) { return a.displayName || a.email; }).join(', ')) + '</span></div>' : '') +
+    (e.description ? '<div class="row"><span class="grow" style="white-space:pre-wrap;font-size:14px">' + esc(String(e.description).slice(0, 400)) + '</span></div>' : '') + '</div>';
+  if (x.meet) h += '<a class="btn wh" target="_blank" rel="noopener" href="' + esc(x.meet) + '">🎥 ' + t('להצטרף לשיחה') + '</a>';
+  if (x.link) h += '<a class="btn wh" target="_blank" rel="noopener" href="' + esc(x.link) + '">↗ ' + t('לפתוח ב-Google Calendar') + '</a>';
+  if (x.mine) h += '<button class="btn wh" data-a="calDel" data-id="' + esc(x.id) + '" style="color:var(--bur)">🗑️ ' + t('למחוק מהיומן') + '</button>';
+  F.sheet(h);
+};
+F.calForm = function () {
+  if (!/calendar/.test(String(F.auth().scopes || ''))) { F.calConnect(); return; }
+  var other = F.others()[0];
+  S.form = { kind: 'calForm', dur: '60', inv: '' };
+  var h = head(t('פגישה 📅'));
+  h += '<input class="field" name="title" placeholder="' + t('מה? (למשל: קפה עם נועה)') + '">';
+  h += '<div class="grid2"><label class="lbl" style="display:block">' + t('תאריך') + '<input type="date" name="date" value="' + todayStr() + '"></label><label class="lbl" style="display:block">' + t('שעה') + '<input type="time" name="time" value="' + pad(Math.min(23, new Date().getHours() + 1)) + ':00"></label></div>';
+  h += '<div class="lbl">' + t('כמה זמן?') + '</div>' + chips('dur', [['30', '30 ' + t('דק׳')], ['60', t('שעה')], ['90', t('שעה וחצי')], ['120', t('שעתיים')], ['day', t('כל היום')]], '60');
+  h += '<input class="field" name="loc" placeholder="📍 ' + t('איפה? (לא חובה)') + '">';
+  if (other) h += '<div class="lbl">' + t('להזמין?') + '</div>' + chips('inv', [['', t('רק אני')], [other.email, F.face(other.email, 22) + ' ' + esc(other.name)]], '');
+  h += '<div class="hint">' + t('נכנס ליומן הגוגל שלך. מי שמוזמן מקבל הזמנה ביומן שלו.') + '</div>';
+  F.sheet(h, function (el) { setTimeout(function () { var i = el.querySelector('[name=title]'); if (i) i.focus(); }, 250); });
+};
+F.calSave = function () {
+  var f = S.form, title = fv('title'); if (!title) { F.toast(t('צריך כותרת')); return; }
+  var date = fv('date') || todayStr(), time = fv('time') || '09:00', tz = Intl.DateTimeFormat().resolvedOptions().timeZone, body;
+  if (f.dur === 'day') body = { summary: title, start: { date: date }, end: { date: addDays(date, 1) } };
+  else { var st = new Date(date + 'T' + time + ':00'), en = new Date(st.getTime() + Number(f.dur || 60) * 6e4); body = { summary: title, start: { dateTime: st.toISOString(), timeZone: tz }, end: { dateTime: en.toISOString(), timeZone: tz } }; }
+  if (fv('loc')) body.location = fv('loc');
+  if (f.inv) body.attendees = [{ email: f.inv }];
+  F.close();
+  F.run(F.gfetch(CAL + (f.inv ? '?sendUpdates=all' : ''), { method: 'POST', body: body }).then(function () { return F.calLoad(); }), t('נכנס ליומן 📅')).then(function () { F.render(); }).catch(function () {});
+};
+F.calConnect = function () {
+  if (confirm(t('כדי להציג את היומן צריך לאשר לגוגל גישה ליומן. להתחבר עכשיו?'))) F.startLogin(false);
+};
+Object.assign(F.A, {
+  calNew: function () { F.close(); F.calForm(); },
+  calOpen: function (el) { F.calOpen(el.getAttribute('data-id')); },
+  calConnect: function () { F.calConnect(); },
+  calDel: function (el) {
+    if (!confirm(t('למחוק את הפגישה מהיומן?'))) return;
+    var id = el.getAttribute('data-id'); F.close();
+    F.run(F.gfetch(CAL + '/' + encodeURIComponent(id), { method: 'DELETE' }).then(function () { return F.calLoad(); }), t('נמחק מהיומן')).then(function () { F.render(); }).catch(function () {});
+  }
+});
+var _saveCal = F.A.save;
+F.A.save = function () { if (S.form && S.form.kind === 'calForm') return F.calSave(); return _saveCal.apply(this, arguments); };
+
+/* importing from the shared tab: Splitwise exports keep their own flow, any other bank/card file opens the regular import with ☕️ shared preselected */
+var _isf = F.importSharedFile;
+F.importSharedFile = function (file) {
+  S._impTarget = 'shared';
+  if (/pdf/i.test(file.type || '') || /\.pdf$/i.test(file.name || '')) return F.importBankFile(file);
+  F.fileToMatrix(file).then(function (m) {
+    var rows = m.filter(function (r) { return r && r.some(function (c) { return String(c).trim(); }); });
+    var h = (rows[0] || []).map(function (x) { return String(x).trim(); });
+    var sw = h.some(function (x) { return /^(fecha|date)$/i.test(x); }) && h.some(function (x) { return /^(coste|costo|cost)$/i.test(x); }) && h.some(function (x) { return /^(moneda|currency)$/i.test(x); });
+    if (sw) return _isf(file);
+    F.importBankFile(file);
+  }).catch(F.handleErr);
+};
+document.addEventListener('change', function (ev) { if (ev.target.id === 'bankFile') S._impTarget = 'priv'; }, true);
+

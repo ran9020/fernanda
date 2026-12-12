@@ -197,7 +197,7 @@ F.addSheet = function () {
   h += '<div id="quickPrev" class="hint">' + t('אפשר גם: "2 מים", "לקנות חלב", "להתקשר לבנק מחר 13:00"') + '</div>';
   h += '<div class="menu">' +
     [['taskNew', '✅', t('משימה'), 'var(--mintS)'], ['expNew', '☕️', t('הוצאה משותפת'), 'var(--peach)'], ['moneyNew', '🔒', t('הוצאה שלי'), 'var(--sky)'],
-      ['shopQuick', '🛒', t('קנייה'), 'var(--yel)'], ['habitPick', '💧', t('הרגל'), '#fff'], ['remNew', '⏰', t('תזכורת'), 'var(--peach)'], ['incomeNew', '💰', t('הכנסה'), 'var(--mintS)']].map(function (b) {
+      ['shopQuick', '🛒', t('קנייה'), 'var(--yel)'], ['habitPick', '💧', t('הרגל'), '#fff'], ['calNew', '📅', t('פגישה'), '#fff'], ['remNew', '⏰', t('תזכורת'), 'var(--peach)'], ['incomeNew', '💰', t('הכנסה'), 'var(--mintS)']].map(function (b) {
       return '<button data-a="' + b[0] + '" style="background:' + b[3] + '"' + (b[0] === 'moneyNew' ? ' data-k="expense"' : '') + '><span class="e">' + b[1] + '</span>' + b[2] + '</button>';
     }).join('') + '</div>';
 

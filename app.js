@@ -358,12 +358,13 @@ F.vToday = function () {
   }
   if (home.agenda !== false) {
     var now = nowHM();
-    var ag = open.filter(function (x) { return x.time && x.due === td; }).concat(F.todayReminders ? F.todayReminders() : []).sort(function (p, q) { return p.time < q.time ? -1 : 1; });
-    var later = ag.filter(function (x) { return x.time >= now; });
+    var ag = open.filter(function (x) { return x.time && x.due === td; }).concat(F.todayReminders ? F.todayReminders() : []).concat(F.calDay ? F.calDay(td) : []).sort(function (p, q) { return (p.time || '') < (q.time || '') ? -1 : 1; });
+    var later = ag.filter(function (x) { return !x.time || x.time >= now || (x.end && x.end > now); });
     if (later.length) h += '<div class="agenda">' + later.slice(0, 4).map(function (x, i) {
-      return '<button class="ag" data-a="taskEdit" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + esc(x.time) + '</div><div class="a2">' + esc(x.title) + '</div></button>';
+      return '<button class="ag" data-a="' + (x.kind === 'cal' ? 'calOpen' : 'taskEdit') + '" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + (x.kind === 'cal' ? '📅 ' : '') + esc(x.time || t('כל היום')) + '</div><div class="a2">' + esc(x.title) + '</div></button>';
     }).join('') + '</div>';
-    else h += '<div class="agenda"><button class="ag" data-a="remNew" style="background:#fff;border-style:dashed;flex:1"><div class="a1">⏰ ' + (ag.length ? t('סיימנו עם מה שמתוזמן להיום') : t('אין כלום מתוזמן להיום')) + '</div><div class="a2">＋ ' + t('תזכורת או משימה עם שעה') + '</div></button></div>';
+    else h += '<div class="agenda"><button class="ag" data-a="' + (F.calOk && F.calOk() ? 'calNew' : 'remNew') + '" style="background:#fff;border-style:dashed;flex:1"><div class="a1">⏰ ' + (ag.length ? t('סיימנו עם מה שמתוזמן להיום') : t('אין כלום מתוזמן להיום')) + '</div><div class="a2">＋ ' + (F.calOk && F.calOk() ? t('פגישה ביומן') : t('תזכורת או משימה עם שעה')) + '</div></button></div>';
+    if (F.calHomeExtra) h += F.calHomeExtra();
   }
   h += '<div class="desk2"><div>' + F.activityHtml();
   if (home.tasks !== false) {
@@ -507,7 +508,7 @@ F.vShared = function (mk) {
   h += F.expFiltersHtml(all);
   h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הוצאות קבועות') + ' · ' + F.recDefs('shared').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (Splitwise / CSV / אקסל)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,.numbers,text/csv" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (בנק / אשראי / Splitwise)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,.numbers,.pdf,application/pdf,text/csv" style="display:none"></label>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
     var eff = (F.paidOf(e)[me] || 0) - mine;

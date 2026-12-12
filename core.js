@@ -40,7 +40,8 @@ var CFG = window.FERNANDA_CONFIG || {};
 var SCOPES = ['openid', 'email', 'profile',
   'https://www.googleapis.com/auth/spreadsheets',
   'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/tasks'].join(' ');
+  'https://www.googleapis.com/auth/tasks',
+  'https://www.googleapis.com/auth/calendar.events'].join(' ');
 var auth = store.json('fer.auth', { token: '', exp: 0, email: '', name: '', picture: '' });
 function saveAuth() { store.set('fer.auth', JSON.stringify(auth)); }
 function tokenValid(m) { return !!auth.token && auth.exp > Date.now() + (m || 30000); }

@@ -257,3 +257,9 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--sh)}
 .wbars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--muted)}
 .wbars i{display:block;width:100%;max-width:26px;border-radius:8px 8px 4px 4px;margin-bottom:4px}
 .wbars .today span{color:var(--ink);font-weight:800}
+.calconnect{width:100%;justify-content:space-between;border:2px dashed var(--ink);border-radius:16px;background:#fff;margin-top:8px;padding:10px 14px;font:inherit;font-weight:700}
+.calup .row{width:100%;text-align:start;gap:10px}
+.calup .calday{font-size:12px;font-weight:800;background:var(--sky);border:2px solid var(--ink);border-radius:10px;padding:2px 8px;white-space:nowrap}
+a.btn{color:var(--ink);text-decoration:none;display:block;text-align:center}
+.calup{background:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:4px 14px 6px;margin-top:10px}
+.calup .lbl{margin:8px 0 2px}
