@@ -13,7 +13,7 @@ F.showUpdating = function () {
   F._updAt = Date.now();
   var key = (window.FERNANDA_CONFIG || {}).giphyKey;
   if (key && F.ps('gifs', true) !== false) {
-    var tags = ['loading', 'waiting', 'coffee', 'thinking', 'typing cat', 'confused'];
+    var tags = F.gifTags('upd');
     fetch('https://api.giphy.com/v1/gifs/random?api_key=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tags[Math.floor(Math.random() * tags.length)]) + '&rating=g').then(function (r) { return r.json(); }).then(function (j) {
       var u = j && j.data && j.data.images && (j.data.images.fixed_height || j.data.images.downsized || {}).url, g = $('updGif');
       if (u && g && !el.classList.contains('hide')) g.innerHTML = '<img src="' + esc(u) + '" alt=""><div style="font-size:10px;color:var(--muted);margin-top:2px">Powered by GIPHY</div>';
@@ -104,12 +104,13 @@ F.bankSheet = function () {
   rows.forEach(function (r) { if (r._init === undefined) { r._init = 1; if (r.dup) r.dest = 'skip'; } });
   var cnt = function (k) { return rows.filter(function (r) { return r.dest === k; }).length; };
   var h = head(t('ייבוא מהבנק / אשראי 📥'), t('ייבוא'));
-  h += '<p style="font-size:14px">' + tf('{n} תנועות. לכל אחת בוחרים לאן: 🔒 אישי, ☕️ משותף (שילמתי, חצי־חצי) או ⏭️ דילוג. זיכויים וכפולות מסומנים לדילוג.', { n: rows.length }) + '</p>';
+  h += '<p style="font-size:14px">' + tf('{n} תנועות. לכל אחת בוחרים לאן: 🔒 אישי, ☕️ משותף (שילמתי, חצי־חצי), 💰 הכנסה או ⏭️ דילוג. כפולות וחיובי כרטיס מסומנים לדילוג.', { n: rows.filter(function (r) { return !r.hidden; }).length }) + '</p>';
   h += '<div class="chips"><button class="chip" data-a="bankAll" data-v="priv">🔒 ' + t('הכול אישי') + '</button>' + (shared ? '<button class="chip" data-a="bankAll" data-v="shared">☕️ ' + t('הכול משותף') + '</button>' : '') + '</div>';
   h += '<div class="card" id="bankRows">' + rows.map(function (r, i) {
-    return '<div class="row" style="flex-wrap:wrap"><div class="grow"><div class="t">' + esc(r.desc || '—') + (r.dup ? ' <button class="pill peach" data-a="impCmp" data-i="' + i + '">' + t('כבר קיים?') + ' 🔍</button>' : '') + (r.fileDup ? ' <span class="pill wh">' + t('פעמיים בקובץ') + '</span>' : '') + (r.credit ? ' <span class="pill mint">' + t('זיכוי') + '</span>' : '') + '</div><div class="s">' + esc(r.date) + ' · ' + esc(F.catLabel(F.CATS, r.category)) + '</div></div><b class="num">' + money(r.amount, r.currency) + '</b>' +
-      '<div class="chips" style="width:100%;margin-top:4px">' + [['priv', '🔒'], ['shared', '☕️'], ['skip', '⏭️']].filter(function (o) { return o[0] !== 'shared' || shared; }).map(function (o) { return '<button class="chip' + (r.dest === o[0] ? ' on' : '') + '" data-a="bankDest" data-i="' + i + '" data-v="' + o[0] + '" style="padding:3px 12px">' + o[1] + '</button>'; }).join('') + '</div></div>';
-  }).join('') + '</div><div class="hint">' + tf('🔒 {p} · ☕️ {s} · ⏭️ {k}', { p: cnt('priv'), s: cnt('shared'), k: cnt('skip') }) + '</div>';
+    if (r.hidden) return '';
+    return '<div class="row" style="flex-wrap:wrap"><div class="grow"><div class="t">' + esc(r.desc || '—') + (r.dup ? ' <button class="pill peach" data-a="impCmp" data-i="' + i + '">' + t('כבר קיים?') + ' 🔍</button>' : '') + (r.fileDup ? ' <span class="pill wh">' + t('פעמיים בקובץ') + '</span>' : '') + (r.credit ? ' <span class="pill mint">' + t('נכנס') + '</span>' : '') + (r.cardBill ? ' <span class="pill wh">💳 ' + t('חיוב כרטיס') + '</span>' : '') + '</div><div class="s">' + esc(r.date) + ' · ' + esc(F.catLabel(r.credit ? F.INCOME : F.CATS, r.category)) + '</div></div><b class="num">' + money(r.amount, r.currency) + '</b>' +
+      '<div class="chips" style="width:100%;margin-top:4px">' + (r.credit ? [['inc', '💰'], ['skip', '⏭️']] : [['priv', '🔒'], ['shared', '☕️'], ['skip', '⏭️']]).filter(function (o) { return o[0] !== 'shared' || shared; }).map(function (o) { return '<button class="chip' + (r.dest === o[0] ? ' on' : '') + '" data-a="bankDest" data-i="' + i + '" data-v="' + o[0] + '" style="padding:3px 12px">' + o[1] + '</button>'; }).join('') + '</div></div>';
+  }).join('') + '</div><div class="hint">' + tf('🔒 {p} · ☕️ {s} · ⏭️ {k}', { p: cnt('priv'), s: cnt('shared'), k: cnt('skip') }) + ' · 💰 ' + cnt('inc') + '</div>';
   var y = document.querySelector('#sheet .sheet') ? document.querySelector('#sheet .sheet').scrollTop : 0;
   F.sheet(h); var sh = document.querySelector('#sheet .sheet'); if (sh) sh.scrollTop = y;
 };
@@ -162,23 +163,145 @@ F.pdfStatementRows = function (text) {
     var amtTxt = nums[0], a = parseFloat(amtTxt.replace(/,/g, ''));
     if (!isFinite(a) || !a) return;
     var desc = rest.replace(/-?\d{1,3}(?:,\d{3})*\.\d{2}|-?\d+\.\d{2}/g, ' ').replace(/[₪$€]|\s\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' ').replace(/\s+/g, ' ').trim();
-    rows.push({ date: date, desc: desc.slice(0, 60), amount: r2(Math.abs(a)), credit: a < 0, currency: /\$/.test(line) ? 'USD' : /€/.test(line) ? 'EUR' : 'ILS', category: F.guessCat(desc) || 'other', dest: a < 0 ? 'skip' : 'priv', dup: false });
+    rows.push({ date: date, desc: desc.slice(0, 60), amount: r2(Math.abs(a)), credit: a < 0, currency: /\$/.test(line) ? 'USD' : /€/.test(line) ? 'EUR' : 'ILS', category: a < 0 ? F.incCat(desc) : (F.guessCat(desc) || 'other'), dest: a < 0 ? 'inc' : 'priv', dup: false });
   });
   return rows;
+};
+/* bank / card PDFs: read the real text layer with pdf.js (exact), OCR only for scanned PDFs */
+F.pdfLines = function (file) {
+  var V = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  return loadScript(V + 'pdf.min.js', function () { return !!window.pdfjsLib; }).then(function () {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = V + 'pdf.worker.min.js';
+    return file.arrayBuffer();
+  }).then(function (buf) { return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise; }).then(function (doc) {
+    var out = [], p = Promise.resolve();
+    for (var i = 1; i <= Math.min(doc.numPages, 40); i++) (function (n) {
+      p = p.then(function () { return doc.getPage(n); }).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+        var L = {};
+        tc.items.forEach(function (it) { var s = String(it.str || '').trim(); if (!s) return; var y = Math.round(it.transform[5] / 3); (L[y] = L[y] || []).push({ s: s, x: it.transform[4] }); });
+        Object.keys(L).sort(function (a, b) { return b - a; }).forEach(function (y) { out.push(L[y].sort(function (a, b) { return b.x - a.x; })); });
+      });
+    })(i);
+    return p.then(function () { return out; });
+  });
+};
+F.CARD_BILL = /מסטרקרד|מאסטרקארד|mastercard|ויזה|visa|ישראכרט|isracard|כאל|cal\b|לאומי קארד|מקס איט|max it|דיינרס|diners|אמריקן אקספרס|amex|כרטיס אשראי|כרטיסי אשראי/i;
+F.incCat = function (d) { d = String(d || ''); return /משכורת|שכר|salary|sueldo/i.test(d) ? 'salary' : /זיכוי|החזר|ביטול|refund|reembolso/i.test(d) ? 'refund' : 'other'; };
+F.dirFromBalance = function (raw) {
+  // no debit/credit columns: work it out from how the balance moved (rows can be newest-first or oldest-first)
+  raw.forEach(function (r, i) {
+    if (r.dir || r.bal == null) return;
+    var nx = raw[i + 1], pv = raw[i - 1];
+    if (nx && nx.bal != null && Math.abs(Math.abs(r.bal - nx.bal) - Math.abs(r.a)) < 0.02) {
+      var d1 = r.bal - nx.bal, d2 = pv && pv.bal != null ? pv.bal - r.bal : null;
+      // newest-first if the previous row's balance follows from this one
+      var newestFirst = d2 == null ? (r.date >= nx.date) : Math.abs(Math.abs(d2) - Math.abs(pv.a)) < 0.02;
+      r.dir = newestFirst ? (d1 > 0 ? -1 : 1) : (d1 > 0 ? 1 : -1);
+    } else if (pv && pv.bal != null && Math.abs(Math.abs(pv.bal - r.bal) - Math.abs(r.a)) < 0.02) {
+      var dd = r.bal - pv.bal; r.dir = r.date >= pv.date ? (dd > 0 ? -1 : 1) : (dd > 0 ? 1 : -1);
+    }
+  });
+};
+F.pdfBankRows = function (lines) {
+  var AMT = /^-?₪?\s?-?\d{1,3}(,\d{3})*(\.\d{1,2})?$|^-?₪?\s?-?\d+\.\d{1,2}$/, DT = /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/;
+  var toD = function (s) { var q = s.split(/[./-]/), y = +q[2]; if (y < 100) y += 2000; return (+q[1] >= 1 && +q[1] <= 12 && +q[0] >= 1 && +q[0] <= 31) ? y + '-' + pad(+q[1]) + '-' + pad(+q[0]) : ''; };
+  var toN = function (s) { s = s.replace(/[₪\s,]/g, ''); var neg = /-/.test(s); var n = parseFloat(s.replace(/-/g, '')); return neg ? -n : n; };
+  var xDeb = null, xCred = null, xBal = null, raw = [];
+  lines.forEach(function (ln) {
+    var txt = ln.map(function (i) { return i.s; }).join(' ');
+    if (/חובה|חיוב|debit/i.test(txt) && /זכות|credit/i.test(txt) && !ln.some(function (i) { return DT.test(i.s); })) {
+      ln.forEach(function (i) { if (/^(ב?חובה|debit)/i.test(i.s)) xDeb = i.x; if (/^(ב?זכות|credit)/i.test(i.s)) xCred = i.x; if (/^יתרה|balance/i.test(i.s)) xBal = i.x; });
+      return;
+    }
+    var di = -1; ln.forEach(function (i, k) { if (di < 0 && DT.test(i.s)) di = k; }); if (di < 0) return;
+    var date = toD(ln[di].s); if (!date) return;
+    var nums = [], words = [];
+    ln.forEach(function (i, k) { if (k === di || DT.test(i.s)) return; if (AMT.test(i.s)) nums.push(i); else if (!/^#+$|^\d$/.test(i.s)) words.push(i.s); });
+    if (!nums.length) return;
+    var bal = null, amt = nums[0];
+    if (nums.length >= 2) {
+      if (xBal != null) { nums.sort(function (a, b) { return Math.abs(a.x - xBal) - Math.abs(b.x - xBal); }); bal = nums[0]; amt = nums[1]; }
+      else { bal = nums[nums.length - 1]; amt = nums[0]; }
+    }
+    var a = toN(amt.s); if (!isFinite(a) || !a) return;
+    var dir = 0;   // +1 money out, -1 money in
+    if (xDeb != null && xCred != null) dir = Math.abs(amt.x - xDeb) <= Math.abs(amt.x - xCred) ? 1 : -1;
+    raw.push({ date: date, desc: words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 60), a: a, bal: bal ? toN(bal.s) : null, dir: dir, hasBal: !!bal });
+  });
+  F.dirFromBalance(raw);
+  return raw.map(function (r) {
+    var out = r.dir ? r.dir > 0 : r.a > 0, cardBill = F.CARD_BILL.test(r.desc);
+    return { date: r.date, desc: r.desc, amount: r2(Math.abs(r.a)), credit: !out, currency: 'ILS', category: out ? (F.guessCat(r.desc) || 'other') : F.incCat(r.desc), dest: cardBill ? 'skip' : out ? 'priv' : 'inc', dup: false, cardBill: cardBill, method: F.methodGuess(r.desc, false) };
+  });
+};
+/* card statements with currency columns (e.g. Argentine VISA: PESOS / DÓLARES), several cardholders, installments */
+F.numIntl = function (s) {
+  s = String(s || '').replace(/[^\d.,-]/g, ''); if (!s) return NaN;
+  var neg = s.indexOf('-') >= 0; s = s.replace(/-/g, '');
+  var lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc > ld) s = s.replace(/\./g, '').replace(',', '.');      // 1.234,56 or 12,41
+  else s = s.replace(/,/g, '');                                   // 1,234.56
+  var n = parseFloat(s); return neg ? -n : n;
+};
+F.pdfCardRows = function (lines) {
+  var CUR = { 'PESOS': 'ARS', 'DÓLARES': 'USD', 'DOLARES': 'USD', 'U$S': 'USD', 'USD': 'USD', 'ILS': 'ILS', '₪': 'ILS', 'ש"ח': 'ILS', 'EUR': 'EUR', 'EUROS': 'EUR' };
+  var DT = /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/, MONEY = /^-?\d{1,3}([.,]\d{3})*[.,]\d{2}$|^-?\d+[.,]\d{2}$/, CUOTA = /^\d{1,2}\/\d{1,2}$/;
+  var cols = null, rows = [], pending = [], holders = [];
+  var toD = function (s) { var q = s.split(/[./-]/), y = +q[2]; if (y < 100) y += 2000; return (+q[1] >= 1 && +q[1] <= 12 && +q[0] >= 1 && +q[0] <= 31) ? y + '-' + pad(+q[1]) + '-' + pad(+q[0]) : ''; };
+  lines.forEach(function (ln) {
+    var hc = ln.filter(function (i) { return CUR[i.s.toUpperCase()]; });
+    if (hc.length && !ln.some(function (i) { return DT.test(i.s) || MONEY.test(i.s); })) { cols = hc.map(function (i) { return { x: i.x, cur: CUR[i.s.toUpperCase()] }; }); return; }
+    var txt = ln.map(function (i) { return i.s; }).join(' ');
+    var tot = /[Tt]otal (?:[Cc]onsumos|CONSUMOS) de ([A-ZÁÉÍÓÚÑ' ]{3,})/.exec(txt) || /סה"?כ (?:עסקאות|חיובים) (?:של|ל)?\s*(.+)/.exec(txt);
+    if (tot) { var who = tot[1].trim(); holders.push(who); pending.forEach(function (r) { r.holder = who; }); pending = []; return; }
+    if (!cols) return;
+    var di = -1; ln.forEach(function (i, k) { if (di < 0 && DT.test(i.s)) di = k; }); if (di < 0) return;
+    var date = toD(ln[di].s); if (!date) return;
+    var colAmt = null, orig = null, cuota = '', words = [];
+    ln.forEach(function (i, k) {
+      if (k === di) return;
+      if (MONEY.test(i.s)) {
+        var near = cols.map(function (c) { return { c: c, d: Math.abs(c.x - i.x) }; }).sort(function (a, b) { return a.d - b.d; })[0];
+        if (near.d < 45 && !colAmt) colAmt = { v: F.numIntl(i.s), cur: near.c.cur };
+        else { var code = ln.filter(function (j) { return /^(ILS|USD|EUR|ARS|GBP)$/.test(j.s); }).sort(function (a, b) { return Math.abs(a.x - i.x) - Math.abs(b.x - i.x); })[0]; if (code) orig = { v: F.numIntl(i.s), cur: code.s }; }
+        return;
+      }
+      if (CUOTA.test(i.s)) { cuota = i.s; return; }
+      if (/^(\*|[A-Z]|P?\s?\$|ILS|USD|EUR|ARS|GBP|\d{4,})$/.test(i.s)) return;
+      words.push(i.s);
+    });
+    if (!colAmt && !orig) return;
+    var desc = words.join(' ').replace(/\s+/g, ' ').trim();
+    if (/^saldo anterior/i.test(desc)) return;
+    var a = orig || colAmt, r = { date: date, desc: desc.slice(0, 60), a: a.v, currency: a.cur, cuota: cuota, holder: '', pay: /^su pago|^pago\b|תשלום (?:לכרטיס|חודשי)/i.test(desc) };
+    rows.push(r); pending.push(r);
+  });
+  if (!rows.length) return [];
+  // installments are charged with this statement: use the statement's last purchase date
+  var last = rows.filter(function (r) { return !r.cuota; }).map(function (r) { return r.date; }).sort().pop() || '';
+  return rows.map(function (r) {
+    var out = r.a > 0, inst = /^(\d+)\/(\d+)$/.exec(r.cuota), desc = r.desc + (inst ? ' (' + +inst[1] + '/' + +inst[2] + ')' : '');
+    return { date: inst && last ? last : r.date, desc: desc, amount: r2(Math.abs(r.a)), credit: !out, currency: r.currency, category: out ? (F.guessCat(desc) || 'other') : F.incCat(desc), holder: r.holder, dest: r.pay ? 'skip' : out ? 'priv' : 'inc', dup: false, cardBill: r.pay, method: 'card' };
+  });
 };
 var _ibf = F.importBankFile;
 F.importBankFile = function (file) {
   if (!/pdf/i.test(file.type || '') && !/\.pdf$/i.test(file.name || '')) return _ibf(file);
   F.toast(t('קוראת את ה-PDF…'), 8000);
-  F.driveOcr(file).then(function (txt) {
-    var rows = F.pdfStatementRows(txt);
+  var fail = function () { F.toast(t('לא הצלחתי לקרוא את ה-PDF. עדיף להוריד CSV או אקסל מהבנק.'), 6000); };
+  var show = function (rows, ocr) {
     if (!rows.length) { F.toast(t('לא הצלחתי לקרוא תנועות מה-PDF. עדיף להוריד CSV או אקסל מהבנק.'), 6000); return; }
     S.form = { kind: 'bankImport', rows: rows };
     F.bankSheet();
-    F.toast(t('קראתי מה-PDF. כדאי לעבור על הסכומים, ב-PDF זה פחות מדויק.'), 5000);
-  }).catch(function () { F.toast(t('לא הצלחתי לקרוא את ה-PDF. עדיף להוריד CSV או אקסל מהבנק.'), 6000); });
+    if (ocr) F.toast(t('קראתי מה-PDF. כדאי לעבור על הסכומים, ב-PDF זה פחות מדויק.'), 5000); else { var te = $('toast'); if (te) te.classList.add('hide'); }
+  };
+  var viaOcr = function () { return F.driveOcr(file).then(function (txt) { show(F.pdfStatementRows(txt), true); }); };
+  F.pdfLines(file).then(function (lines) {
+    var rows = F.pdfCardRows(lines);
+    if (!rows.length) rows = F.pdfBankRows(lines);
+    if (rows.length) show(rows, false); else return viaOcr();
+  }).catch(function () { return viaOcr(); }).catch(fail);
 };
-
 /* ================= recurring: change the start month, with a preview ================= */
 F.recStartPreview = function () {
   var f = S.form, el = $('startHint'); if (!el || !f || f.kind !== 'recForm' || !f.d) return;
@@ -309,20 +432,27 @@ F.saveHabit = function () {
   F.run(f.h ? S.priv.update('habits', f.h, o) : S.priv.append('habits', Object.assign({ id: uid(), order: F.habits().length + 1 }, o))).catch(function () {});
 };
 F.habitSheet = function (h) {
-  var v = F.hval(h.id), g = num(h.goal) || 1, pct = Math.min(1, v / g), R = 64, C = 2 * Math.PI * R;
+  var v = F.hval(h.id), g = num(h.goal) || 1, pct = Math.min(1, v / g), R = 64, C = 2 * Math.PI * R, unit = F.hunit(h), ml = F.isMl(h), col = esc(h.color || '#66C4A9');
   var html = head(esc(h.emoji) + ' ' + esc(t(h.name)), t('עריכה')).replace('data-a="save"', 'data-a="habitEdit" data-id="' + esc(h.id) + '"');
-  html += '<div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#F3E6D8" stroke-width="16"/><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + esc(h.color || '#309DBA') + '" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)) + '"/><circle cx="75" cy="75" r="' + (R + 9) + '" fill="none" stroke="#2A1215" stroke-width="2.5"/><circle cx="75" cy="75" r="' + (R - 9) + '" fill="none" stroke="#2A1215" stroke-width="2.5"/></svg><div class="c"><div><div class="e">' + esc(h.emoji) + '</div><div class="v num">' + esc(F.hpair(h, v)) + '</div><div style="font-size:12px">' + esc(F.hunit(h)) + '</div></div></div></div>';
-  html += '<div style="text-align:center;font-size:13px" class="muted">' + tf('יעד: {g} {u} ביום', { g: F.hnum(h, g), u: esc(F.hunit(h)) }) + (v < g ? ' · ' + tf('עוד {n}', { n: F.hnum(h, g - v) + ' ' + F.hunit(h) }) : ' · ✓') + '</div>';
-  var conts = (h.quick && h.quick.length ? h.quick : [{ l: '+' + (num(h.step) || 1), v: num(h.step) || 1 }]);
-  var ml = F.isMl(h);
-  html += '<div class="chips" style="justify-content:center;margin-top:14px">' + conts.map(function (q) { return '<button class="btn sm" data-a="hAdd" data-id="' + esc(h.id) + '" data-v="' + num(q.v) + '">' + esc((q.e ? q.e + ' ' + (q.n || '') : q.l)) + ' <span style="font-weight:500">+' + esc(ml ? q.v + ' ' + t('מ״ל') : q.v) + '</span></button>'; }).join('') +
-    '<button class="btn sm wh" data-a="hOther" data-id="' + esc(h.id) + '">' + t('כמות אחרת') + '</button><button class="btn sm wh" data-a="hAdd" data-id="' + esc(h.id) + '" data-v="' + (-(num(h.step) || 1)) + '">↩️ ' + t('ביטול אחרון') + '</button></div>';
+  // ring: one big number, the goal underneath
+  html += '<div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="#F3E6D8" stroke-width="14"/><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)) + '"/></svg><div class="c"><div><div class="hv num">' + esc(F.hnum(h, v)) + '</div><div class="hg">' + tf('מתוך {g} {u}', { g: F.hnum(h, g), u: esc(unit) }) + '</div></div></div></div>';
+  html += '<div class="hstat">' + (v >= g ? '✓ ' + t('הגעת ליעד היום') : tf('עוד {n} {u} ליעד', { n: F.hnum(h, g - v), u: esc(unit) })) + '</div>';
+  // what to add: big tiles
+  var conts = (h.quick || []).filter(function (q) { return num(q.v) > 0 && (q.e || q.n); });
+  if (!conts.length) conts = [{ e: h.emoji || '➕', n: '', v: num(h.step) || 1 }];
+  html += '<div class="htiles">' + conts.map(function (q) {
+    var amt = ml ? q.v + ' ' + t('מ״ל') : '+' + F.hnum(h, q.v) + ' ' + unit;
+    return '<button class="htile" data-a="hAdd" data-id="' + esc(h.id) + '" data-v="' + num(q.v) + '"><span class="e">' + esc(q.e || '➕') + '</span>' + (q.n ? '<b>' + esc(q.n) + '</b>' : '') + '<span class="a num">' + esc(amt) + '</span></button>';
+  }).join('') + '</div>';
+  var last = (S._lastAdd || {})[h.id];
+  html += '<div class="hlinks"><button data-a="hOther" data-id="' + esc(h.id) + '">✏️ ' + t('כמות אחרת') + '</button>' + (last && v > 0 ? '<button data-a="hAdd" data-id="' + esc(h.id) + '" data-v="' + (-last) + '">↩️ ' + tf('לבטל {n}', { n: ml ? last + ' ' + t('מ״ל') : F.hnum(h, last) }) + '</button>' : '') + '</div>';
+  if (!(h.quick || []).some(function (q) { return q.e || q.n; }) && (ml || /ליטר|liter|litro/i.test(unit))) html += '<button class="hint hlinkbtn" data-a="habitEdit" data-id="' + esc(h.id) + '">💡 ' + t('אפשר להגדיר כלים (כוס, בקבוק) בעריכה') + '</button>';
+  // the week: small bars
   var td = todayStr(), days = [], sum = 0;
   for (var i = 6; i >= 0; i--) { var d = addDays(td, -i), dv = F.hval(h.id, d); sum += dv; days.push([d, dv]); }
   var dn = F.lang === 'es' ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
-  html += '<div class="lbl">' + t('השבוע') + '</div><div class="week">' + days.map(function (x) { var wd = new Date(x[0] + 'T12:00:00').getDay(); return '<div><div class="d' + (x[1] >= g ? ' ok' : x[1] > 0 ? ' part' : '') + (x[0] === td ? ' today' : '') + '">' + dn[wd] + '</div><div class="num" style="margin-top:2px">' + esc(F.hnum(h, x[1])) + '</div></div>'; }).join('') + '</div>';
-  html += '<div class="hint" style="text-align:center">🔥 ' + tf('רצף: {n} ימים ביעד · ממוצע {a}', { n: F.streak(h), a: F.hnum(h, sum / 7) + ' ' + F.hunit(h) }) + '</div>';
-  html += F.ferHtml(F.line(v >= g ? 'habitGoal' : 'habitStep', { habit: t(h.name), v: F.hnum(h, v), goal: F.hnum(h, g), unit: F.hunit(h) }, h.id), true);
+  html += '<div class="wbars">' + days.map(function (x) { var wd = new Date(x[0] + 'T12:00:00').getDay(), hp = Math.max(4, Math.min(1, x[1] / g) * 56); return '<div' + (x[0] === td ? ' class="today"' : '') + '><i style="height:' + hp + 'px;background:' + (x[1] >= g ? col : x[1] > 0 ? '#9ED7E6' : '#EADBCB') + '"></i><span>' + dn[wd] + '</span></div>'; }).join('') + '</div>';
+  html += '<div class="hint" style="text-align:center;margin-top:6px">' + tf('ממוצע {a} {u} ביום', { a: F.hnum(h, sum / 7), u: esc(unit) }) + (F.streak(h) ? ' · 🔥 ' + tf('{n} ימים ברצף', { n: F.streak(h) }) : '') + '</div>';
   F.sheet(html);
 };
 F.otherAmount = function (h) {
@@ -364,3 +494,110 @@ F.A.chip = function (el) {
   }
 };
 document.addEventListener('input', function (ev) { if (ev.target.name === 'unitOther' && S.form && S.form.kind === 'habit') { F.goalUI(1); F.contUI(); } });
+
+var _bankAll = F.A.bankAll;
+F.A.bankAll = function (el) { var v = el.getAttribute('data-v'); S.form.rows.forEach(function (r) { if (!r.credit && !r.dup && !r.hidden && !r.cardBill) r.dest = v; }); F.bankSheet(); };
+
+/* ================= GIF keywords (settings) ================= */
+F.GIF_DEF = { upd: ['loading', 'waiting', 'coffee', 'thinking', 'typing cat', 'confused'], win: [] };
+F.GIF_SUGG = ['cat', 'dog', 'capybara', 'otter', 'dance', 'coffee', 'mate', 'tango', 'argentina', 'israel', 'office', 'cartoon', 'baby', 'party', 'oops', 'facepalm', 'thumbs up', 'cute'];
+F.gifTags = function (kind) {
+  var v = F.ps('gifTags', {}) || {}, a = String(v[kind] || '').split(/[,،\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  return a.length ? a : F.GIF_DEF[kind];
+};
+var _celeb2 = F.celebrate;
+F.celebrate = function (emoji, title, line) {
+  var own = F.gifTags('win');
+  if (!own.length) return _celeb2(emoji, title, line);
+  // same as before, but with the user's own keywords
+  var key = (window.FERNANDA_CONFIG || {}).giphyKey, on = F.ps('gifs', true) !== false;
+  var savedKey = window.FERNANDA_CONFIG.giphyKey; window.FERNANDA_CONFIG.giphyKey = '';
+  try { _celeb2(emoji, title, line); } finally { window.FERNANDA_CONFIG.giphyKey = savedKey; }
+  if (!key || !on) return;
+  F.gifFetch(own[Math.floor(Math.random() * own.length)]).then(function (u) {
+    var box = document.querySelector('#celebrate .box'), big = box && box.querySelector('.big-e'); if (!u || !big) return;
+    big.outerHTML = '<div><img src="' + esc(u) + '" alt="" style="max-width:100%;max-height:200px;border-radius:18px;border:2.5px solid var(--ink)"><div style="font-size:10px;color:var(--muted);margin-top:2px">Powered by GIPHY</div></div>';
+  });
+};
+F.gifFetch = function (tag) {
+  var key = (window.FERNANDA_CONFIG || {}).giphyKey; if (!key) return Promise.resolve('');
+  return fetch('https://api.giphy.com/v1/gifs/random?api_key=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag) + '&rating=g').then(function (r) { return r.json(); })
+    .then(function (j) { return (j && j.data && j.data.images && (j.data.images.fixed_height || j.data.images.downsized || {}).url) || ''; }).catch(function () { return ''; });
+};
+F.gifSheet = function () {
+  var v = F.ps('gifTags', {}) || {}, on = F.ps('gifs', true) !== false;
+  S.form = { kind: 'gifSet', field: 'upd' };
+  var h = head(t('GIFs 🎬'));
+  h += '<div class="row"><span class="grow">' + t('להציג GIFs') + '</span><button class="toggle' + (on ? ' on' : '') + '" data-a="gifToggle"></button></div>';
+  h += '<div class="lbl">⏳ ' + t('במסך "אני מתעדכנת"') + '</div><textarea name="upd" rows="2" placeholder="' + esc(F.GIF_DEF.upd.join(', ')) + '">' + esc(v.upd || '') + '</textarea>';
+  h += '<div class="lbl">🎉 ' + t('ברגעי הצלחה') + '</div><textarea name="win" rows="2" placeholder="' + esc(t('ריק = לפי הרגע (חגיגה, קניות…)')) + '">' + esc(v.win || '') + '</textarea>';
+  h += '<div class="hint">' + t('מילים באנגלית עובדות הכי טוב. מפרידים בפסיק, וכל פעם נבחרת אחת באקראי.') + '</div>';
+  h += '<div class="lbl">' + t('רעיונות (לחיצה מוסיפה לשדה שבחרת)') + '</div><div class="chips"><button class="chip on" data-a="gifField" data-v="upd">⏳</button><button class="chip" data-a="gifField" data-v="win">🎉</button></div><div class="chips">' + F.GIF_SUGG.map(function (w) { return '<button class="chip" data-a="gifAdd" data-v="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div>';
+  h += '<button class="btn wh" data-a="gifTry" style="margin-top:12px">🎲 ' + t('לנסות') + '</button><div id="gifPrev" style="text-align:center"></div>';
+  F.sheet(head(t('GIFs 🎬'), t('שמירה')) + h.slice(head(t('GIFs 🎬')).length));
+};
+Object.assign(F.A, {
+  gifSheet: function () { F.gifSheet(); },
+  gifField: function (el) { S.form.field = el.getAttribute('data-v'); [].forEach.call(document.querySelectorAll('[data-a=gifField]'), function (b) { b.classList.toggle('on', b === el); }); },
+  gifAdd: function (el) { var ta = document.querySelector('#sheet [name=' + S.form.field + ']'); if (!ta) return; var w = el.getAttribute('data-v'), cur = ta.value.trim(); ta.value = cur ? cur.replace(/[,\s]+$/, '') + ', ' + w : w; },
+  gifTry: function () {
+    var ta = document.querySelector('#sheet [name=' + S.form.field + ']'), list = String(ta && ta.value || '').split(/[,\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!list.length) list = S.form.field === 'upd' ? F.GIF_DEF.upd : ['celebration'];
+    var tag = list[Math.floor(Math.random() * list.length)], box = $('gifPrev'); box.innerHTML = '<div class="muted" style="margin-top:8px">' + esc(tag) + '…</div>';
+    F.gifFetch(tag).then(function (u) { box.innerHTML = u ? '<img src="' + esc(u) + '" alt="" style="max-width:100%;max-height:200px;border-radius:18px;border:2.5px solid var(--ink);margin-top:8px"><div style="font-size:10px;color:var(--muted)">' + esc(tag) + ' · Powered by GIPHY</div>' : '<div class="muted" style="margin-top:8px">' + t('לא נמצא GIF למילה הזאת') + '</div>'; });
+  }
+});
+var _saveGif = F.A.save;
+F.A.save = function () {
+  if (S.form && S.form.kind === 'gifSet') {
+    var val = { upd: fv('upd').trim(), win: fv('win').trim() };
+    F.close(); F.run(setSet(S.priv, 'gifTags', val), t('נשמר 🎬')).catch(function () {});
+    return;
+  }
+  return _saveGif.apply(this, arguments);
+};
+
+/* ================= payment method (credit card, cash, transfer, check…) ================= */
+F.METHODS = [['card', '💳', 'אשראי'], ['cash', '💵', 'מזומן'], ['transfer', '🏦', 'העברה בנקאית'], ['app', '📱', 'bit / פייבוקס'], ['check', '🧾', 'צ׳ק'], ['standing', '🔁', 'הוראת קבע']];
+F.myMethods = function () { var c = F.ps('methods', []) || []; return F.METHODS.map(function (m) { return [m[0], m[1] + ' ' + t(m[2])]; }).concat(c.map(function (x) { return [x, x]; })); };
+F.methodLabel = function (v) { if (!v) return ''; var d = F.METHODS.filter(function (m) { return m[0] === v; })[0]; return d ? d[1] + ' ' + t(d[2]) : v; };
+F.methodTag = function (v) { var l = F.methodLabel(v); return l ? ' · ' + esc(l) : ''; };
+F.methodHtml = function (val) {
+  var opts = F.myMethods(); if (val && !opts.some(function (o) { return o[0] === val; })) opts.push([val, val]);
+  return '<div class="lbl">' + t('איך שולם? (לא חובה)') + '</div><div id="methodBox">' + chips('method', opts, val) .replace('</div>', '<button type="button" class="chip" data-a="methodNew" style="border-style:dashed">＋ ' + t('אחר') + '</button></div>') + '</div>';
+};
+F.methodGuess = function (desc, isCard) {
+  var d = String(desc || '');
+  if (/צ'?ק|צ׳ק|שיק|cheque|check\b|cheque/i.test(d)) return 'check';
+  if (/\bbit\b|ביט|פייבוקס|paybox|pepper pay|mercado ?pago|merpago/i.test(d)) return isCard ? 'card' : 'app';
+  if (/מזומן|כספומט|בנקט|atm|cash|efectivo/i.test(d)) return 'cash';
+  if (/הוראת קבע|הו"ק|הו״ק|דירקט|standing/i.test(d)) return 'standing';
+  if (/העב|העברה|transfer|transferencia/i.test(d)) return 'transfer';
+  return isCard ? 'card' : '';
+};
+var _chipM = F.A.chip;
+F.A.chip = function (el) {
+  if (el.getAttribute('data-n') === 'method' && el.classList.contains('on')) { el.classList.remove('on'); S.form.method = ''; return; }   // tap again = none
+  _chipM(el);
+};
+F.A.methodNew = function () {
+  var name = prompt(t('שם אמצעי התשלום (למשל: 💳 ויזה של מרטין)'));
+  name = String(name || '').trim(); if (!name) return;
+  var c = (F.ps('methods', []) || []).slice(); if (c.indexOf(name) < 0) c.push(name);
+  S.form.method = name;
+  setSet(S.priv, 'methods', c).then(function () { var b = $('methodBox'); if (b) b.outerHTML = F.methodHtml(name).replace(/^<div class="lbl">[^<]*<\/div>/, ''); }).catch(F.handleErr);
+};
+F.methodsSheet = function () {
+  var c = F.ps('methods', []) || [];
+  var h = head(t('אמצעי תשלום 💳'), false) + '<div class="card">' + F.METHODS.map(function (m) { return '<div class="row"><span class="grow">' + m[1] + ' ' + t(m[2]) + '</span><span class="muted" style="font-size:12px">' + t('קבוע') + '</span></div>'; }).join('') +
+    c.map(function (x, i) { return '<div class="row"><span class="grow">' + esc(x) + '</span><button class="chip" data-a="methodDel" data-i="' + i + '">✕</button></div>'; }).join('') +
+    '<button class="row" style="width:100%" data-a="methodNew2"><span class="grow" style="text-align:start;font-weight:800">＋ ' + t('הוספה') + '</span></button></div><div class="hint">' + t('למשל כרטיס ספציפי: "💳 ויזה של מרטין", "💳 דיינרס".') + '</div>';
+  F.sheet(h);
+};
+F.A.methodsSheet = function () { F.methodsSheet(); };
+F.A.methodDel = function (el) { var c = (F.ps('methods', []) || []).slice(); c.splice(Number(el.getAttribute('data-i')), 1); setSet(S.priv, 'methods', c).then(F.methodsSheet).catch(F.handleErr); };
+F.A.methodNew2 = function () { var name = String(prompt(t('שם אמצעי התשלום (למשל: 💳 ויזה של מרטין)')) || '').trim(); if (!name) return; var c = (F.ps('methods', []) || []).slice(); if (c.indexOf(name) < 0) c.push(name); setSet(S.priv, 'methods', c).then(F.methodsSheet).catch(F.handleErr); };
+
+/* remember the last amount added, so "undo" removes exactly that */
+var _hAdd = F.A.hAdd;
+F.A.hAdd = function (el) { var id = el.getAttribute('data-id'), v = Number(el.getAttribute('data-v')); S._lastAdd = S._lastAdd || {}; if (v > 0) S._lastAdd[id] = v; else delete S._lastAdd[id]; _hAdd(el); };

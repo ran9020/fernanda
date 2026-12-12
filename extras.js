@@ -116,6 +116,7 @@ function loadScript(src, test) {
 }
 F.fileToMatrix = function (file) {
   return new Promise(function (resolve, reject) {
+    if (/\.numbers$/i.test(file.name || '')) { F.toast(t('זה קובץ Numbers. ב-Numbers: שיתוף ← ייצוא ← Excel, ואז להעלות את הקובץ החדש. או להעלות ישר את הקובץ המקורי מהבנק.'), 8000); reject(new Error('quiet')); return; }
     var rd = new FileReader();
     if (/\.(xlsx|xls)$/i.test(file.name)) {
       rd.onload = function () {
@@ -197,35 +198,72 @@ function parseAmountCell(v) {
   if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
   var n = parseFloat(s); return neg ? -Math.abs(n) : n;
 }
+var BANK_H = { date: /^(תאריך עסקה|תאריך רכישה|תאריך ביצוע|תאריך|date|fecha|transaction date)/i, desc: /(שם בית ה?עסק|בית ה?עסק|תיאור|פירוט|הפעולה|description|merchant|payee|concepto|detalle|descripci)/i, charge: /(סכום חיוב|סכום לחיוב|^חיוב|^ב?חובה|debit|charged|cargo|importe)/i, bal: /^(יתרה|balance|saldo)/i, amount: /(סכום|amount|monto|valor)/i, orig: /(סכום עסקה|סכום מקורי|original)/i, credit: /(זכות|credit|abono)/i, cur: /(מטבע|currency|moneda)/i, cat: /(קטגוריה|ענף|category|categor)/i, cdate: /(תאריך חיוב|מועד חיוב)/i, note: /(הערות|הערה|notes?)/i };
+function bankCell(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+function bankHeader(row) {
+  row = (row || []).map(bankCell);
+  var find = function (re, skip) { for (var i = 0; i < row.length; i++) { if (skip && skip.indexOf(i) >= 0) continue; if (row[i] && row[i].length < 60 && re.test(row[i])) return i; } return -1; };
+  var d = find(BANK_H.date), a = find(BANK_H.charge); if (a < 0) a = find(BANK_H.amount);
+  if (d < 0 || a < 0 || parseAnyDate(row[d])) return null;
+  var o = find(BANK_H.orig, [a]);
+  return { date: d, desc: find(BANK_H.desc), amount: a, orig: o, credit: find(BANK_H.credit, [a]), cur: find(BANK_H.cur, [a]), cat: find(BANK_H.cat), cdate: find(BANK_H.cdate, [d]), note: find(BANK_H.note), bal: find(BANK_H.bal, [a]) };
+}
 function detectBank(matrix) {
-  var H = { date: /^(תאריך עסקה|תאריך רכישה|תאריך|date|fecha|transaction date)/i, desc: /(שם בית ה?עסק|בית ה?עסק|תיאור|פירוט|הפעולה|description|merchant|payee|concepto|detalle|descripci)/i, charge: /(סכום חיוב|סכום לחיוב|חיוב|debit|charged|cargo|importe)/i, amount: /(סכום|amount|monto|valor)/i, credit: /(זכות|credit|abono)/i, cur: /(מטבע|currency|moneda)/i, cat: /(קטגוריה|ענף|category|categor)/i };
-  var find = function (row, re, skip) { for (var i = 0; i < row.length; i++) { if (skip && skip.indexOf(i) >= 0) continue; if (re.test(String(row[i]).trim())) return i; } return -1; };
-  for (var r = 0; r < Math.min(matrix.length, 40); r++) {
-    var row = matrix[r] || [], d = find(row, H.date), de = find(row, H.desc), a = find(row, H.charge); if (a < 0) a = find(row, H.amount);
-    if (d >= 0 && a >= 0) return { head: r, date: d, desc: de, amount: a, credit: find(row, H.credit, [a]), cur: find(row, H.cur, [a]), cat: find(row, H.cat) };
-  }
+  for (var r = 0; r < Math.min(matrix.length, 40); r++) { var hd = bankHeader(matrix[r]); if (hd) { hd.head = r; return hd; } }
   var sample = matrix.slice(0, 30), cols = Math.max.apply(null, sample.map(function (x) { return (x || []).length; }).concat([0])), best = { date: -1, amount: -1, desc: -1 };
   for (var c = 0; c < cols; c++) {
     var dates = 0, nums = 0, texts = 0;
     sample.forEach(function (x) { var v = (x || [])[c]; if (parseAnyDate(v)) dates++; else if (isFinite(parseAmountCell(v))) nums++; else if (String(v || '').trim().length > 2) texts++; });
     if (best.date < 0 && dates > sample.length / 3) best.date = c; else if (best.amount < 0 && nums > sample.length / 3) best.amount = c; else if (best.desc < 0 && texts > sample.length / 3) best.desc = c;
   }
-  return best.date >= 0 && best.amount >= 0 ? { head: -1, date: best.date, desc: best.desc, amount: best.amount, credit: -1, cur: -1, cat: -1 } : null;
+  return best.date >= 0 && best.amount >= 0 ? { head: -1, date: best.date, desc: best.desc, amount: best.amount, orig: -1, credit: -1, cur: -1, cat: -1, cdate: -1, note: -1, bal: -1 } : null;
 }
+F.bankRowsFrom = function (m) {
+  var d = detectBank(m); if (!d) return null;
+  var have = {}; F.privMoney().forEach(function (x) { have[x.date + '|' + r2(num(x.amount))] = 1; }); F.sharedExp().forEach(function (x) { have[x.date + '|' + r2(num(x.amount))] = 1; });
+  var rows = [], billDate = '';
+  m.slice(0, 40).forEach(function (r) { var c = (r || []).map(bankCell).filter(Boolean); var bm = c.length === 1 && /(?:לחיוב|חיוב)\D{0,6}(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/.exec(c[0]); if (bm && !billDate) billDate = parseAnyDate(bm[1]); });
+  m.slice(d.head + 1).forEach(function (r) {
+    r = r || [];
+    var hd = bankHeader(r); if (hd) { hd.head = 0; d = hd; return; }   // a new table/sheet starts (Max, Cal, Isracard have several)
+    var first = r.map(bankCell).filter(Boolean);
+    if (first.length === 1) { var bm = /(?:לחיוב|חיוב)\D{0,6}(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/.exec(first[0]); if (bm) billDate = parseAnyDate(bm[1]); }
+    var date = parseAnyDate(r[d.date]); var a = parseAmountCell(r[d.amount]);
+    if ((!isFinite(a) || !a) && d.orig >= 0) a = parseAmountCell(r[d.orig]);          // pending: no charge amount yet
+    if ((!isFinite(a) || !a) && d.credit >= 0) { var cr = parseAmountCell(r[d.credit]); if (isFinite(cr) && cr) a = -Math.abs(cr); }
+    if (!date || !isFinite(a) || !a) return;
+    var desc = d.desc >= 0 ? bankCell(r[d.desc]) : '';
+    var note = d.note >= 0 ? bankCell(r[d.note]) : '';
+    var inst = /תשלום\s*(\d+)\s*(?:מתוך|מ-|\/)\s*(\d+)/.exec(note + ' ' + desc);
+    if (inst) {   // installments: count it in the month it's charged, not the month of the purchase
+      var cd = d.cdate >= 0 ? parseAnyDate(r[d.cdate]) : '';
+      if (cd || billDate) date = cd || billDate;
+      desc += ' (' + inst[1] + '/' + inst[2] + ')';
+    }
+    if (/זיכוי|החזר/.test(note) && a > 0) a = -a;
+    var curTxt = d.cur >= 0 ? String(r[d.cur] || '') : '', cur = /\$|usd|דולר/i.test(curTxt) ? 'USD' : /€|eur|יורו/i.test(curTxt) ? 'EUR' : 'ILS';
+    var dup = have[date + '|' + r2(Math.abs(a))];
+    var bal = d.bal >= 0 && d.credit < 0 ? parseAmountCell(r[d.bal]) : NaN; if (d.bal >= 0 && d.credit < 0) rows._bank = true;
+    rows.push({ date: date, desc: desc, a: a, bal: isFinite(bal) ? bal : null, dir: 0, amount: r2(Math.abs(a)), currency: cur, category: (d.cat >= 0 && F.guessCat(r[d.cat])) || F.guessCat(desc) || 'other', dup: !!dup });
+  });
+  // bank account with one signed amount column + balance: the sign means money in/out the other way round; the balance tells for sure
+  if ((rows._bank || rows.some(function (x) { return x.bal != null; })) && F.dirFromBalance) {
+    var neg = rows.some(function (x) { return x.a < 0; });
+    F.dirFromBalance(rows);
+    rows.forEach(function (x) { if (!x.dir && neg) x.dir = x.a < 0 ? 1 : -1; });
+  }
+  rows.forEach(function (x) {
+    var out = x.dir ? x.dir > 0 : x.a > 0;
+    x.credit = !out; x.cardBill = !!(F.CARD_BILL && F.CARD_BILL.test(x.desc)); x.method = F.methodGuess ? F.methodGuess(x.desc, !rows._bank) : '';
+    x.dest = x.dup || x.cardBill ? 'skip' : out ? 'priv' : 'inc';
+    if (!out) x.category = F.incCat(x.desc);
+  });
+  return rows;
+};
 F.importBankFile = function (file) {
   F.fileToMatrix(file).then(function (m) {
-    var d = detectBank(m); if (!d) { F.toast(t('לא זיהיתי עמודות של תאריך וסכום בקובץ 🤔'), 4000); return; }
-    var have = {}; F.privMoney().forEach(function (x) { have[x.date + '|' + r2(num(x.amount))] = 1; }); F.sharedExp().forEach(function (x) { have[x.date + '|' + r2(num(x.amount))] = 1; });
-    var rows = [];
-    m.slice(d.head + 1).forEach(function (r) {
-      var date = parseAnyDate(r[d.date]); var a = parseAmountCell(r[d.amount]);
-      if ((!isFinite(a) || !a) && d.credit >= 0) { var cr = parseAmountCell(r[d.credit]); if (isFinite(cr) && cr) a = -Math.abs(cr); }
-      if (!date || !isFinite(a) || !a) return;
-      var desc = d.desc >= 0 ? String(r[d.desc] || '').trim() : '';
-      var curTxt = d.cur >= 0 ? String(r[d.cur] || '') : '', cur = /\$|usd|דולר/i.test(curTxt) ? 'USD' : /€|eur|יורו/i.test(curTxt) ? 'EUR' : 'ILS';
-      var dup = have[date + '|' + r2(Math.abs(a))];
-      rows.push({ date: date, desc: desc, amount: r2(Math.abs(a)), credit: a < 0, currency: cur, category: F.guessCat(desc + ' ' + (d.cat >= 0 ? r[d.cat] : '')) || 'other', dest: a < 0 || dup ? 'skip' : 'priv', dup: !!dup });
-    });
+    var rows = F.bankRowsFrom(m);
+    if (!rows) { F.toast(t('לא זיהיתי עמודות של תאריך וסכום בקובץ 🤔'), 4000); return; }
     if (!rows.length) { F.toast(t('לא מצאתי תנועות בקובץ 🤔')); return; }
     S.form = { kind: 'bankImport', rows: rows };
     F.bankSheet();
@@ -250,15 +288,16 @@ F.runBankImport = function () {
   F.close();
   var p = Promise.all(rows.map(function (r) { return F.rate(r.currency).catch(function () { return 1; }); })).then(function (rates) {
     var rt = function (r) { return rates[rows.indexOf(r)]; };
-    var pRows = pr.map(function (r, i) { return { id: uid() + 'b' + i, kind: 'expense', date: r.date, desc: r.desc, category: r.category, amount: r.amount, currency: r.currency, amountILS: r2(r.amount * rt(r)), note: '📥' }; });
+    var pRows = pr.map(function (r, i) { return { id: uid() + 'b' + i, kind: 'expense', date: r.date, desc: r.desc, category: r.category, amount: r.amount, currency: r.currency, amountILS: r2(r.amount * rt(r)), note: '📥', method: r.method || '' }; });
     var sRows = sr.map(function (r, i) {
       var ils = r2(r.amount * rt(r)), sh = {}, each = r2(ils / others.length), acc = 0;
       others.forEach(function (m, j) { sh[m.email] = j === others.length - 1 ? r2(ils - acc) : each; acc += each; });
-      return { id: uid() + 'bs' + i, date: r.date, desc: r.desc, category: r.category, amount: r.amount, currency: r.currency, amountILS: ils, paidBy: me, shares: sh, mode: 'equal', note: '📥', createdBy: me, createdAt: new Date().toISOString() };
+      return { id: uid() + 'bs' + i, date: r.date, desc: r.desc, category: r.category, amount: r.amount, currency: r.currency, amountILS: ils, paidBy: me, shares: sh, mode: 'equal', note: '📥', method: r.method || '', createdBy: me, createdAt: new Date().toISOString() };
     });
+    pRows = pRows.concat(rows.filter(function (r) { return r.dest === 'inc'; }).map(function (r, i) { return { id: uid() + 'bi' + i, kind: 'income', date: r.date, desc: r.desc, category: F.INCOME.some(function (c) { return c[0] === r.category; }) ? r.category : 'other', amount: r.amount, currency: r.currency, amountILS: r2(r.amount * rt(r)), note: '📥' }; }));
     return S.priv.appendMany('money', pRows).then(function () { return sRows.length ? S.shared.appendMany('expenses', sRows) : null; });
   });
-  F.run(p).then(function () { F.toast(tf('יובאו {p} אישיות ו-{s} משותפות 📥', { p: pr.length, s: sr.length }), 4000); }).catch(function () {});
+  F.run(p).then(function () { var ni = rows.filter(function (r) { return r.dest === 'inc'; }).length; F.toast(tf('יובאו {p} אישיות ו-{s} משותפות 📥', { p: pr.length, s: sr.length }) + (ni ? ' · 💰 ' + ni : ''), 4000); }).catch(function () {});
 };
 
 /* ---------- receipt reading (on the phone, nothing is sent anywhere) ---------- */

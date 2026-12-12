@@ -14,7 +14,7 @@ F.CATS = [
 ];
 F.INCOME = [['salary', '💰', 'משכורת'], ['side', '💼', 'הכנסה נוספת'], ['refund', '↩️', 'החזר'], ['other', '✨', 'אחר']];
 F.SHOPCATS = [['veg', '🥬', 'ירקות ופירות'], ['fridge', '🧀', 'מקרר'], ['freezer', '🧊', 'מקפיא'], ['pantry', '🥫', 'מזווה'], ['drinks', '🍷', 'שתייה'], ['clean', '🧴', 'ניקיון וטיפוח'], ['other', '📦', 'אחר']];
-var CAT_WORDS = { rent: 'שכירות|שכר דירה|שכ"ד|alquiler|rent', super: 'סופר|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|supermercado|super', food: 'מסעדה|קפה|ארוחה|פיצה|בורגר|סושי|restaurant|café', delivery: 'וולט|וולט|תן ביס|משלוח|wolt|delivery', bills: 'חשמל|מים|ארנונה|גז|אינטרנט|סלולר|חשבון|ועד', home: 'בית|איקאה|ikea|רהיט', transport: 'דלק|רכבת|אוטובוס|מונית|גט|פנגו|חניה|uber|nafta', fun: 'סרט|קולנוע|הופעה|בר|מסיבה|נטפליקס|ספוטיפיי', health: 'רופא|תרופה|סופר-פארם|בית מרקחת|farmacia', pets: 'וטרינר|אוכל לכלב|אוכל לחתול', travel: 'טיסה|מלון|airbnb|vuelo', gifts: 'מתנה|regalo', clothes: 'בגד|נעליים|זארה|ropa' };
+var CAT_WORDS = { rent: 'שכירות|שכר דירה|שכ"ד|alquiler|rent', health: 'רופא|תרופה|פארם|מרקחת|רפואה|קופת חולים|מכבי|כללית|farmacia|super pharm|superpharm|farmacity|farmacia|pharm', super: 'סופר|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|מזון וצריכה|מכולת|supermercado|super|rami levi|shufersal|victory|yochananof|osher ad|tiv taam|coto|jumbo|carrefour|dia %|disco|market', delivery: 'וולט|תן ביס|משלוח|wolt|delivery|pedidosya|rappi|tenbis|10bis', food: 'מסעדה|מסעדות|קפה|ארוחה|פיצה|בורגר|סושי|קונדיטוריה|קונדטוריה|מאפה|restaurant|café|cafe|caffe|coffee|bar |resto|cafeteria|propina|kondtoria|bakery|panaderia|snacks', bills: 'חשמל|מים|ארנונה|גז|אינטרנט|סלולר|חשבון|ועד|ביטוח|movistar|personal |claro|e.p.e|litoral gas|partner|cellcom|hot |bezeq|afip', transport: 'דלק|רכבת|אוטובוס|מונית|גט|פנגו|חניה|חנייה|תחבורה|רכב|uber|nafta|uber|cabify|subte|sube|ypf|shell|paz |sonol|dor alon|moovit|rav kav|gett|est serv', home: 'כלי בית|לבית|הום סנטר|איקאה|ikea|רהיט|ריהוט', fun: 'סרט|קולנוע|הופעה|(^|\\s)בר(\\s|$)|מסיבה|נטפליקס|ספוטיפיי|פנאי|בילוי', pets: 'וטרינר|אוכל לכלב|אוכל לחתול|חיות', travel: 'טיסה|מלון|airbnb|תיירות|vuelo|hotel|booking|despegar|assistcard|pasajes', gifts: 'מתנה|regalo', clothes: 'בגד|הלבשה|אופנה|נעליים|זארה|ropa|zara|h&m|fox |castro' };
 function catOf(list, id) { id = String(id || '').split(',')[0]; return list.filter(function (c) { return c[0] === id; })[0] || list[list.length - 1]; }
 F.catIds = function (v) { var a = String(v || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean); return a.length ? a : ['other']; };
 F.catLabel = function (list, id) { return F.catIds(id).map(function (x) { var c = catOf(list, x); return c[1] + ' ' + t(c[2]); }).join(' · '); };
@@ -139,6 +139,7 @@ F.sync = function (quiet) {
   });
 };
 F.handleErr = function (e) {
+  if (e && e.message === 'quiet') return;
   if (e && e.auth) { F.needLogin(); return; }
   console.error(e);
   var msg = (e && e.message) || String(e);
@@ -362,6 +363,7 @@ F.vToday = function () {
     if (later.length) h += '<div class="agenda">' + later.slice(0, 4).map(function (x, i) {
       return '<button class="ag" data-a="taskEdit" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + esc(x.time) + '</div><div class="a2">' + esc(x.title) + '</div></button>';
     }).join('') + '</div>';
+    else h += '<div class="agenda"><button class="ag" data-a="remNew" style="background:#fff;border-style:dashed;flex:1"><div class="a1">⏰ ' + (ag.length ? t('סיימנו עם מה שמתוזמן להיום') : t('אין כלום מתוזמן להיום')) + '</div><div class="a2">＋ ' + t('תזכורת או משימה עם שעה') + '</div></button></div>';
   }
   h += '<div class="desk2"><div>' + F.activityHtml();
   if (home.tasks !== false) {
@@ -463,12 +465,12 @@ F.vMine = function (mk) {
     }).join('') + '</div>';
   }
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הכנסות והוצאות קבועות') + ' · ' + F.recDefs('priv').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.numbers,.pdf,text/csv,application/pdf" style="display:none"></label>';
   h += '<div class="grid2" style="margin-top:14px"><button class="btn mint" style="margin:0" data-a="moneyNew" data-k="income">+ 💰 ' + t('הכנסה') + '</button><button class="btn" style="margin:0" data-a="moneyNew" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button></div>';
   var list = F.privMoney(mk).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.updatedAt).localeCompare(a.updatedAt); });
   h += '<div class="card">' + (list.length ? list.map(function (m) {
     var inc = m.kind === 'income';
-    return '<button class="row" style="width:100%;text-align:start" data-a="moneyEdit" data-id="' + esc(m.id) + '"><span style="font-size:22px">' + catOf(inc ? F.INCOME : F.CATS, m.category)[1] + '</span><div class="grow"><div class="t">' + esc(m.desc || t(catOf(inc ? F.INCOME : F.CATS, m.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(m.date) || m.date) + (m.currency && m.currency !== 'ILS' ? ' · ' + money(m.amount, m.currency) : '') + '</div></div><span class="num" style="font-weight:800;color:' + (inc ? '#1d7a5f' : 'inherit') + '">' + (inc ? '+' : '') + money(m.amountILS || m.amount, 'ILS') + '</span></button>';
+    return '<button class="row" style="width:100%;text-align:start" data-a="moneyEdit" data-id="' + esc(m.id) + '"><span style="font-size:22px">' + catOf(inc ? F.INCOME : F.CATS, m.category)[1] + '</span><div class="grow"><div class="t">' + esc(m.desc || t(catOf(inc ? F.INCOME : F.CATS, m.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(m.date) || m.date) + (m.currency && m.currency !== 'ILS' ? ' · ' + money(m.amount, m.currency) : '') + F.methodTag(m.method) + '</div></div><span class="num" style="font-weight:800;color:' + (inc ? '#1d7a5f' : 'inherit') + '">' + (inc ? '+' : '') + money(m.amountILS || m.amount, 'ILS') + '</span></button>';
   }).join('') : '<div class="empty">' + t('אין תנועות בחודש הזה.') + '</div>') + '</div>';
   return h;
 };
@@ -505,11 +507,11 @@ F.vShared = function (mk) {
   h += F.expFiltersHtml(all);
   h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הוצאות קבועות') + ' · ' + F.recDefs('shared').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (Splitwise / CSV / אקסל)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (Splitwise / CSV / אקסל)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,.numbers,text/csv" style="display:none"></label>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
     var eff = (F.paidOf(e)[me] || 0) - mine;
-    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('💳 ' + (e.paid && Object.keys(e.paid).length > 1 ? '👫' : F.mname(e.paidBy))) + (e.event ? ' · 🏷️ ' + esc(e.event) : '') + (e.recId ? ' · 🔁' : '') + (e.files && e.files.length ? ' · 📎' : '') + esc(F.badge('exp:' + e.id) ? ' · ' + F.badge('exp:' + e.id) : '') + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
+    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('🙋 ' + (e.paid && Object.keys(e.paid).length > 1 ? '👫' : F.mname(e.paidBy))) + F.methodTag(e.method) + (e.event ? ' · 🏷️ ' + esc(e.event) : '') + (e.recId ? ' · 🔁' : '') + (e.files && e.files.length ? ' · 📎' : '') + esc(F.badge('exp:' + e.id) ? ' · ' + F.badge('exp:' + e.id) : '') + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
       (Math.abs(eff) >= 0.01 ? '<div class="num" style="font-size:11.5px;font-weight:700;color:' + (eff > 0 ? '#1d7a5f' : 'var(--bur)') + '">' + (eff > 0 ? '+' : '−') + money(Math.abs(eff), 'ILS') + '</div>' : '') + '</div></button>';
   }).join('') : '<div class="empty">' + t('אין הוצאות משותפות בחודש הזה.') + '</div>') + '</div>';
   var sts = S.shared.live('settlements').filter(function (s) { return monthKey(s.date) === mk; });

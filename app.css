@@ -241,3 +241,19 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--sh)}
 .cont:first-child{border-top:0}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .cmp>div{border:var(--b);border-radius:16px;padding:10px;background:#fff;font-size:13.5px}
+
+/* habit sheet, clean */
+.ring .hv{font-family:var(--fd,inherit);font-weight:800;font-size:34px;line-height:1}
+.ring .hg{font-size:12px;color:var(--muted);margin-top:4px}
+.hstat{text-align:center;font-weight:700;font-size:15px;margin-top:6px}
+.htiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.htile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border:2.5px solid var(--ink);border-radius:20px;background:var(--yel);box-shadow:3px 3px 0 var(--ink);font:inherit;color:var(--ink)}
+.htile:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.htile .e{font-size:28px;line-height:1.1}.htile b{font-size:15px}.htile .a{font-size:13px;opacity:.75}
+.hlinks{display:flex;justify-content:center;gap:18px;margin-top:12px}
+.hlinks button,.hlinkbtn{background:none;border:0;font:inherit;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px}
+.hlinkbtn{display:block;margin:4px auto 0;color:var(--muted)}
+.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:84px;margin-top:14px;padding:0 6px}
+.wbars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--muted)}
+.wbars i{display:block;width:100%;max-width:26px;border-radius:8px 8px 4px 4px;margin-bottom:4px}
+.wbars .today span{color:var(--ink);font-weight:800}

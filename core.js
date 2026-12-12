@@ -268,7 +268,7 @@ F.tasksApi = {
 /* ---------- schemas ---------- */
 F.SHARED = {
   members: ['id', 'email', 'name', 'emoji', 'color', 'joinedAt', 'updatedAt', 'deleted'],
-  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files', 'paid', 'event', 'recId'],
+  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files', 'paid', 'event', 'recId', 'method'],
   recurring: ['id', 'desc', 'category', 'amount', 'currency', 'paidBy', 'shares', 'mode', 'day', 'start', 'active', 'event', 'createdBy', 'updatedAt', 'deleted', 'rotate'],
   settlements: ['id', 'date', 'from', 'to', 'amount', 'note', 'createdBy', 'updatedAt', 'deleted'],
   shopping: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'done', 'doneAt', 'addedBy', 'stapleId', 'updatedAt', 'deleted', 'doneBy'],
@@ -281,7 +281,7 @@ F.SHARED = {
 F.PRIVATE = {
   habits: ['id', 'name', 'emoji', 'goal', 'unit', 'step', 'fav', 'order', 'color', 'quick', 'updatedAt', 'deleted'],
   habitlog: ['id', 'date', 'habit', 'count', 'updatedAt'],
-  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files', 'recId'],
+  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files', 'recId', 'method'],
   recurring: ['id', 'kind', 'desc', 'category', 'amount', 'currency', 'day', 'start', 'active', 'updatedAt', 'deleted'],
   taskmeta: ['id', 'time', 'repeat', 'updatedAt', 'files'],
   reminders: ['id', 'title', 'time', 'days', 'private', 'habit', 'active', 'updatedAt', 'deleted', 'date'],

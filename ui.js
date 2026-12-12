@@ -233,6 +233,7 @@ F.moneyForm = function (m, kind, preset) {
   h += '<input class="field" name="desc" placeholder="' + t('על מה?') + '" value="' + esc(src.desc || '') + '">';
   h += kind === 'income' ? '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', list.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category) : '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
+  if (kind === 'expense') { S.form.method = src.method || ''; h += F.methodHtml(S.form.method); }
   h += F.recurringHtml(m, 'priv');
   S.form.files = m && m.files ? m.files.slice() : (preset && preset.files) || [];
   h += F.filesBlock(S.form.files);
@@ -246,7 +247,7 @@ F.saveMoney = function () {
   var cat = f.category || F.guessCat(desc) || 'other';
   F.close();
   var p = F.rate(cur).then(function (rate) {
-    var o = { kind: f.mk, date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), files: f.files || [] };
+    var o = { kind: f.mk, date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), files: f.files || [], method: f.mk === 'expense' ? (f.method || '') : '' };
     if (!f.m && f.rec === 'month') return F.newRecurring('priv', { kind: f.mk, desc: desc, category: cat, amount: amount, currency: cur, day: Number(date.slice(8, 10)), start: monthKey(date) }).then(function (rid) { o.recId = rid; return S.priv.append('money', Object.assign({ id: 'r_' + rid + '_' + monthKey(date) }, o)); });
     return f.m ? S.priv.update('money', f.m, o) : S.priv.append('money', Object.assign({ id: uid() }, o));
   });
@@ -273,6 +274,7 @@ F.expenseForm = function (e, preset) {
   h += '<div id="splitBox"></div><div class="split-line" id="splitLine"></div>';
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
   h += '<div class="lbl">🏷️ ' + t('אירוע / טיול (לא חובה)') + '</div><input name="event" list="eventNames" value="' + esc(src.event || '') + '" placeholder="' + t('למשל: חופשה בבריסל') + '"><datalist id="eventNames">' + F.eventNames().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+  S.form.method = src.method || ''; h += F.methodHtml(S.form.method);
   h += F.recurringHtml(e, 'shared');
   S.form.files = e && e.files ? e.files.slice() : (preset && preset.files) || [];
   h += F.filesBlock(S.form.files);
@@ -328,7 +330,7 @@ F.saveExpense = function () {
     var shILS = {}; Object.keys(sh).forEach(function (k) { shILS[k] = r2(sh[k] * rate); });
     var paidMap = '';
     if (f.paidBy === 'both') { paidMap = {}; F.members().forEach(function (m) { paidMap[m.email] = r2(paidIn[m.email] * rate); }); }
-    var o = { date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), paidBy: f.paidBy === 'both' ? F.me() : f.paidBy, paid: paidMap, shares: shILS, mode: f.mode, files: f.files || [], event: event };
+    var o = { date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), paidBy: f.paidBy === 'both' ? F.me() : f.paidBy, paid: paidMap, shares: shILS, mode: f.mode, files: f.files || [], event: event, method: f.method || '' };
     if (!f.e && f.rec === 'month') {
       var shCur = {}; Object.keys(sh).forEach(function (k) { shCur[k] = sh[k]; });
       return F.newRecurring('shared', { desc: desc, category: cat, amount: amount, currency: cur, paidBy: o.paidBy, shares: shCur, mode: f.mode, day: Number(date.slice(8, 10)), start: monthKey(date), event: o.event, createdBy: F.me(), rotate: f.rot === '1' }).then(function (rid) {
@@ -466,12 +468,15 @@ F.settings = function () {
   h += '<div class="lbl">' + esc(F.ferEmoji()) + ' ' + t('פרננדה') + '</div><div class="card" style="margin-top:0">';
   h += '<div class="row"><span>🎭 ' + t('דמות') + '</span><div class="grow"></div><div class="chips">' + ['💁🏻‍♀️', '🧉', '🦩', '🐈‍⬛', '👵🏻'].map(function (e) { return '<button class="chip' + (F.ferEmoji() === e ? ' on' : '') + '" data-a="ferEmoji" data-v="' + e + '" style="padding:4px 8px;font-size:18px">' + e + '</button>'; }).join('') + '<button class="chip" data-a="ferEmojiAny">' + t('כל אימוג׳י') + '</button></div></div>';
   h += '<div class="seg" style="margin:6px 0 8px">' + [['dry', '🧉 ' + t('יבשה')], ['soft', '🙂 ' + t('רכה')], ['quiet', '😶 ' + t('שקטה')]].map(function (o) { return '<button data-a="tone" data-v="' + o[0] + '" class="' + (tone === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
-  h += '<div class="row"><span>🌐 ' + t('שפה') + ' · Idioma</span><div class="grow"></div><div class="chips"><button class="chip' + (F.lang === 'he' ? ' on' : '') + '" data-a="lang" data-v="he">עברית</button><button class="chip' + (F.lang === 'es' ? ' on' : '') + '" data-a="lang" data-v="es">Español</button></div></div></div>';
+  h += '<div class="row"><span>🌐 ' + t('שפה') + ' · Idioma</span><div class="grow"></div><div class="chips"><button class="chip' + (F.lang === 'he' ? ' on' : '') + '" data-a="lang" data-v="he">עברית</button><button class="chip' + (F.lang === 'es' ? ' on' : '') + '" data-a="lang" data-v="es">Español</button></div></div>';
+  h += '<button class="row" style="width:100%" data-a="gifSheet"><span class="grow" style="text-align:start">🎬 ' + t('GIFs ומילות מפתח') + '</span><span class="muted">' + (F.ps('gifs', true) !== false ? t('פועל') : t('כבוי')) + ' ›</span></button>';
+  h += '<div class="row"><span class="grow">🎨 ' + t('אייקון') + '</span><div class="chips">' + F.ICONS.map(function (ic) { return '<button class="chip' + ((store.get('fer.icon') || 'burgundy') === ic[0] ? ' on' : '') + '" data-a="icon" data-v="' + ic[0] + '" style="padding:4px 8px"><span style="display:inline-block;width:22px;height:22px;border-radius:7px;background:' + ic[1] + ';border:2px solid var(--ink);vertical-align:middle"></span></button>'; }).join('') + '</div></div>';
+  h += '</div>';
   h += '<div class="lbl">☀️ ' + t('היום ושלי') + '</div><div class="card" style="margin-top:0">';
   h += '<button class="row" style="width:100%" data-a="habitPick"><span class="grow" style="text-align:start">💧 ' + t('הרגלים ומועדפים') + '</span><span class="muted">' + F.habits().length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="budgetSet"><span class="grow" style="text-align:start">🎯 ' + t('תקציב אישי חודשי') + '</span><span class="muted num">' + (num(F.ps('budget', 0)) ? money(F.ps('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="catBudgets"><span class="grow" style="text-align:start">🏷️ ' + t('תקציב לפי קטגוריה') + '</span><span class="muted">' + Object.keys(F.ps('catBudgets', {}) || {}).length + ' ›</span></button>';
-  h += '<label class="row" style="width:100%;cursor:pointer"><span class="grow" style="text-align:start">📥 ' + t('ייבוא מהבנק / אשראי (CSV / אקסל / PDF)') + '</span><span class="muted">›</span><input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf" style="display:none"></label>';
+  h += '<button class="row" style="width:100%" data-a="methodsSheet"><span class="grow" style="text-align:start">💳 ' + t('אמצעי תשלום') + '</span><span class="muted">' + (F.METHODS.length + (F.ps('methods', []) || []).length) + ' ›</span></button>';
   [['habits', '💧 ' + t('הרגלים במסך הבית')], ['agenda', '⏰ ' + t('"הבא" במסך הבית')], ['tasks', '✅ ' + t('משימות במסך הבית')], ['money', '💸 ' + t('מעקב הוצאות במסך הבית')]].forEach(function (o) {
     h += '<div class="row"><span class="grow">' + o[1] + '</span><button class="toggle' + (home[o[0]] !== false ? ' on' : '') + '" data-a="homeToggle" data-k="' + o[0] + '"></button></div>';
   });
@@ -484,14 +489,15 @@ F.settings = function () {
     h += F.members().map(function (x) { return '<div class="row">' + F.face(x.email, 30) + '<div class="grow"><div class="t">' + esc(x.name) + (x.email === me ? ' (' + t('אני') + ')' : '') + '</div><div class="s ltr" style="text-align:start">' + esc(x.email) + '</div></div></div>'; }).join('');
     h += '<button class="row" style="width:100%" data-a="invite"><span class="grow" style="text-align:start;font-weight:800">＋ ' + t('הזמנה למרחב') + '</span><span class="muted">›</span></button></div>';
   }
-  h += '<div class="lbl">🔔 ' + t('חיבורים') + '</div><div class="card" style="margin-top:0">';
-  h += '<div class="row"><span class="grow">📋 Google Tasks</span><span class="muted">' + (S.tasksErr ? '⚠️ ' + t('לא מחובר') : t('מחובר ✓')) + '</span></div>';
-  if (!S.tasksErr && F.others().length) h += '<div class="row"><div class="grow"><div class="t">📋 ' + t('משימות שקיבלתי → רשימת "Fernanda" ב-Google Tasks') + '</div><div class="s">' + t('סימון ✓ בכל צד מסתנכרן') + '</div></div><button class="toggle' + (F.ps('copyTasks', false) ? ' on' : '') + '" data-a="copyTasksToggle"></button></div>';
-  h += '<div class="row"><span class="grow">🎬 ' + t('GIF ברגעי הצלחה') + '</span><button class="toggle' + (F.ps('gifs', true) !== false ? ' on' : '') + '" data-a="gifToggle"></button></div>';
-  h += '<div class="row"><span class="grow">🎨 ' + t('אייקון') + '</span><div class="chips">' + F.ICONS.map(function (ic) { return '<button class="chip' + ((store.get('fer.icon') || 'burgundy') === ic[0] ? ' on' : '') + '" data-a="icon" data-v="' + ic[0] + '" style="padding:4px 8px"><span style="display:inline-block;width:22px;height:22px;border-radius:7px;background:' + ic[1] + ';border:2px solid var(--ink);vertical-align:middle"></span></button>'; }).join('') + '</div></div>';
+  h += '<div class="lbl">🔔 ' + t('התראות וקיצורים') + '</div><div class="card" style="margin-top:0">';
   h += '<button class="row" style="width:100%" data-a="pushSheet"><span class="grow" style="text-align:start">🔔 ' + t('פוש') + '</span><span class="muted">' + esc(F.pushLabel()) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="remList"><span class="grow" style="text-align:start">⏰ ' + t('תזכורות') + '</span><span class="muted">' + F.reminders().length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="widgetSheet"><span class="grow" style="text-align:start">📱 ' + t('Widgets ו-Shortcuts') + '</span><span class="muted">›</span></button>';
+  h += '</div>';
+  h += '<div class="lbl">🔗 ' + t('חיבורים ונתונים') + '</div><div class="card" style="margin-top:0">';
+  h += '<label class="row" style="width:100%;cursor:pointer"><span class="grow" style="text-align:start">📥 ' + t('ייבוא מהבנק / אשראי (CSV / אקסל / PDF)') + '</span><span class="muted">›</span><input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.numbers,.pdf,text/csv,application/pdf" style="display:none"></label>';
+  h += '<div class="row"><span class="grow">📋 Google Tasks</span><span class="muted">' + (S.tasksErr ? '⚠️ ' + t('לא מחובר') : t('מחובר ✓')) + '</span></div>';
+  if (!S.tasksErr && F.others().length) h += '<div class="row"><div class="grow"><div class="t">📋 ' + t('משימות שקיבלתי → רשימת "Fernanda" ב-Google Tasks') + '</div><div class="s">' + t('סימון ✓ בכל צד מסתנכרן') + '</div></div><button class="toggle' + (F.ps('copyTasks', false) ? ' on' : '') + '" data-a="copyTasksToggle"></button></div>';
   if (S.priv) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.priv.id) + '"><span class="grow">🔒 ' + t('הגיליון הפרטי שלי') + '</span><span class="muted">↗</span></a>';
   if (S.shared) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.shared.id) + '"><span class="grow">👫 ' + t('הגיליון המשותף') + '</span><span class="muted">↗</span></a>';
   h += '</div>';
