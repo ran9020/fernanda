@@ -264,7 +264,7 @@ F.runBankImport = function () {
 /* ---------- receipt reading (on the phone, nothing is sent anywhere) ---------- */
 F.ocrButtons = function () {
   return '<div class="chips" style="margin-top:10px"><label class="chip" style="cursor:pointer">📸 ' + t('קבלה') + '<input type="file" id="ocrCam" accept="image/*" capture="environment" style="display:none"></label>' +
-    '<label class="chip" style="cursor:pointer">🖼️ ' + t('צילום מסך') + '<input type="file" id="ocrShot" accept="image/*" style="display:none"></label>' +
+    '<label class="chip" style="cursor:pointer">🖼️ ' + t('צילום מסך / PDF') + '<input type="file" id="ocrShot" accept="image/*,application/pdf,.pdf" style="display:none"></label>' +
     '<button type="button" class="chip" data-a="ocrPaste">📋 ' + t('הדבקה') + '</button></div><div class="hint" id="ocrStatus"></div>';
 };
 function numbersIn(text) { var out = [], re = /(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g, m; while ((m = re.exec(text)) !== null) { var v = parseFloat(m[1].replace(/ /g, '').replace(/,(\d{3})/g, '$1').replace(',', '.')); if (isFinite(v) && v > 0 && v < 100000) out.push(v); } return out; }
@@ -714,7 +714,7 @@ F.recForm = function (d, scope, preset) {
   var h = head(d ? t('עריכת הוצאה קבועה') : (shared ? t('הוצאה קבועה משותפת 🔁') : S.form.mk === 'income' ? t('הכנסה קבועה 🔁') : t('הוצאה קבועה 🔁')));
   h += '<div class="amount">' + curSel(src.currency || 'ILS') + '<input name="amount" inputmode="decimal" placeholder="0" value="' + esc(src.amount || '') + '"></div>';
   h += '<input class="field" name="desc" placeholder="' + t('על מה? (שכירות, ועד בית, נטפליקס…)') + '" value="' + esc(src.desc || '') + '">';
-  h += '<div class="grid2 field"><label style="font-size:13px">' + t('יום בחודש') + '<input name="day" inputmode="numeric" value="' + esc(day) + '"></label><label style="font-size:13px">' + t('החל מחודש') + '<select name="start"' + (d ? ' disabled' : '') + '>' + F.monthOpts(startDef) + '</select></label></div>';
+  h += '<div class="grid2 field"><label style="font-size:13px">' + t('יום בחודש') + '<input name="day" inputmode="numeric" value="' + esc(day) + '"></label><label style="font-size:13px">' + t('החל מחודש') + '<select name="start">' + F.monthOpts(startDef) + '</select></label></div><div class="hint" id="startHint" style="color:var(--bur);font-weight:700"></div>';
   if (!d) h += '<div class="hint">' + t('אם החודש שנבחר כבר עבר, ההוצאות של החודשים שעברו ייווצרו גם הן.') + '</div>';
   if (S.form.mk === 'income') h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', F.INCOME.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category || 'salary');
   else h += '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';

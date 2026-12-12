@@ -171,7 +171,7 @@ F.buildStatus = function () {
   var widget = {
     at: new Date().toISOString(), date: td, emoji: F.ferEmoji(), name: F.member(me).name,
     tasks: { done: today.filter(function (x) { return x.done; }).length, total: today.length, open: today.filter(function (x) { return !x.done; }).slice(0, 5).map(function (x) { return (x.kind === 'g' && hide) ? '•' : x.title; }) },
-    habits: favs.slice(0, 4).map(function (h) { return { id: h.id, e: h.emoji, n: t(h.name), v: F.hval(h.id), g: num(h.goal) || 1 }; }),
+    habits: favs.slice(0, 4).map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return { id: h.id, e: h.emoji, n: t(h.name), v: v, g: g, s: F.hpair(h, v) + (F.isMl(h) ? ' ' + F.hunit(h) : '') }; }),
     next: nexts[0] ? { time: nexts[0].time, t: hide && nexts[0].kind === 'g' ? '' : nexts[0].title } : null
   };
   return { id: me, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'), lang: F.lang, key: F.widgetKey(), prefs: F.pushPrefs(), reminders: rem, tasks: tasks, widget: widget };
@@ -256,7 +256,7 @@ F.scriptableCode = function () {
     '  const head = w.addStack(); head.layoutHorizontally(); head.addSpacer();',
     '  const ht = head.addText((d.emoji || "💁🏻‍♀️") + " " + (d.line || "Fernanda")); ht.font = Font.boldSystemFont(12); ht.textColor = C.bur; ht.lineLimit = 2;',
     '  w.addSpacer(6);',
-    '  if (d.habits && d.habits.length) { const hs = w.addStack(); hs.layoutHorizontally(); hs.addSpacer(); d.habits.slice(0, fam === "small" ? 2 : 4).forEach(h => { const s = hs.addStack(); s.layoutVertically(); s.setPadding(4, 6, 4, 6); s.backgroundColor = h.v >= h.g ? C.mint : new Color("#9ED7E6"); s.cornerRadius = 10; const a = s.addText(h.e + " " + h.v + "/" + h.g); a.font = Font.boldSystemFont(12); a.textColor = C.ink; hs.addSpacer(4); }); w.addSpacer(6); }',
+    '  if (d.habits && d.habits.length) { const hs = w.addStack(); hs.layoutHorizontally(); hs.addSpacer(); d.habits.slice(0, fam === "small" ? 2 : 4).forEach(h => { const s = hs.addStack(); s.layoutVertically(); s.setPadding(4, 6, 4, 6); s.backgroundColor = h.v >= h.g ? C.mint : new Color("#9ED7E6"); s.cornerRadius = 10; const a = s.addText(h.e + " " + (h.s || (h.v + "/" + h.g))); a.font = Font.boldSystemFont(12); a.textColor = C.ink; hs.addSpacer(4); }); w.addSpacer(6); }',
     '  if (d.next) txt("⏰ " + d.next.time + " " + (d.next.t || ""), 12, C.ink, true);',
     '  txt("✅ " + d.tasks.done + "/" + d.tasks.total + (fam !== "small" && d.tasks.open.length ? " · " + d.tasks.open.slice(0, 2).join(" · ") : ""), 12);',
     '  if (fam !== "small") txt("🛒 " + d.shop + " · ☕️ " + d.sharedMonth, 11, C.muted);',

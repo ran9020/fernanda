@@ -471,7 +471,7 @@ F.settings = function () {
   h += '<button class="row" style="width:100%" data-a="habitPick"><span class="grow" style="text-align:start">💧 ' + t('הרגלים ומועדפים') + '</span><span class="muted">' + F.habits().length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="budgetSet"><span class="grow" style="text-align:start">🎯 ' + t('תקציב אישי חודשי') + '</span><span class="muted num">' + (num(F.ps('budget', 0)) ? money(F.ps('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="catBudgets"><span class="grow" style="text-align:start">🏷️ ' + t('תקציב לפי קטגוריה') + '</span><span class="muted">' + Object.keys(F.ps('catBudgets', {}) || {}).length + ' ›</span></button>';
-  h += '<label class="row" style="width:100%;cursor:pointer"><span class="grow" style="text-align:start">📥 ' + t('ייבוא מהבנק / אשראי (CSV / אקסל)') + '</span><span class="muted">›</span><input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
+  h += '<label class="row" style="width:100%;cursor:pointer"><span class="grow" style="text-align:start">📥 ' + t('ייבוא מהבנק / אשראי (CSV / אקסל / PDF)') + '</span><span class="muted">›</span><input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf" style="display:none"></label>';
   [['habits', '💧 ' + t('הרגלים במסך הבית')], ['agenda', '⏰ ' + t('"הבא" במסך הבית')], ['tasks', '✅ ' + t('משימות במסך הבית')], ['money', '💸 ' + t('מעקב הוצאות במסך הבית')]].forEach(function (o) {
     h += '<div class="row"><span class="grow">' + o[1] + '</span><button class="toggle' + (home[o[0]] !== false ? ' on' : '') + '" data-a="homeToggle" data-k="' + o[0] + '"></button></div>';
   });
@@ -495,7 +495,6 @@ F.settings = function () {
   if (S.priv) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.priv.id) + '"><span class="grow">🔒 ' + t('הגיליון הפרטי שלי') + '</span><span class="muted">↗</span></a>';
   if (S.shared) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.shared.id) + '"><span class="grow">👫 ' + t('הגיליון המשותף') + '</span><span class="muted">↗</span></a>';
   h += '</div>';
-  if (S.shared) h += '<button class="btn wh" data-a="importCasita">📥 ' + t('ייבוא מהאפליקציה הקודמת (Casita)') + '</button>';
   h += '<button class="btn wh" data-a="logout">' + t('התנתקות') + '</button>';
   h += '<button class="btn wh" data-a="purge" style="color:var(--bur)">🗑️ ' + t('מחיקת כל המידע האישי') + '</button>';
   h += '<div class="hint" style="text-align:center;margin-top:14px">Fernanda · ' + t('שלב א׳') + ' · ' + t('גופנים: Secular One, Rubik (OFL) · אימוג׳י של המכשיר') + ' · GIFs: Powered by GIPHY</div>';

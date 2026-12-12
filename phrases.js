@@ -1,129 +1,133 @@
-/* Fernanda's phrase bank. Each line: [Hebrew, Spanish]. Real info first, then a dry jab.
-   Placeholders: {name} {n} {done} {total} {left} {pct} {amt} {who} {habit} {goal} {unit} {item} */
+/* Fernanda's phrase bank: a sweet, clueless, over-excited Argentine-Israeli assistant.
+   Each line: [Hebrew, Spanish]. The real info always comes first, then the cute confusion.
+   Placeholders: {name} {n} {done} {total} {left} {pct} {amt} {who} {habit} {v} {goal} {unit} {item} {cat} {day} {time} {time5} */
 window.PH = {
   morning: [
-    ['בוקר טוב, {name}. {total} משימות על השולחן.', 'Arrancamos o qué?'],
-    ['בוקר, {name}. הקפה קודם, המשימות אחר כך. בערך.', 'Primero el mate, che.'],
-    ['{name}, יום חדש. אותן משימות.', 'Nuevo día, mismos problemas.'],
-    ['בוקר טוב. אני לא שופטת את השעה שקמת.', 'Bueno, un poco sí.'],
-    ['{total} משימות להיום. נשמע הרבה, זה לא.', 'Tranqui, se puede.'],
-    ['בוקר, {name}. בוא נעשה משהו אחד ונרגיש טוב עם עצמנו.', 'Una cosa. Una sola.']
+    ['בוקר טוב {name}!! יש לך {total} משימות היום. ספרתי פעמיים כי בפעם הראשונה יצא יותר.', '¡Buen día! Hoy es un día. Eso seguro.'],
+    ['בוקר! {total} משימות. זה הרבה? אני תמיד מתבלבלת בין הרבה לקצת.', '¿Mucho o poco? Ni idea, pero vos podés.'],
+    ['{name}! קמת! וואו. יש לך {total} דברים לעשות, אני שמרתי אותם בשבילך כל הלילה.', 'No dormí. Bueno, un poquito.'],
+    ['בוקר טוב! השמש בחוץ, המשימות בפנים. {total} כאלה.', '¡Arriba, arriba! Mate y a laburar.']
   ],
   noon: [
-    ['צהריים, {name}. {done} מתוך {total} כבר בוצעו.', 'Vamos bien. Más o menos.'],
-    ['חצי יום עבר. השאלה מה עשינו איתו.', 'Te pregunto como terapeuta.'],
-    ['{left} משימות נשארו. הן לא הולכות לשום מקום, וגם אני לא.', 'Acá estoy, mirando.'],
-    ['צהריים טובים. אכלת משהו שהוא לא קרקר?', 'Comé algo, por favor.']
+    ['צהריים! עשית {done} מתוך {total}. זה כמו חצי? או פחות מחצי? משהו כזה.', '¡Vamos bien! Creo.'],
+    ['נשארו {left} משימות. אני לא לוחצת, אני רק עומדת פה וקופצת קצת.', 'Salto de emoción, nada más.'],
+    ['כבר צהריים?! מתי זה קרה. יש לך עוד {left} משימות.', '¿Comiste? Comé algo, che.']
   ],
   evening: [
-    ['ערב, {name}. {done} מתוך {total}. לא רע בכלל.', 'Ni tan mal.'],
-    ['ערב טוב. מה שלא נעשה היום, יש מחר. זה לא פתרון, זו עובדה.', 'Mañana es otro día. Lamentablemente.'],
-    ['{left} משימות פתוחות. אני רק אומרת.', 'Solo digo.'],
-    ['ערב. זמן טוב להוריד משהו מהרשימה, או לפחות להסתכל עליה.', 'Mirarla también cuenta. No.']
+    ['ערב! {done} מתוך {total} בוצעו. אני ממש גאה. אני גם לא בטוחה במה, אבל גאה.', '¡Re bien! Creo que re bien.'],
+    ['עוד {left} משימות פתוחות. אולי מחר? מחר זה כמו היום רק אחר כך.', 'Mañana existe. Lo googleé.'],
+    ['ערב טוב! היה יום. היה בו {done} דברים שעשית. יאיי.', '¡Aplausos para vos!']
   ],
   night: [
-    ['לילה, {name}. הרשימה תחכה לבוקר.', 'Andá a dormir.'],
-    ['כבר מאוחר. אם אתה פה בשביל להוסיף משימות, אני מעריכה, אבל לך לישון.', 'En serio, a la cama.'],
-    ['לילה טוב. מחר אני פה, יבשה כרגיל.', 'Hasta mañana, corazón.']
+    ['לילה! למה עוד ערים? גם אני ערה. אנחנו כמו ינשופים.', 'Somos búhos. Uh uh.'],
+    ['כבר מאוחר. המשימות כבר ישנות. הגיע הזמן לישון.', 'A dormir, mi amor.'],
+    ['לילה טוב! מחר אני פה. אני תמיד פה. אני אפליקציה.', 'Chau chau, hasta mañana.']
   ],
   allDone: [
-    ['כל המשימות של היום בוצעו. מעניין. ואיך זה גורם לך להרגיש?', 'Golazo.'],
-    ['אפס משימות פתוחות. אני מתרגשת. מבפנים.', 'No se nota, pero estoy feliz.'],
-    ['סיימת הכול. אני רושמת את זה בתיק שלך.', 'Queda en tu historia clínica.']
+    ['סיימת הכול?! וואו. מה זה אומר? זה טוב, נכון? זה נשמע טוב.', '¡Golazo! Eso es fútbol, pero igual.'],
+    ['אפס משימות!! אני רוקדת. בראש. אין לי רגליים.', '¡Fiesta! ¡Fiesta tranqui!'],
+    ['הכול בוצע! אני רושמת את זה ביומן שלי. אין לי יומן. אני אפליקציה. אבל רשמתי.', '¡Sos lo más!']
   ],
   noTasks: [
-    ['אין משימות להיום. או שאתה מסודר, או שאתה מתחמק.', 'No te voy a preguntar cuál.'],
-    ['יום ריק. תיהנה, זה לא קורה הרבה.', 'Disfrutalo.']
+    ['אין משימות היום! יום חופש? יום כיף? יום של כלום? כולם טובים.', '¡Día libre! Me encanta.'],
+    ['ריק פה. יש לך רעיון למשימה? אני מקשיבה. בעיקר.', 'Te escucho. Más o menos.']
   ],
   overdue: [
-    ['{n} משימות באיחור. הן לא נעלבות, אבל אני קצת.', 'Un poquito.'],
-    ['יש פה משימה שמחכה כבר כמה ימים. לא שופטת.', 'Bueno, un poco.']
+    ['יש {n} משימות שהיו אמורות להיות כבר. הן מחכות בסבלנות. כמו כלבלבים.', 'Como perritos. Ay, qué lindos.'],
+    ['{n} משימות מאתמול ושלשום. אני חושבת שהן מתגעגעות.', 'Te extrañan, en serio.']
   ],
   waterLow: [
-    ['{v} מתוך {goal} {unit} {habit}. הכליות שלך מחכות.', 'Tomá agua, che.'],
-    ['{habit}: {v}/{goal}. אני לא אמא שלך, אבל.', 'Pero.']
+    ['{habit}: {v} מתוך {goal} {unit}. עוד קצת! מים זה בריא, ככה אומרים. מי אומר? כולם.', '¡Tomá agua! Agua, agüita.'],
+    ['שתית {v} מתוך {goal} {unit} {habit}. אני מביאה כוס. דמיונית.', 'Un vasito imaginario para vos.']
   ],
   habitGoal: [
-    ['{habit}: הגעת ליעד. {goal} {unit}. מרשים, יחסית.', 'Bien ahí.'],
-    ['יעד {habit} הושג. אני לא מוחאת כפיים, אבל בראש כן.', 'Aplausos internos.'],
-    ['{habit} ביעד. הגוף שלך שולח תודה. בערך.', 'Te lo agradece. Creo.']
+    ['{habit}: יעד!! {goal} {unit}. אני לא יודעת מה זה אומר בגוף אבל זה בטח מעולה.', '¡Meta cumplida! ¡Bravo!'],
+    ['הגעת ל-{goal} {unit} {habit}! אני מוחאת כפיים. בלי ידיים, אבל עם הלב.', '¡Aplausos con el corazón!']
   ],
   habitStep: [
-    ['{habit}: {v}/{goal}. ממשיכים.', 'Dale.'],
-    ['עוד אחד. {v} מתוך {goal}.', 'Otro más.'],
-    ['{v}/{goal}. זה לא מרוץ, אבל אם כן אז אתה באמצע.', 'Más o menos.']
+    ['{habit}: {v}/{goal}. עוד ועוד!', '¡Dale que va!'],
+    ['{v} מתוך {goal}! אני סופרת איתך. אחת, שתיים, הרבה.', 'Uno, dos, un montón.'],
+    ['עוד אחד! {v}/{goal}. אני כל כך בעדך.', '¡Re a favor tuyo!']
   ],
   overBudget: [
-    ['עברת את התקציב החודשי ב-{amt}. לא שופטת, רק רושמת.', 'Disfrutaste, eso sí.'],
-    ['{pct}% מהתקציב. כבר מזמן לא היינו פה.', 'Bueno, sí estuvimos.']
+    ['עברת את התקציב ב-{amt}. אופס! אני לא בטוחה מה עושים עכשיו, אבל אני בעדך.', 'Ups. Bueno, la plata va y viene. Más va.'],
+    ['{pct}% מהתקציב! זה יותר ממאה! לא ידעתי שאפשר.', '¿Más de cien? ¡Qué loco!']
   ],
   nearBudget: [
-    ['{pct}% מהתקציב וכבר {day} בחודש. נשימה עמוקה.', 'Respirá.'],
-    ['נשאר {amt} עד סוף החודש. אני לא אומרת כלום.', 'No digo nada. Lo digo todo.']
+    ['{pct}% מהתקציב וזה רק ה-{day} בחודש. החודש ארוך? אני חושבת שכן.', 'Paciencia, el mes es largo.'],
+    ['נשאר {amt} עד סוף החודש. זה הרבה כסף או קצת כסף? תלוי במה קונים.', 'Depende. Todo depende.']
   ],
   underBudget: [
-    ['נשאר {amt} בתקציב. מישהו פה מתנהג יפה.', 'Qué disciplina.'],
-    ['{pct}% מהתקציב. אתה בסדר. אל תיקח את זה ללב.', 'Tampoco te la creas.']
+    ['נשאר {amt} בתקציב! יאיי! אפשר לחגוג? בלי לקנות כלום. חגיגה בחינם.', '¡Fiesta gratis!'],
+    ['{pct}% מהתקציב. אני לא מבינה בכסף, אבל זה נראה לי מסודר.', 'Se ve ordenado. Me gusta.']
   ],
   expenseAdded: [
-    ['נרשם. {amt}.', 'Anotado.'],
-    ['{amt}, רשמתי. אני לא שואלת על מה.', 'No pregunto.'],
-    ['נרשם. הכסף הלך, הזיכרון נשאר.', 'Así es la vida.']
+    ['נרשם! {amt}. זה הרבה? זה נשמע הרבה. אבל אוכל זה חשוב.', '¡Anotado! Yo anoto todo.'],
+    ['{amt}, רשמתי! אני לא שואלת על מה. אני כן סקרנית. אבל לא שואלת.', 'Curiosa pero discreta.'],
+    ['נרשם. הכסף הלך לטייל.', 'La plata se fue de viaje.']
   ],
   sharedTop: [
-    ['{pct}% מההוצאות המשותפות הן {cat}. אני רק אומרת.', 'Solo digo.'],
-    ['החודש: {amt} ביחד. {cat} מוביל בפער.', 'Interesante.']
+    ['{pct}% מההוצאות המשותפות הן {cat}! אתם ממש אוהבים {cat}. גם אני! אני חושבת.', '¡Qué lindo compartir!'],
+    ['החודש הוצאתם יחד {amt}. {cat} ניצח! יש פרס? אין פרס.', 'No hay premio. Perdón.']
   ],
   debt: [
-    ['פתוח חוב של {amt}. אני לא גובה, רק מזכירה.', 'Yo solo aviso.'],
-    ['החשבון פתוח: {amt}. זוגיות זה גם אקסל.', 'El amor es también un Excel.']
+    ['פתוח חוב של {amt}. אני לא מבינה בזה, אבל אני מזכירה כי ביקשו ממני.', 'Yo solo aviso, ¿sí?'],
+    ['{amt} מחכים להעברה. כסף שמחכה זה עצוב קצת.', 'Plata esperando. Pobrecita.']
   ],
   settled: [
-    ['סגרתם חשבון. אפס. שקט נפשי.', 'Paz interior.'],
-    ['מאוזנים. תשמרו על זה, זה לא יחזיק.', 'Disfruten mientras dure.']
+    ['סגרתם חשבון!! אני לא בדיוק מבינה מה זה, אבל אני מרגישה שזה רגע גדול.', '¡Momento histórico!'],
+    ['מאוזנים! אפס! אני אוהבת אפס. הוא עגול.', 'El cero es redondito.']
   ],
   shopEmpty: [
-    ['הרשימה ריקה. או שהמקרר מלא, או שאתם מדחיקים.', 'No sé qué es peor.'],
-    ['אין מה לקנות. נדיר. רשמתי.', 'Raro, pero bueno.']
+    ['הרשימה ריקה! או שקניתם הכול, או ששכחתם. שתי האפשרויות חמודות.', '¡Todo comprado! O no.'],
+    ['אין מה לקנות. מוזר. אולי חלב? תמיד צריך חלב.', '¿Leche? Siempre leche.']
   ],
   shopAllBought: [
-    ['קניתם הכול. מעניין. ואיך זה גורם לכם להרגיש?', 'Golazo, chicos.']
+    ['קניתם הכול!! אתם מלכי הסופר.', '¡Reyes del súper!']
   ],
   shopAdded: [
-    ['{item} ברשימה.', 'Listo.'],
-    ['הוספתי {item}. לא שואלת למה שוב.', 'Otra vez.']
+    ['{item} ברשימה! הוספתי וגם חייכתי.', '¡Listo, mi amor!'],
+    ['הוספתי {item}. מעניין מה עושים עם זה. אוכלים?', '¿Se come? Seguro se come.']
   ],
   taskAdded: [
-    ['נרשם. עכשיו רק לעשות.', 'Lo fácil ya está.'],
-    ['נכנס לרשימה. היא גדלה, אתה לא חייב.', 'Vos no tenés que crecer.'],
-    ['רשמתי. אני זוכרת בשבילך, זה התפקיד.', 'Para eso estoy.']
+    ['נרשם! עכשיו רק לעשות. החלק הקל עשיתי אני.', 'Yo hice la parte fácil.'],
+    ['משימה חדשה! אני אזכור. אני מקווה. כן, אזכור.', 'Me acuerdo, me acuerdo.'],
+    ['רשמתי! אני אוהבת לרשום. זה הדבר שאני הכי טובה בו.', 'Mi talento: anotar.']
   ],
   taskGiven: [
-    ['נשלח ל־{who}. עכשיו זה אצל {who}.', 'Ya no es tu problema.'],
-    ['משימה חדשה אצל {who}. אני לא מתערבת.', 'Yo no me meto.']
+    ['נשלח ל{who}! איזה כיף לקבל משימות. או שלא כיף? תלוי במשימה.', '¡Sorpresa para {who}!'],
+    ['יש משימה חדשה אצל {who}! אני שליחה. כמו יונת דואר.', 'Soy una paloma mensajera.']
   ],
   taskDone: [
-    ['בוצע. אחת פחות.', 'Una menos.'],
-    ['✓. רואים שאפשר.', 'Viste que se podía.'],
-    ['סומן. אני גאה בך. בשקט.', 'En silencio.']
+    ['בוצע! יאיי!', '¡Bien ahí!'],
+    ['✓! אחת פחות. או אחת יותר בוצעו. אותו דבר!', '¡Una menos!'],
+    ['סימנת! אני גאה כמו אמא. אין לי ילדים. אני אפליקציה.', 'Orgullo de mamá app.']
   ],
   empty: [
-    ['אין פה כלום עדיין. זה בסדר, גם לי לוקח זמן להיפתח.', 'Despacio.'],
-    ['ריק. נתחיל ממשהו קטן.', 'Algo chiquito.']
+    ['אין פה כלום עדיין! מקום נקי. אני אוהבת נקי.', 'Limpito, limpito.'],
+    ['ריק. נתחיל ממשהו קטן? כמו... משהו.', 'Algo chiquito.']
   ],
   error: [
-    ['משהו לא עבד. זה לא אתה, זה גוגל. הפעם.', 'Esta vez.'],
-    ['אין חיבור. אני מחכה, יש לי סבלנות של מטפלת.', 'Tengo paciencia.']
+    ['משהו לא עבד. לחצתי על משהו? אני לא נוגעת! מבטיחה. ננסה שוב?', '¡Yo no fui! Probemos de nuevo.'],
+    ['אין חיבור. האינטרנט הלך לישון? גם אני הייתי הולכת.', 'Internet se fue a dormir.']
   ],
   refresh: [
-    ['רעננתי. הכול עדכני, כולל הבעיות.', 'Todo al día.'],
-    ['עדכני. שום דבר לא השתנה, אם זה מנחם.', 'Si te consuela.']
+    ['עדכנתי! הכול חדש. או שאותו דבר. אבל עדכני!', '¡Todo al día!'],
+    ['רעננתי! אני מרגישה רעננה. זה מה שזה אומר?', 'Me siento fresquita.']
+  ],
+  updating: [
+    ['אני מתעדכנת… לחצתי על כל הכפתורים, משהו יעבוד.', 'Un segundito, ya casi.'],
+    ['רגע, אני מסדרת את הניירת. איזה ניירת? אין ניירת. אבל רגע.', 'Momentito, porfa.'],
+    ['בודקת מה {other} עשה. לא מרגלת! רק מתעדכנת.', 'No espío. Me informo.'],
+    ['טוענת… אני כמו מחשב, רק יותר חמודה.', 'Como una compu, pero más linda.'],
+    ['סופרת את הכוסות מים. אחת, שתיים, אוי איבדתי.', 'Uno, dos… me perdí.'],
+    ['מחפשת אם מישהו קנה חלב. בטח שלא. אבל מחפשת.', 'Busco la leche. Siempre la leche.']
   ],
   welcome: [
-    ['אני פרננדה. אני עוזרת, לא אמא.', 'Soy Fernanda. Ayudo, no soy tu madre.'],
-    ['ברוך הבא. תספר לי מה צריך לעשות, ואני אזכור.', 'Contame. Yo me acuerdo.']
+    ['היי!! אני פרננדה! אני העוזרת שלך. אני לא תמיד מבינה מה קורה, אבל אני מאוד מתלהבת.', '¡Hola! Soy Fernanda. Entiendo poco, me entusiasmo mucho.'],
+    ['ברוכים הבאים! תספרו לי מה צריך, ואני אזכור. בדרך כלל.', 'Contame. Yo me acuerdo. Casi siempre.']
   ],
   reminder: [
-    ['מגיעה בפוש בין {time} ל-{time5}. זה לא יומן, זאת פרננדה.', 'No soy un calendario.']
+    ['מגיעה בפוש בין {time} ל-{time5}. אולי קצת אחרי. אני מגיעה, אני מבטיחה!', 'Llego, llego. Un poquito tarde, pero llego.']
   ]
 };

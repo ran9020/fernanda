@@ -1,7 +1,7 @@
 /* Fernanda · state, data operations and main screens */
 'use strict';
 var S = F.S = {
-  view: store.get('fer.view') || 'today', moneyTab: store.get('fer.mt') || 'mine', tasksTab: 'all', shopView: 'list',
+  view: 'today', moneyTab: store.get('fer.mt') || 'mine', tasksTab: 'all', shopView: 'list',
   month: monthKey(todayStr()), payers: null, stapleQ: '', stapleCat: '', shared: null, priv: null, gtasks: [], meta: {},
   tasksErr: '', ready: false, syncing: false, lastSync: 0, needSetup: false, lpStaple: null
 };
@@ -229,6 +229,10 @@ F.dueLabel = function (d) {
 };
 
 /* ---------- habits model ---------- */
+F.isMl = function (h) { return /^(מ״ל|מ"ל|מל|ml|mL)$/.test(String(h && h.unit || '').trim()); };
+F.hnum = function (h, v) { v = num(v); return F.isMl(h) ? String(Math.round(v / 100) / 10) : String(r2(v)); };
+F.hunit = function (h) { return F.isMl(h) ? t('ל׳') : t(h.unit || ''); };
+F.hpair = function (h, v) { return F.hnum(h, v) + '/' + F.hnum(h, num(h.goal) || 1); };
 F.habits = function () { return S.priv ? S.priv.live('habits').sort(function (a, b) { return (num(a.order) - num(b.order)) || String(a.name).localeCompare(b.name); }) : []; };
 F.hlog = function (hid, d) { d = d || todayStr(); return S.priv.rows('habitlog').filter(function (l) { return l.habit === hid && l.date === d; })[0]; };
 F.hval = function (hid, d) { var l = F.hlog(hid, d); return l ? num(l.count) : 0; };
@@ -237,9 +241,9 @@ F.logHabit = function (h, delta) {
   var goal = num(h.goal) || 1;
   var p = l ? S.priv.update('habitlog', l, { count: v }) : S.priv.append('habitlog', { id: d + '_' + h.id, date: d, habit: h.id, count: v });
   F.run(p).catch(function () {});
-  var vars = { habit: t(h.name), v: v, goal: goal, unit: t(h.unit || '') };
+  var vars = { habit: t(h.name), v: F.hnum(h, v), goal: F.hnum(h, goal), unit: F.hunit(h) };
   if (before < goal && v >= goal) F.celebrate(h.emoji || '⭐', tf('{habit}: יעד!', vars), F.line('habitGoal', vars));
-  else if (delta > 0) F.toast(h.emoji + ' ' + v + '/' + goal);
+  else if (delta > 0) F.toast(h.emoji + ' ' + F.hpair(h, v) + ' ' + F.hunit(h));
   return v;
 };
 F.streak = function (h) {
@@ -339,7 +343,7 @@ F.vToday = function () {
   if (tasks.length && !open.length) line = F.line('allDone', {});
   else if (!tasks.length && ctx !== 'night') line = F.line('noTasks', {});
   else if (overdue && hr >= 10) line = F.line('overdue', { n: overdue });
-  else if (water && hr >= 13 && F.hval(water.id) < (num(water.goal) || 1) / 2) line = F.line('waterLow', { habit: t(water.name), v: F.hval(water.id), goal: water.goal, unit: t(water.unit || '') });
+  else if (water && hr >= 13 && F.hval(water.id) < (num(water.goal) || 1) / 2) line = F.line('waterLow', { habit: t(water.name), v: F.hnum(water, F.hval(water.id)), goal: F.hnum(water, water.goal), unit: F.hunit(water) });
   else line = F.line(ctx, { name: name, total: tasks.length, done: done, left: open.length });
   var h = topbar() + F.ferHtml(line);
 
@@ -348,7 +352,7 @@ F.vToday = function () {
     h += '<div class="habits">' + favs.map(function (x) {
       var v = F.hval(x.id), g = num(x.goal) || 1, pct = Math.min(100, v / g * 100);
       return '<button class="habit' + (v >= g ? ' goal' : '') + '" style="background:' + esc(x.color || '#9ED7E6') + '" data-a="habitTap" data-id="' + esc(x.id) + '" data-lp="habitOpen">' +
-        '<span class="fill" style="height:' + pct + '%"></span><span class="e">' + esc(x.emoji || '⭐') + '</span><span class="v num">' + v + '/' + g + '</span><span class="n">' + esc(t(x.name)) + '</span></button>';
+        '<span class="fill" style="height:' + pct + '%"></span><span class="e">' + esc(x.emoji || '⭐') + '</span><span class="v num">' + esc(F.hpair(x, v)) + '</span><span class="n">' + esc(t(x.name)) + '</span></button>';
     }).join('') + (favs.length < 4 ? '<button class="habit add" data-a="habitNew"><span class="e">＋</span><span class="n">' + t('הרגל') + '</span></button>' : '') + '</div>';
   }
   if (home.agenda !== false) {
@@ -459,7 +463,7 @@ F.vMine = function (mk) {
     }).join('') + '</div>';
   }
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הכנסות והוצאות קבועות') + ' · ' + F.recDefs('priv').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf" style="display:none"></label>';
   h += '<div class="grid2" style="margin-top:14px"><button class="btn mint" style="margin:0" data-a="moneyNew" data-k="income">+ 💰 ' + t('הכנסה') + '</button><button class="btn" style="margin:0" data-a="moneyNew" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button></div>';
   var list = F.privMoney(mk).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.updatedAt).localeCompare(a.updatedAt); });
   h += '<div class="card">' + (list.length ? list.map(function (m) {
