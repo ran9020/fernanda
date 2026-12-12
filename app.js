@@ -128,6 +128,7 @@ F.sync = function (quiet) {
   }).then(function () {
     buildMeta(); S.ready = true; S.lastSync = Date.now(); S.syncing = false; F.cacheSave(); F.render();
     F.expandRecurring && F.expandRecurring();
+    if (F.afterSync) F.afterSync();
     if (!quiet) F.toast(t('עודכן ✓'));
   }, function (e) {
     S.syncing = false; F.renderTop();
@@ -144,7 +145,7 @@ F.handleErr = function (e) {
 /* run a write; re-render immediately (optimistic), then after server */
 F.run = function (p, okMsg) {
   F.render();
-  return Promise.resolve(p).then(function (r) { F.cacheSave(); F.render(); if (okMsg) F.toast(okMsg); return r; }, function (e) { F.render(); F.handleErr(e); throw e; });
+  return Promise.resolve(p).then(function (r) { F.cacheSave(); F.render(); if (okMsg) F.toast(okMsg); if (F.statusSoon) F.statusSoon(); return r; }, function (e) { F.render(); F.handleErr(e); throw e; });
 };
 
 /* ---------- tasks model ---------- */
@@ -348,7 +349,7 @@ F.vToday = function () {
   }
   if (home.agenda !== false) {
     var now = nowHM();
-    var ag = open.filter(function (x) { return x.time && x.due === td; }).sort(function (p, q) { return p.time < q.time ? -1 : 1; });
+    var ag = open.filter(function (x) { return x.time && x.due === td; }).concat(F.todayReminders ? F.todayReminders() : []).sort(function (p, q) { return p.time < q.time ? -1 : 1; });
     var later = ag.filter(function (x) { return x.time >= now; });
     if (later.length) h += '<div class="agenda">' + later.slice(0, 4).map(function (x, i) {
       return '<button class="ag" data-a="taskEdit" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + esc(x.time) + '</div><div class="a2">' + esc(x.title) + '</div></button>';

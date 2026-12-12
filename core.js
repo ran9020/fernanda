@@ -120,7 +120,7 @@ F.userinfo = function () {
 
 /* ---------- Sheets table layer ---------- */
 function colLetter(n) { var s = ''; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1, files: 1, paid: 1 };
+var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1, files: 1, paid: 1, prefs: 1, reminders: 1, tasks: 1, widget: 1 };
 function decode(headers, row) {
   var o = {};
   headers.forEach(function (h, i) {
@@ -275,6 +275,7 @@ F.SHARED = {
   staples: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'updatedAt', 'deleted'],
   tasks: ['id', 'title', 'owner', 'createdBy', 'due', 'time', 'repeat', 'done', 'doneAt', 'doneBy', 'note', 'updatedAt', 'deleted', 'files'],
   comments: ['id', 'target', 'kind', 'text', 'by', 'createdAt', 'updatedAt', 'deleted'],
+  status: ['id', 'tz', 'lang', 'key', 'prefs', 'reminders', 'tasks', 'widget', 'updatedAt'],
   settings: ['id', 'value', 'updatedAt']
 };
 F.PRIVATE = {
@@ -283,7 +284,7 @@ F.PRIVATE = {
   money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files', 'recId'],
   recurring: ['id', 'kind', 'desc', 'category', 'amount', 'currency', 'day', 'start', 'active', 'updatedAt', 'deleted'],
   taskmeta: ['id', 'time', 'repeat', 'updatedAt', 'files'],
-  reminders: ['id', 'title', 'time', 'days', 'private', 'habit', 'active', 'updatedAt', 'deleted'],
+  reminders: ['id', 'title', 'time', 'days', 'private', 'habit', 'active', 'updatedAt', 'deleted', 'date'],
   settings: ['id', 'value', 'updatedAt']
 };
 

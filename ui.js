@@ -94,7 +94,7 @@ F.taskForm = function (x, preset) {
   var tOpts = [['', t('בלי')], ['09:00', '09:00'], ['13:00', '13:00'], ['18:00', '18:00'], ['21:00', '21:00']];
   var tCustom = f.time && !tOpts.some(function (o) { return o[0] === f.time; });
   h += '<div class="lbl">⏰ ' + t('שעה') + '</div>' + chips('timeC', tOpts.concat([['__', '🕐 ' + t('אחרת')]]), tCustom ? '__' : f.time) + '<input type="time" name="time" class="field' + (tCustom ? '' : ' hide') + '" value="' + esc(f.time) + '" style="max-width:100%">';
-  h += '<div class="hint">' + t('תזכורות בפוש מגיעות בשלב הבא. בינתיים השעה מופיעה ב"הבא" במסך הבית.') + '</div>';
+  h += '<div class="hint">' + t('עם שעה, פרננדה שולחת פוש (אם הפוש מופעל בהגדרות).') + '</div>';
   h += '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('repeat', [['', t('לא')], ['day', t('כל יום')], ['week', t('כל שבוע')], ['month', t('כל חודש')]], f.repeat);
   h += '<div class="lbl">' + t('הערה') + '</div><textarea name="note" rows="2">' + esc(x ? x.note : '') + '</textarea>';
   f.files = (x && x.files ? x.files.slice() : []);
@@ -197,10 +197,10 @@ F.addSheet = function () {
   h += '<div id="quickPrev" class="hint">' + t('אפשר גם: "2 מים", "לקנות חלב", "להתקשר לבנק מחר 13:00"') + '</div>';
   h += '<div class="menu">' +
     [['taskNew', '✅', t('משימה'), 'var(--mintS)'], ['expNew', '☕️', t('הוצאה משותפת'), 'var(--peach)'], ['moneyNew', '🔒', t('הוצאה שלי'), 'var(--sky)'],
-      ['shopQuick', '🛒', t('קנייה'), 'var(--yel)'], ['habitPick', '💧', t('הרגל'), '#fff'], ['incomeNew', '💰', t('הכנסה'), 'var(--mintS)']].map(function (b) {
+      ['shopQuick', '🛒', t('קנייה'), 'var(--yel)'], ['habitPick', '💧', t('הרגל'), '#fff'], ['remNew', '⏰', t('תזכורת'), 'var(--peach)'], ['incomeNew', '💰', t('הכנסה'), 'var(--mintS)']].map(function (b) {
       return '<button data-a="' + b[0] + '" style="background:' + b[3] + '"' + (b[0] === 'moneyNew' ? ' data-k="expense"' : '') + '><span class="e">' + b[1] + '</span>' + b[2] + '</button>';
     }).join('') + '</div>';
-  h += '<div class="hint" style="margin-top:12px">⏰ ' + t('תזכורות בפוש: בשלב הבא.') + '</div>';
+
   F.sheet(h, function (el) {
     var i = el.querySelector('#quickQ');
     i.addEventListener('input', function () { var p = F.parseQuick(i.value); $('quickPrev').textContent = p ? '→ ' + p.label : ''; });
@@ -485,10 +485,12 @@ F.settings = function () {
   }
   h += '<div class="lbl">🔔 ' + t('חיבורים') + '</div><div class="card" style="margin-top:0">';
   h += '<div class="row"><span class="grow">📋 Google Tasks</span><span class="muted">' + (S.tasksErr ? '⚠️ ' + t('לא מחובר') : t('מחובר ✓')) + '</span></div>';
+  if (!S.tasksErr && F.others().length) h += '<div class="row"><div class="grow"><div class="t">📋 ' + t('משימות שקיבלתי → רשימת "Fernanda" ב-Google Tasks') + '</div><div class="s">' + t('סימון ✓ בכל צד מסתנכרן') + '</div></div><button class="toggle' + (F.ps('copyTasks', false) ? ' on' : '') + '" data-a="copyTasksToggle"></button></div>';
   h += '<div class="row"><span class="grow">🎬 ' + t('GIF ברגעי הצלחה') + '</span><button class="toggle' + (F.ps('gifs', true) !== false ? ' on' : '') + '" data-a="gifToggle"></button></div>';
   h += '<div class="row"><span class="grow">🎨 ' + t('אייקון') + '</span><div class="chips">' + F.ICONS.map(function (ic) { return '<button class="chip' + ((store.get('fer.icon') || 'burgundy') === ic[0] ? ' on' : '') + '" data-a="icon" data-v="' + ic[0] + '" style="padding:4px 8px"><span style="display:inline-block;width:22px;height:22px;border-radius:7px;background:' + ic[1] + ';border:2px solid var(--ink);vertical-align:middle"></span></button>'; }).join('') + '</div></div>';
-  h += '<div class="row"><span class="grow">🔔 ' + t('פוש ותזכורות') + '</span><span class="muted">' + t('בשלב הבא') + '</span></div>';
-  h += '<div class="row"><span class="grow">📱 ' + t('Widgets ו-Shortcuts') + '</span><span class="muted">' + t('בשלב הבא') + '</span></div>';
+  h += '<button class="row" style="width:100%" data-a="pushSheet"><span class="grow" style="text-align:start">🔔 ' + t('פוש') + '</span><span class="muted">' + esc(F.pushLabel()) + ' ›</span></button>';
+  h += '<button class="row" style="width:100%" data-a="remList"><span class="grow" style="text-align:start">⏰ ' + t('תזכורות') + '</span><span class="muted">' + F.reminders().length + ' ›</span></button>';
+  h += '<button class="row" style="width:100%" data-a="widgetSheet"><span class="grow" style="text-align:start">📱 ' + t('Widgets ו-Shortcuts') + '</span><span class="muted">›</span></button>';
   if (S.priv) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.priv.id) + '"><span class="grow">🔒 ' + t('הגיליון הפרטי שלי') + '</span><span class="muted">↗</span></a>';
   if (S.shared) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.shared.id) + '"><span class="grow">👫 ' + t('הגיליון המשותף') + '</span><span class="muted">↗</span></a>';
   h += '</div>';
@@ -599,7 +601,7 @@ var A = {
     else if (k === 'import') F.runImport();
   },
   taskNew: function () { F.close(); F.taskForm(null, { due: S.view === 'tasks' ? '' : todayStr() }); },
-  taskEdit: function (el) { var x = F.findTask(el.getAttribute('data-k'), el.getAttribute('data-id')); if (x) F.taskForm(x); },
+  taskEdit: function (el) { if (el.getAttribute('data-k') === 'r') { var r = S.priv.find('reminders', el.getAttribute('data-id')); if (r) F.remForm(r); return; } var x = F.findTask(el.getAttribute('data-k'), el.getAttribute('data-id')); if (x) F.taskForm(x); },
   taskToggle: function (el) { var x = F.findTask(el.getAttribute('data-k'), el.getAttribute('data-id')); if (x) F.toggleTask(x); },
   taskDel: function () {
     var x = S.form.x; F.close();

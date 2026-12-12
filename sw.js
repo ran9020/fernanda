@@ -1,6 +1,7 @@
-/* Fernanda service worker: app shell offline, network first so updates arrive fast */
-var CACHE = 'fernanda-v6';
-var SHELL = ['./', 'index.html', 'app.css?v=6', 'config.js?v=6', 'es.js?v=6', 'phrases.js?v=6', 'core.js?v=6', 'app.js?v=6', 'ui.js?v=6', 'extras.js?v=6', 'icon-192.png'];
+/* Fernanda service worker: push (OneSignal) + app shell offline, network first so updates arrive fast */
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
+var CACHE = 'fernanda-v7';
+var SHELL = ['./', 'index.html', 'app.css?v=7', 'config.js?v=7', 'es.js?v=7', 'phrases.js?v=7', 'core.js?v=7', 'app.js?v=7', 'ui.js?v=7', 'extras.js?v=7', 'push.js?v=7', 'icon-192.png'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {})); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
