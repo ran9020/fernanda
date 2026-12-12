@@ -53,7 +53,7 @@ F.vAll = function () {
   var list = S.allCat ? items.filter(function (x) { return F.catIds(x.r.category).indexOf(S.allCat) >= 0; }) : items;
   h += '<div class="card">' + (list.length ? list.map(function (x) {
     var e = x.r, sh = x.src === 'shared';
-    return '<button class="row" style="width:100%;text-align:start" data-a="' + (sh ? 'expEdit' : 'moneyEdit') + '" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + (sh ? '☕️ ' : '🔒 ') + esc(F.dueLabel(e.date) || e.date) + F.methodTag(e.method) + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(x.amt, 'ILS') + '</div>' + (sh && Math.abs(x.full - x.amt) > 0.01 ? '<div class="num muted" style="font-size:11px">' + tf('מתוך {a}', { a: money(x.full, 'ILS') }) + '</div>' : '') + '</div></button>';
+    return '<button class="row" style="width:100%;text-align:start" data-a="' + (sh ? 'expEdit' : 'moneyEdit') + '" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + (sh ? '☕️ ' : '🔒 ') + esc(F.dateLabel(e.date) || e.date) + F.methodTag(e.method) + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(x.amt, 'ILS') + '</div>' + (sh && Math.abs(x.full - x.amt) > 0.01 ? '<div class="num muted" style="font-size:11px">' + tf('מתוך {a}', { a: money(x.full, 'ILS') }) + '</div>' : '') + '</div></button>';
   }).join('') : '<div class="empty">' + t('אין הוצאות בתקופה הזאת.') + '</div>') + '</div>';
   return h;
 };

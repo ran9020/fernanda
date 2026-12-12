@@ -86,7 +86,7 @@ F.shopFiltersHtml = function (open) {
   var places = {}, cats = {}; open.forEach(function (i) { if (i.place) places[i.place] = (places[i.place] || 0) + 1; cats[i.category || 'other'] = 1; });
   var pk = Object.keys(places).sort(function (a, b) { return places[b] - places[a]; });
   var h = '';
-  if (pk.length || S.shopPlace) h += '<div class="chips scroll" style="margin-top:12px"><button class="chip ink' + (!S.shopPlace ? ' on' : '') + '" data-a="shopPlace" data-v="">📍 ' + t('כל החנויות') + '</button>' + pk.map(function (p) { return '<button class="chip ink' + (S.shopPlace === p ? ' on' : '') + '" data-a="shopPlace" data-v="' + esc(p) + '">📍 ' + esc(p) + ' · ' + places[p] + '</button>'; }).join('') + '</div>';
+  if (false) h += '<div class="chips scroll" style="margin-top:12px"><button class="chip ink' + (!S.shopPlace ? ' on' : '') + '" data-a="shopPlace" data-v="">📍 ' + t('כל החנויות') + '</button>' + pk.map(function (p) { return '<button class="chip ink' + (S.shopPlace === p ? ' on' : '') + '" data-a="shopPlace" data-v="' + esc(p) + '">📍 ' + esc(p) + ' · ' + places[p] + '</button>'; }).join('') + '</div>';
   if (Object.keys(cats).length > 1 || S.shopCat) h += '<div class="chips scroll" style="margin-top:6px"><button class="chip ink' + (!S.shopCat ? ' on' : '') + '" data-a="shopCatF" data-v="">' + t('כל הקטגוריות') + '</button>' + F.SHOPCATS.filter(function (c) { return cats[c[0]]; }).map(function (c) { return '<button class="chip ink' + (S.shopCat === c[0] ? ' on' : '') + '" data-a="shopCatF" data-v="' + c[0] + '">' + c[1] + ' ' + t(c[2]) + '</button>'; }).join('') + '</div>';
   return h;
 };

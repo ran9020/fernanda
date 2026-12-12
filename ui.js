@@ -388,7 +388,7 @@ F.shopForm = function (it, staple) {
   var isSt = S.form.kind === 'staple';
   var h = head(isSt ? (staple ? t('עריכת קבוע') : t('קבוע חדש 📦')) : t('פריט 🛒'));
   h += '<div class="grid2" style="grid-template-columns:70px 1fr;margin-top:12px"><input name="emoji" value="' + esc(src.emoji || '') + '" placeholder="🙂" style="text-align:center;font-size:22px"><input name="name" value="' + esc(src.name || '') + '" placeholder="' + t('שם') + '"></div>';
-  h += '<div class="grid2 field"><input name="qty" value="' + esc(src.qty || '') + '" placeholder="' + t('כמות') + '"><input name="place" value="' + esc(src.place || '') + '" placeholder="' + t('איפה קונים') + '"></div>';
+  h += '<input class="field" name="qty" value="' + esc(src.qty || '') + '" placeholder="' + t('כמות') + '">';
   h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', F.SHOPCATS.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category);
   if (!isSt && it) h += F.threadHtml('shop:' + it.id);
   if (!isSt && it && !it.stapleId) h += '<button class="btn wh" data-a="makeStaple">📦 ' + t('להפוך לקבוע') + '</button>';
@@ -397,7 +397,7 @@ F.shopForm = function (it, staple) {
 };
 F.saveShop = function () {
   var f = S.form, name = fv('name'); if (!name) { F.toast(t('צריך שם')); return; }
-  var o = { name: name, emoji: fv('emoji'), qty: fv('qty'), place: fv('place'), category: f.category || 'other' };
+  var o = { name: name, emoji: fv('emoji'), qty: fv('qty'), place: '', category: f.category || 'other' };
   F.close();
   if (f.kind === 'staple') F.run(f.st ? S.shared.update('staples', f.st, o) : S.shared.append('staples', Object.assign({ id: uid() }, o))).catch(function () {});
   else F.run(f.it ? S.shared.update('shopping', f.it, o) : S.shared.append('shopping', Object.assign({ id: uid(), done: false, addedBy: F.me() }, o))).catch(function () {});
@@ -476,6 +476,7 @@ F.settings = function () {
   h += '<button class="row" style="width:100%" data-a="budgetSet"><span class="grow" style="text-align:start">🎯 ' + t('תקציב אישי חודשי') + '</span><span class="muted num">' + (num(F.ps('budget', 0)) ? money(F.ps('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="catBudgets"><span class="grow" style="text-align:start">🏷️ ' + t('תקציב לפי קטגוריה') + '</span><span class="muted">' + Object.keys(F.ps('catBudgets', {}) || {}).length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="monthStartSet"><span class="grow" style="text-align:start">📅 ' + t('חודש ההוצאות מתחיל ב־') + '</span><span class="muted num">' + (F.mStart ? F.mStart() : 1) + ' ›</span></button>';
+  h += '<button class="row" style="width:100%" data-a="catsManage"><span class="grow" style="text-align:start">✏️ ' + t('עריכת קטגוריות') + '</span><span class="muted">›</span></button>';
   h += '<button class="row" style="width:100%" data-a="rulesSheet"><span class="grow" style="text-align:start">🏷️ ' + t('כללי קטגוריות') + '</span><span class="muted">' + (F.catRules ? Object.keys(F.catRules()).length : 0) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="methodsSheet"><span class="grow" style="text-align:start">💳 ' + t('אמצעי תשלום') + '</span><span class="muted">' + (F.METHODS.length + (F.ps('methods', []) || []).length) + ' ›</span></button>';
   [['habits', '💧 ' + t('הרגלים במסך הבית')], ['agenda', '⏰ ' + t('"הבא" במסך הבית')], ['tasks', '✅ ' + t('משימות במסך הבית')], ['money', '💸 ' + t('מעקב הוצאות במסך הבית')]].forEach(function (o) {

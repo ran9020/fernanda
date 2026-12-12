@@ -1,5 +1,20 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"עריכת קטגוריות": "Editar categorías",
+"קטגוריות": "Categorías",
+"משנים שם או אימוג׳י ישר בשורה. המתג מסתיר קטגוריה מהבחירה (הוצאות ישנות נשארות איתה). משותף לשניכם.": "Cambiás nombre o emoji directo en la fila. El interruptor oculta la categoría al elegir (los gastos viejos la conservan). Es compartido.",
+"להציג": "Mostrar",
+"נשמר ✓": "Guardado ✓",
+
+"יום פנוי. אין כלום ביומן 🌤️": "Día libre. No hay nada en la agenda 🌤️",
+"אין כלום ביום הזה 🌤️": "No hay nada ese día 🌤️",
+"מצב סופר": "Modo súper",
+"{n} קיבל/ה הודעה. מה שיוסיף/תוסיף יופיע פה.": "{n} recibió el aviso. Lo que agregue aparece acá.",
+"סיימתי ✓": "Terminé ✓",
+"אני בסופר": "Estoy en el súper",
+"{n} יקבל/תקבל הודעה תוך כמה דקות 📣": "{n} recibe el aviso en unos minutos 📣",
+"מצב סופר 🛒": "Modo súper 🛒",
+
 "בערך קפה ומאפה ☕️": "más o menos un café con algo ☕️",
 "בערך פיצה 🍕": "más o menos una pizza 🍕",
 "בערך פיצה גדולה ושתי בירות 🍕🍺": "más o menos una pizza grande y dos birras 🍕🍺",
