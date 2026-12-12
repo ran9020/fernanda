@@ -193,3 +193,27 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--sh)}
 .debt .big{font-size:30px}
 .sec-title{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
 .sec-title .h-font{font-size:18px}
+
+/* ---------- desktop ---------- */
+@media (min-width: 960px) {
+  body{background:linear-gradient(90deg,var(--bg) 0,var(--bg) 100%)}
+  #app{max-width:1180px;padding:28px 40px 60px;padding-inline-start:150px}
+  html[dir=ltr] #app{padding-inline-start:150px}
+  .tabbar{top:24px;bottom:24px;height:auto;width:96px;max-width:none;left:auto;right:24px;transform:none;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,90px));align-content:center;border-radius:28px}
+  html[dir=ltr] .tabbar{right:auto;left:24px}
+  .tabbar .plus{transform:rotate(-6deg)}
+  .tabbar button{font-size:12.5px}
+  .tabbar button .i{font-size:22px}
+  #app .habits{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #app .money2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .desk2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}
+  .scrim{align-items:center}
+  .sheet{border:var(--b);border-radius:30px;max-height:88vh;max-width:620px;box-shadow:8px 8px 0 var(--ink)}
+  .toast{bottom:30px}
+  .card .row:hover,.mbox:hover,.chip:hover{filter:brightness(.97)}
+  .fer p{font-size:18px}
+}
+@media (min-width: 1300px) {
+  #app{max-width:1320px}
+  .desk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;align-items:start}
+}

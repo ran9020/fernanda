@@ -127,6 +127,7 @@ F.sync = function (quiet) {
     });
   }).then(function () {
     buildMeta(); S.ready = true; S.lastSync = Date.now(); S.syncing = false; F.cacheSave(); F.render();
+    F.expandRecurring && F.expandRecurring();
     if (!quiet) F.toast(t('עודכן ✓'));
   }, function (e) {
     S.syncing = false; F.renderTop();
@@ -255,12 +256,12 @@ F.myMonth = function (month) {
   var income = F.sumILS(F.privMoney(month, 'income'));
   return { personal: personal, share: share, total: r2(personal + share), income: income };
 };
+F.paidOf = function (e) { var amt = num(e.amountILS || e.amount), o = {}; if (e.paid && typeof e.paid === 'object' && Object.keys(e.paid).length) { Object.keys(e.paid).forEach(function (k) { o[k] = num(e.paid[k]); }); } else o[e.paidBy] = amt; return o; };
 F.balances = function () {
   var net = {};
   F.members().forEach(function (m) { net[m.email] = 0; });
   F.sharedExp().forEach(function (e) {
-    var amt = num(e.amountILS || e.amount);
-    net[e.paidBy] = (net[e.paidBy] || 0) + amt;
+    var pd = F.paidOf(e); Object.keys(pd).forEach(function (k) { net[k] = (net[k] || 0) + pd[k]; });
     var sh = e.shares || {}; Object.keys(sh).forEach(function (k) { net[k] = (net[k] || 0) - num(sh[k]); });
   });
   if (S.shared) S.shared.live('settlements').forEach(function (s) { net[s.from] = (net[s.from] || 0) + num(s.amount); net[s.to] = (net[s.to] || 0) - num(s.amount); });
@@ -353,7 +354,7 @@ F.vToday = function () {
       return '<button class="ag" data-a="taskEdit" data-k="' + x.kind + '" data-id="' + esc(x.id) + '" style="background:' + (i === 0 ? 'var(--yel);box-shadow:3px 3px 0 var(--ink)' : '#fff') + '"><div class="a1">' + (i === 0 ? t('הבא') + ' · ' : '') + esc(x.time) + '</div><div class="a2">' + esc(x.title) + '</div></button>';
     }).join('') + '</div>';
   }
-  h += F.activityHtml();
+  h += '<div class="desk2"><div>' + F.activityHtml();
   if (home.tasks !== false) {
     h += '<div class="card"><div class="card-h"><button class="h-font" data-a="go" data-v="tasks">' + t('משימות להיום') + '</button><span class="pill">' + done + '/' + tasks.length + '</span></div>';
     if (!tasks.length) h += '<div class="empty">' + t('אין משימות להיום.') + ' <button class="link" data-a="taskNew">' + t('להוסיף?') + '</button></div>';
@@ -362,6 +363,7 @@ F.vToday = function () {
     if (S.tasksErr) h += '<div class="hint">⚠️ ' + t('Google Tasks לא מחובר. משימות אישיות לא מוצגות.') + '</div>';
     h += '</div>';
   }
+  h += '</div><div>';
   if (home.money !== false) {
     var mm = F.myMonth(monthKey(td)), bud = num(F.ps('budget', 0));
     var sh = F.sumILS(F.sharedExp(monthKey(td))), sbud = num(F.ss('budget', 0));
@@ -370,6 +372,7 @@ F.vToday = function () {
       '<button class="mbox" style="background:var(--ora)" data-a="money" data-t="shared"><div class="l">☕️ Mitá mitá</div><div class="v num">' + money(sh, 'ILS', 0) + '</div>' +
       (sbud ? bar(sh / sbud * 100, sh > sbud).replace('var(--yel)', 'var(--bur)') + '<div class="f">' + tf('מתוך {b}', { b: money(sbud, 'ILS', 0) }) + '</div>' : '<div class="f">' + t('הוצאנו יחד החודש') + '</div>') + '</button></div>';
   }
+  h += '</div></div>';
   return h;
 };
 F.taskRow = function (x) {
@@ -395,18 +398,24 @@ F.vTasks = function () {
   var h = topbar(t('משימות'));
   h += '<div class="seg"><button data-a="tt" data-t="all" class="' + (tab === 'all' ? 'on' : '') + '">' + t('הכול') + ' · ' + cnt(all) + '</button><button data-a="tt" data-t="mine" class="' + (tab === 'mine' ? 'on' : '') + '">🙋 ' + t('שלי') + ' · ' + cnt(mine) + '</button><button data-a="tt" data-t="shared" class="' + (tab === 'shared' ? 'on' : '') + '">👫 ' + t('משותף') + ' · ' + cnt(shared) + '</button></div>';
   h += '<form class="addline" data-f="quickTask"><input name="q" placeholder="' + t('משימה חדשה… (מחר 18:00)') + '" autocomplete="off"><button class="go" type="submit">+</button></form>';
-  var open = list.filter(function (x) { return !x.done; }).sort(F.taskSort);
+  var st = S.taskStatus || 'open';
+  h += '<div class="chips" style="margin-top:10px">' + [['open', t('פתוחות')], ['done', t('בוצעו')], ['all', t('הכול')]].map(function (o) { return '<button class="chip ink' + (st === o[0] ? ' on' : '') + '" data-a="taskStatus" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  var open = st === 'done' ? [] : list.filter(function (x) { return !x.done; }).sort(F.taskSort);
   var groups = [['late', t('באיחור')], ['today', t('היום')], ['tomorrow', t('מחר')], ['week', t('השבוע')], ['later', t('אחר כך')], ['none', t('בלי תאריך')]];
   var gk = function (x) { if (!x.due) return 'none'; if (x.due < td) return 'late'; if (x.due === td) return 'today'; if (x.due === addDays(td, 1)) return 'tomorrow'; if (x.due <= addDays(td, 7)) return 'week'; return 'later'; };
   var any = false;
+  h += '<div class="desk2">';
   groups.forEach(function (g) {
     var items = open.filter(function (x) { return gk(x) === g[0]; });
     if (!items.length) return; any = true;
     h += '<div class="card"><div class="card-h"><span class="h-font"' + (g[0] === 'late' ? ' style="color:var(--bur)"' : '') + '>' + g[1] + '</span><span class="pill wh">' + items.length + '</span></div>' + items.map(F.taskRow).join('') + '</div>';
   });
   var doneL = list.filter(function (x) { return x.done && x.doneAt >= addDays(td, -2); });
+  h += '</div>';
+  if (st === 'done') { doneL = list.filter(function (x) { return x.done; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; }); any = true; }
+  if (st === 'open') doneL = [];
   if (!any) h += F.ferHtml(F.line(tab === 'shared' ? 'empty' : 'noTasks', {}), true);
-  if (doneL.length) h += '<div class="card" style="background:var(--sand)"><div class="card-h"><span class="h-font">' + t('בוצעו לאחרונה') + '</span><span class="pill mint">' + doneL.length + '</span></div>' + doneL.slice(0, 15).map(F.taskRow).join('') + '</div>';
+  if (doneL.length) h += '<div class="card" style="background:var(--sand)"><div class="card-h"><span class="h-font">' + t('בוצעו לאחרונה') + '</span><span class="pill mint">' + doneL.length + '</span></div>' + doneL.slice(0, st === 'done' ? 80 : 15).map(F.taskRow).join('') + '</div>';
   if (S.tasksErr) h += '<div class="card" style="background:var(--peach)">⚠️ ' + (S.tasksErr === 'api' ? t('צריך להפעיל את Google Tasks API בפרויקט בגוגל קלאוד, ואז לרענן.') : esc(S.tasksErr)) + '</div>';
   return h;
 };
@@ -437,10 +446,14 @@ F.vMine = function (mk) {
   var cats = Object.keys(by).filter(function (k) { return by[k] > 0; }).sort(function (a, b) { return by[b] - by[a]; });
   if (cats.length) {
     var mx = by[cats[0]];
-    h += '<div class="card"><div class="card-h"><span class="h-font">' + t('לפי קטגוריה') + '</span></div>' + cats.map(function (c) {
-      return '<div class="catrow"><div class="top2"><span>' + esc(F.catLabel(F.CATS, c)) + '</span><span class="num" style="font-weight:800">' + money(by[c], 'ILS', 0) + '</span></div>' + bar(by[c] / mx * 100) + '</div>';
+    var cb = F.ps('catBudgets', {}) || {};
+    Object.keys(cb).forEach(function (k) { if (cats.indexOf(k) < 0) cats.push(k); });
+    h += '<div class="card"><div class="card-h"><span class="h-font">' + t('לפי קטגוריה') + '</span><button class="pill wh" data-a="catBudgets">🎯</button></div>' + cats.map(function (c) {
+      var v = by[c] || 0, b = num(cb[c]);
+      return '<div class="catrow"><div class="top2"><span>' + esc(F.catLabel(F.CATS, c)) + '</span><span class="num" style="font-weight:800">' + money(v, 'ILS', 0) + (b ? ' <span class="muted" style="font-weight:500">/ ' + money(b, 'ILS', 0) + '</span>' : '') + '</span></div>' + (b ? bar(v / b * 100, v > b) : bar(v / mx * 100)) + '</div>';
     }).join('') + '</div>';
   }
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
   h += '<div class="grid2" style="margin-top:14px"><button class="btn mint" style="margin:0" data-a="moneyNew" data-k="income">+ 💰 ' + t('הכנסה') + '</button><button class="btn" style="margin:0" data-a="moneyNew" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button></div>';
   var list = F.privMoney(mk).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.updatedAt).localeCompare(a.updatedAt); });
   h += '<div class="card">' + (list.length ? list.map(function (m) {
@@ -453,7 +466,7 @@ F.vShared = function (mk) {
   var all = F.sharedExp(mk), total = F.sumILS(all), bud = num(F.ss('budget', 0));
   var members = F.members();
   if (!S.payers) S.payers = members.map(function (m) { return m.email; });
-  var list = all.filter(function (e) { return S.payers.indexOf(e.paidBy) >= 0; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.createdAt).localeCompare(a.createdAt); });
+  var list = all.filter(function (e) { var pd = F.paidOf(e); return Object.keys(pd).some(function (k) { return pd[k] > 0 && S.payers.indexOf(k) >= 0; }) && (!S.expCat || (e.category || 'other') === S.expCat) && (!S.expEvent || e.event === S.expEvent); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.createdAt).localeCompare(a.createdAt); });
   var h = '<div class="hero" style="background:var(--ora)"><div class="k">' + tf('{m} · הוצאנו יחד', { m: F.monthName(mk) }) + '</div><div class="big num">' + money(total, 'ILS', 0) + '</div>' +
     (bud ? bar(total / bud * 100, total > bud).replace('var(--yel)', 'var(--bur)') + '<div class="k" style="margin-top:4px">' + tf('מתוך {b}', { b: money(bud, 'ILS', 0) }) + '</div>' : '') + '</div>';
   var by = {}; all.forEach(function (e) { by[e.category || 'other'] = (by[e.category || 'other'] || 0) + num(e.amountILS || e.amount); });
@@ -479,11 +492,12 @@ F.vShared = function (mk) {
       return '<button class="' + (on ? 'on' : '') + '" data-a="payer" data-e="' + esc(m.email) + '">' + F.face(m.email, 46).replace('class="mface"', 'class="av"') + esc(m.email === me ? t('אני') : m.name) + '</button>';
     }).join('') + '</div>';
   }
-  h += '<button class="btn" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button>';
+  h += F.expFiltersHtml(all);
+  h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
-    var amt = num(e.amountILS || e.amount), mine = F.myShare(e), paidMe = e.paidBy === me;
-    var eff = paidMe ? amt - mine : -mine;
-    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('💳 ' + F.mname(e.paidBy)) + (e.files && e.files.length ? ' · 📎' : '') + esc(F.badge('exp:' + e.id) ? ' · ' + F.badge('exp:' + e.id) : '') + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
+    var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
+    var eff = (F.paidOf(e)[me] || 0) - mine;
+    return '<button class="row" style="width:100%;text-align:start" data-a="expEdit" data-id="' + esc(e.id) + '"><span style="font-size:22px">' + catOf(F.CATS, e.category)[1] + '</span><div class="grow"><div class="t">' + esc(e.desc || t(catOf(F.CATS, e.category)[2])) + '</div><div class="s">' + esc(F.dueLabel(e.date) || e.date) + ' · ' + esc('💳 ' + (e.paid && Object.keys(e.paid).length > 1 ? '👫' : F.mname(e.paidBy))) + (e.event ? ' · 🏷️ ' + esc(e.event) : '') + (e.recId ? ' · 🔁' : '') + (e.files && e.files.length ? ' · 📎' : '') + esc(F.badge('exp:' + e.id) ? ' · ' + F.badge('exp:' + e.id) : '') + '</div></div><div style="text-align:end"><div class="num" style="font-weight:800">' + money(amt, 'ILS') + '</div>' +
       (Math.abs(eff) >= 0.01 ? '<div class="num" style="font-size:11.5px;font-weight:700;color:' + (eff > 0 ? '#1d7a5f' : 'var(--bur)') + '">' + (eff > 0 ? '+' : '−') + money(Math.abs(eff), 'ILS') + '</div>' : '') + '</div></button>';
   }).join('') : '<div class="empty">' + t('אין הוצאות משותפות בחודש הזה.') + '</div>') + '</div>';
   var sts = S.shared.live('settlements').filter(function (s) { return monthKey(s.date) === mk; });
@@ -499,15 +513,19 @@ F.vShop = function () {
   if (S.shopView === 'staples') return F.vStaples();
   var items = F.shopItems(), open = items.filter(function (i) { return !i.done; }), bought = items.filter(function (i) { return i.done; });
   var h = topbar(t('קניות') + ' <span class="pill" style="font-size:14px;vertical-align:middle">' + open.length + '</span>');
-  h += '<button class="btn wh" style="margin-top:12px" data-a="staples">📦 ' + t('הקבועים') + '</button>';
+  h += '<div class="grid2" style="margin-top:12px"><button class="btn wh" style="margin:0" data-a="staples">📦 ' + t('הקבועים') + '</button><label class="btn wh" style="margin:0;cursor:pointer">📥 ' + t('ייבוא קובץ') + '<input type="file" id="shopFile" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv" style="display:none"></label></div>';
   h += '<form class="addline" data-f="shopAdd"><input name="q" placeholder="' + t('מה חסר? (יין, 2 חלב…)') + '" autocomplete="off" list="stapleNames"><button class="go" type="submit">+</button></form>';
   h += '<datalist id="stapleNames">' + S.shared.live('staples').map(function (s) { return '<option value="' + esc(s.name) + '">'; }).join('') + '</datalist>';
   if (!items.length) h += F.ferHtml(F.line('shopEmpty', {}), true);
+  h += F.shopFiltersHtml(open);
+  var passF = function (i) { return (!S.shopPlace || (i.place || '') === S.shopPlace) && (!S.shopCat || (i.category || 'other') === S.shopCat); };
+  h += '<div class="desk2">';
   F.SHOPCATS.forEach(function (c) {
-    var its = open.filter(function (i) { return (i.category || 'other') === c[0] || (c[0] === 'other' && !catOfExists(F.SHOPCATS, i.category)); });
+    var its = open.filter(passF).filter(function (i) { return (i.category || 'other') === c[0] || (c[0] === 'other' && !catOfExists(F.SHOPCATS, i.category)); });
     if (!its.length) return;
     h += '<div class="card"><div class="card-h"><span class="h-font">' + c[1] + ' ' + t(c[2]) + '</span><span class="pill wh">' + its.length + '</span></div>' + its.map(shopRow).join('') + '</div>';
   });
+  h += '</div>';
   if (bought.length) {
     h += '<div class="card" style="background:var(--sand)"><div class="card-h"><span class="h-font">' + t('נקנה') + '</span><span class="pill mint">' + bought.length + '</span></div>' + bought.map(shopRow).join('') + '</div>';
     h += '<div class="grid2"><button class="btn wh" data-a="shopClear">🧹 ' + tf('לנקות {n} שנקנו', { n: bought.length }) + '</button><button class="btn" data-a="shopToExp">🧾 ' + t('להפוך להוצאה') + '</button></div>';

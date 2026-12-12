@@ -120,7 +120,7 @@ F.userinfo = function () {
 
 /* ---------- Sheets table layer ---------- */
 function colLetter(n) { var s = ''; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1, files: 1 };
+var JSON_FIELDS = { shares: 1, quick: 1, value: 0, days: 1, files: 1, paid: 1 };
 function decode(headers, row) {
   var o = {};
   headers.forEach(function (h, i) {
@@ -268,7 +268,8 @@ F.tasksApi = {
 /* ---------- schemas ---------- */
 F.SHARED = {
   members: ['id', 'email', 'name', 'emoji', 'color', 'joinedAt', 'updatedAt', 'deleted'],
-  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files'],
+  expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files', 'paid', 'event', 'recId'],
+  recurring: ['id', 'desc', 'category', 'amount', 'currency', 'paidBy', 'shares', 'mode', 'day', 'start', 'active', 'event', 'createdBy', 'updatedAt', 'deleted'],
   settlements: ['id', 'date', 'from', 'to', 'amount', 'note', 'createdBy', 'updatedAt', 'deleted'],
   shopping: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'done', 'doneAt', 'addedBy', 'stapleId', 'updatedAt', 'deleted', 'doneBy'],
   staples: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'updatedAt', 'deleted'],
@@ -279,7 +280,8 @@ F.SHARED = {
 F.PRIVATE = {
   habits: ['id', 'name', 'emoji', 'goal', 'unit', 'step', 'fav', 'order', 'color', 'quick', 'updatedAt', 'deleted'],
   habitlog: ['id', 'date', 'habit', 'count', 'updatedAt'],
-  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files'],
+  money: ['id', 'kind', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'note', 'updatedAt', 'deleted', 'files', 'recId'],
+  recurring: ['id', 'kind', 'desc', 'category', 'amount', 'currency', 'day', 'start', 'active', 'updatedAt', 'deleted'],
   taskmeta: ['id', 'time', 'repeat', 'updatedAt', 'files'],
   reminders: ['id', 'title', 'time', 'days', 'private', 'habit', 'active', 'updatedAt', 'deleted'],
   settings: ['id', 'value', 'updatedAt']
