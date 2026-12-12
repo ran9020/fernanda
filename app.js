@@ -534,12 +534,12 @@ F.vShop = function () {
   if (S.shopView === 'staples') return F.vStaples();
   var items = F.shopItems(), open = items.filter(function (i) { return !i.done; }), bought = items.filter(function (i) { return i.done; });
   var h = topbar(t('קניות') + ' <span class="pill" style="font-size:14px;vertical-align:middle">' + open.length + '</span>');
-  h += '<div class="grid2" style="margin-top:12px"><button class="btn wh" style="margin:0" data-a="staples">📦 ' + t('הקבועים') + '</button><label class="btn wh" style="margin:0;cursor:pointer">📥 ' + t('ייבוא קובץ') + '<input type="file" id="shopFile" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv" style="display:none"></label></div>';
   h += '<form class="addline" data-f="shopAdd"><input name="q" placeholder="' + t('מה חסר? (יין, 2 חלב…)') + '" autocomplete="off" list="stapleNames"><button class="go" type="submit">+</button></form>';
+  h += '<div class="shopbar"><button class="btn superbtn" data-a="superStart">🛒 ' + t('אני בסופר') + '</button><button class="btn wh" data-a="staples">📦 ' + t('הקבועים') + '</button></div>';
   h += '<datalist id="stapleNames">' + S.shared.live('staples').map(function (s) { return '<option value="' + esc(s.name) + '">'; }).join('') + '</datalist>';
   if (!items.length) h += F.ferHtml(F.line('shopEmpty', {}), true);
   h += F.shopFiltersHtml(open);
-  var passF = function (i) { return (!S.shopPlace || (i.place || '') === S.shopPlace) && (!S.shopCat || (i.category || 'other') === S.shopCat); };
+  var passF = function (i) { return (!S.shopPlace || (F.placesOf ? F.placesOf(i) : [i.place]).indexOf(S.shopPlace) >= 0) && (!S.shopCat || (i.category || 'other') === S.shopCat); };
   h += '<div class="desk2">';
   F.SHOPCATS.forEach(function (c) {
     var its = open.filter(passF).filter(function (i) { return (i.category || 'other') === c[0] || (c[0] === 'other' && !catOfExists(F.SHOPCATS, i.category)); });
@@ -551,17 +551,19 @@ F.vShop = function () {
     h += '<div class="card" style="background:var(--sand)"><div class="card-h"><span class="h-font">' + t('נקנה') + '</span><span class="pill mint">' + bought.length + '</span></div>' + bought.map(shopRow).join('') + '</div>';
     h += '<div class="grid2"><button class="btn wh" data-a="shopClear">🧹 ' + tf('לנקות {n} שנקנו', { n: bought.length }) + '</button><button class="btn" data-a="shopToExp">🧾 ' + t('להפוך להוצאה') + '</button></div>';
   }
+  h += '<details class="more"><summary>⋯ ' + t('עוד') + '</summary><button class="btn wh" data-a="storesSheet">🏪 ' + t('החנויות שלנו') + '</button><label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא קובץ') + '<input type="file" id="shopFile" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv" style="display:none"></label></details>';
   return h;
 };
 function catOfExists(list, id) { return list.some(function (c) { return c[0] === id; }); }
 function shopRow(i) {
-  var sub = [i.qty, i.done && i.doneBy && i.doneBy !== F.me() ? '✓ ' + F.member(i.doneBy).name : '', F.badge('shop:' + i.id)].filter(Boolean).join(' · ');
+  var sub = [i.qty, F.placesOf ? F.placesOf(i).join(' / ') : i.place, i.done && i.doneBy && i.doneBy !== F.me() ? '✓ ' + F.member(i.doneBy).name : '', F.badge('shop:' + i.id)].filter(Boolean).join(' · ');
   return '<div class="row' + (i.done ? ' done' : '') + '"><button class="chk' + (i.done ? ' on' : '') + '" data-a="shopToggle" data-id="' + esc(i.id) + '">' + (i.done ? '✓' : '') + '</button><span style="font-size:22px">' + esc(i.emoji || catOf(F.SHOPCATS, i.category)[1]) + '</span>' +
     '<button class="grow" style="text-align:start" data-a="shopEdit" data-id="' + esc(i.id) + '"><div class="t">' + esc(i.name) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</button></div>';
 }
 F.vStaples = function () {
   var q = S.stapleQ.trim().toLowerCase(), cat = S.stapleCat;
-  var st = S.shared.live('staples').filter(function (s) { return (!q || String(s.name).toLowerCase().indexOf(q) >= 0) && (!cat || (s.category || 'other') === cat); }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
+  var hidL = F.stapleHidden ? F.stapleHidden() : [];
+  var st = S.shared.live('staples').filter(function (s) { return (!q || String(s.name).toLowerCase().indexOf(q) >= 0) && (!cat || (s.category || 'other') === cat) && (S.showHidden ? hidL.indexOf(s.id) >= 0 : hidL.indexOf(s.id) < 0); }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
   var inList = {}; F.shopItems().forEach(function (i) { if (!i.done) { if (i.stapleId) inList[i.stapleId] = 1; inList['n:' + String(i.name).toLowerCase()] = 1; } });
   var h = '<div class="top"><div class="title">📦 ' + t('הקבועים') + '</div><button class="link" data-a="shopBack">‹ ' + t('קניות') + '</button></div>';
   h += '<div class="hint">' + t('+ מוסיף לרשימה · לחיצה ארוכה = כמות') + '</div>';
@@ -573,9 +575,10 @@ F.vStaples = function () {
     var right = on ? '<button class="inlist" data-a="stapleToggle" data-id="' + esc(s.id) + '">✓ ' + t('ברשימה') + '</button>' :
       lp ? '<span class="qty"><button data-a="lpQty" data-n="-1">−</button><span class="v">' + esc(S.lpStaple.qty || '1') + '</span><button data-a="lpQty" data-n="1">+</button><button class="add" data-a="lpAdd">' + t('הוספה') + '</button></span>' :
         '<button class="plusbtn" data-a="stapleToggle" data-id="' + esc(s.id) + '" data-lp="stapleLP">+</button>';
-    return '<div class="row' + (on ? '" style="opacity:.6' : '') + '"><span style="font-size:24px">' + esc(s.emoji || catOf(F.SHOPCATS, s.category)[1]) + '</span><button class="grow" style="text-align:start" data-a="stapleEdit" data-id="' + esc(s.id) + '"><div class="t" style="font-weight:700">' + esc(s.name) + '</div><div class="s">' + esc(s.qty || '') + '</div></button>' + right + '</div>';
+    return '<div class="row' + (on ? '" style="opacity:.6' : '') + '"><span style="font-size:24px">' + esc(s.emoji || catOf(F.SHOPCATS, s.category)[1]) + '</span><button class="grow" style="text-align:start" data-a="stapleEdit" data-id="' + esc(s.id) + '"><div class="t" style="font-weight:700">' + esc(s.name) + '</div><div class="s">' + esc([s.qty, F.placesOf ? F.placesOf(s).join(' / ') : ''].filter(Boolean).join(' · ')) + '</div></button>' + right + '</div>';
   }).join('') : '<div class="empty">' + (q ? t('לא מצאתי.') : t('עוד אין קבועים.')) + '</div>') + '</div>';
   h += '<button class="btn wh" data-a="stapleNew">+ ' + t('קבוע חדש') + '</button>';
+  if (hidL.length) h += '<button class="link" data-a="showHidden" style="display:block;margin:10px auto">' + (S.showHidden ? t('חזרה לקבועים') : '🙈 ' + tf('מוסתרים ({n})', { n: hidL.length })) + '</button>';
   return h;
 };
 

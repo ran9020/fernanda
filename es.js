@@ -1,5 +1,22 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"עוד": "Más",
+"החנויות שלנו": "Nuestros negocios",
+"חזרה לקבועים": "Volver a los fijos",
+"מוסתרים ({n})": "Ocultos ({n})",
+"איפה קונים? (אפשר כמה)": "¿Dónde se compra? (pueden ser varios)",
+"בדרך כלל קונים ב־": "Se compra normalmente en",
+"להחזיר לקבועים": "Volver a mostrar",
+"להסתיר מהקבועים": "Ocultar de los fijos",
+"חנות": "Negocio",
+"שם החנות:": "Nombre del negocio:",
+"חזר לקבועים": "Volvió a los fijos",
+"הוסתר 🙈": "Oculto 🙈",
+"לשנות שם: כותבים בשורה. לאחד כפילויות: נותנים לשתיהן אותו שם. המתג מסתיר חנות מהבחירה.": "Para renombrar, escribí en la fila. Para unir duplicados, poneles el mismo nombre. El interruptor oculta el negocio.",
+"עוד אין חנויות. הן נלמדות במצב סופר.": "Todavía no hay negocios. Se aprenden en el modo súper.",
+"לא בסופר הזה": "No en este súper",
+"קבועים שיש פה ולא ברשימה": "Fijos que hay acá y no están en la lista",
+
 "באיזה סופר?": "¿En qué súper?",
 "או לכתוב שם…": "O escribí el nombre…",
 "בלי לציין": "Sin decir",

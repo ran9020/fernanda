@@ -33,12 +33,14 @@
     '.superon{background:var(--mint);border:2.5px solid var(--ink);border-radius:20px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:10px}',
     '.superon .grow{font-weight:700}',
     '.sheet{overflow-x:hidden}',
-    '.sprice{width:66px;flex:none;padding:8px;text-align:center;font-size:15px}',
+    '.sprice{width:66px;flex:none;padding:8px;text-align:center;font-size:16px}',
     '.undobar{position:fixed;inset-inline:16px;bottom:calc(96px + var(--safe-b,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:4px 4px 0 var(--yel);max-width:488px;margin:0 auto}',
     '.undobar .link{color:var(--yel);font-weight:800}',
     '.menu.two{grid-template-columns:1fr 1fr}.menu.two button{flex-direction:row;justify-content:center;gap:10px;padding:14px 8px;font-size:15px}.menu.two button .e{font-size:24px}.menu.two .wide{grid-column:1/-1}',
     '.lsearch{margin-top:12px}',
-    'html,body{overflow-x:hidden}',
+    'html,body{overflow-x:hidden;overscroll-behavior-x:none}',
+    'body{touch-action:pan-y}.chips.scroll,.scroll{touch-action:pan-x pan-y}',
+    '#app{overflow-x:clip}',
     '.catrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1.5px dashed var(--dash)}.catrow:first-child{border-top:0}',
     '.catrow .ce{width:54px;flex:none;text-align:center;font-size:20px;padding:8px 4px}.catrow .cn{flex:1;min-width:0;padding:9px 11px}',
     '.catrow.off .ce,.catrow.off .cn{opacity:.4}'
@@ -169,7 +171,7 @@
     if (S.shopView !== 'staples' && F.superOn()) return F.vSuper();
     var h = _vs.apply(this, arguments);
     if (S.shopView === 'staples') return h;
-    return h.replace('<form class="addline"', '<button class="btn superbtn" style="margin-top:12px" data-a="superStart">🛒 ' + t('אני בסופר') + '</button><form class="addline"');
+    return h;
   };
   Object.assign(F.A, {
     superStart: function () { F.superStart(); },
