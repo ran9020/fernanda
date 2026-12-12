@@ -299,7 +299,11 @@ F.importBankFile = function (file) {
   F.pdfLines(file).then(function (lines) {
     var rows = F.pdfCardRows(lines);
     if (!rows.length) rows = F.pdfBankRows(lines);
-    if (rows.length) show(rows, false); else return viaOcr();
+    if (rows.length) return show(rows, false);
+    var chars = lines.reduce(function (n, l) { return n + l.length; }, 0);
+    // the PDF has real text but we couldn't make rows out of it: OCR would only guess, so say so honestly
+    if (chars > 300) { F.toast(t('את ה-PDF הזה לא הצלחתי לקרוא כמו שצריך. עדיף לייצא אקסל מהאתר או מהאפליקציה של הבנק/כרטיס (למשל בכאל: פירוט עסקאות ← ייצוא לאקסל).'), 8000); return; }
+    return viaOcr();
   }).catch(function () { return viaOcr(); }).catch(fail);
 };
 /* ================= recurring: change the start month, with a preview ================= */
@@ -609,7 +613,7 @@ F.calLoad = function () {
   if (!/calendar/.test(String(F.auth().scopes || ''))) { S.cal = null; return Promise.resolve(); }
   var from = new Date(todayStr() + 'T00:00:00'), to = new Date(from.getTime() + 8 * 864e5);
   return F.gfetch(CAL + '?singleEvents=true&orderBy=startTime&maxResults=60&timeMin=' + encodeURIComponent(from.toISOString()) + '&timeMax=' + encodeURIComponent(to.toISOString()))
-    .then(function (j) { S.cal = (j.items || []).filter(function (e) { return e.status !== 'cancelled'; }); S.calErr = ''; }, function (e) { if (e && e.auth) throw e; S.calErr = e && e.status === 403 ? 'api' : 'err'; S.cal = null; });
+    .then(function (j) { S.cal = (j.items || []).filter(function (e) { return e.status !== 'cancelled'; }); S.calErr = ''; if (F.writeStatus) F.writeStatus(); }, function (e) { if (e && e.auth) throw e; S.calErr = e && e.status === 403 ? 'api' : 'err'; S.cal = null; });
 };
 F.calItem = function (e) {
   var st = e.start || {}, en = e.end || {}, allDay = !!st.date && !st.dateTime;
@@ -666,9 +670,7 @@ F.calSave = function () {
   F.close();
   F.run(F.gfetch(CAL + (f.inv ? '?sendUpdates=all' : ''), { method: 'POST', body: body }).then(function () { return F.calLoad(); }), t('נכנס ליומן 📅')).then(function () { F.render(); }).catch(function () {});
 };
-F.calConnect = function () {
-  if (confirm(t('כדי להציג את היומן צריך לאשר לגוגל גישה ליומן. להתחבר עכשיו?'))) F.startLogin(false);
-};
+F.calConnect = function () { store.set('fer.permSnooze', '0'); F.close(); F.permCheck(); };
 Object.assign(F.A, {
   calNew: function () { F.close(); F.calForm(); },
   calOpen: function (el) { F.calOpen(el.getAttribute('data-id')); },
@@ -697,3 +699,88 @@ F.importSharedFile = function (file) {
 };
 document.addEventListener('change', function (ev) { if (ev.target.id === 'bankFile') S._impTarget = 'priv'; }, true);
 
+
+/* ================= worker URL from inside the app (no GitHub edit needed) ================= */
+F.workerSetup = function () {
+  S.form = { kind: 'workerSet' };
+  var h = head(t('חיבור ל-Apps Script ⚙️'), t('שמירה'));
+  h += '<p style="font-size:14px">' + t('ווידג׳טים, קיצורי דרך ובדיקת פוש צריכים את הכתובת של ה-Apps Script שהתקנת. מדביקים אותה פעם אחת, והיא נשמרת לשניכם.') + '</p>';
+  h += '<div class="card" style="font-size:13.5px;direction:ltr;text-align:left">Apps Script → Deploy → Manage deployments → Web app → <b>URL</b> (…/exec)</div>';
+  h += '<input name="wurl" class="ltr" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(F.workerUrl()) + '">';
+  h += '<div id="wHint" class="hint"></div>';
+  F.sheet(h);
+};
+F.workerSave = function () {
+  var u = fv('wurl').trim(), hint = $('wHint');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) { hint.textContent = '⚠️ ' + t('הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec'); return; }
+  hint.textContent = t('בודקת…');
+  var save = function () { var bk = S.shared || S.priv; return setSet(bk, 'workerUrl', u); };
+  fetch(u + '?act=diag&k=' + encodeURIComponent(F.widgetKey())).then(function (r) { return r.text(); }).then(function () { return save(); }, function () { return save(); })
+    .then(function () { F.close(); F.toast(t('מחובר ✓')); F.writeStatus && F.writeStatus(); }).catch(F.handleErr);
+};
+var _saveW = F.A.save;
+F.A.save = function () { if (S.form && S.form.kind === 'workerSet') return F.workerSave(); return _saveW.apply(this, arguments); };
+F.A.workerSetup = function () { F.workerSetup(); };
+
+/* ================= permissions: ask for everything up front, once ================= */
+F.NEED_SCOPES = [['spreadsheets', '📊', 'גיליונות (הנתונים שלכם)'], ['drive.file', '📎', 'קבצים שהאפליקציה יוצרת'], ['tasks', '✅', 'Google Tasks'], ['calendar.events', '📅', 'היומן']];
+F.missingAll = function () { var g = String(F.auth().scopes || ''); if (!g) return []; return F.NEED_SCOPES.filter(function (s) { return g.indexOf('auth/' + s[0]) < 0; }); };
+F.permCheck = function () {
+  var miss = F.missingAll(), push = F.pushState ? F.pushState() : 'on', pushNeed = push === 'off' || push === 'ios-home';
+  if (!miss.length && !pushNeed) return;
+  var snooze = Number(store.get('fer.permSnooze') || 0); if (snooze > Date.now()) return;
+  if (document.querySelector('#sheet .sheet') || document.getElementById('ovl')) return;
+  var h = '<div class="sheet-h"><span class="h-font">' + t('כמה אישורים, פעם אחת 🙏') + '</span></div>';
+  h += '<p style="font-size:14px">' + t('כדי שהכול יעבוד, פרננדה צריכה אישור לדברים האלה:') + '</p><div class="card">';
+  if (miss.length) h += miss.map(function (m) { return '<div class="row"><span>' + m[1] + '</span><span class="grow">' + t(m[2]) + '</span><span class="pill peach">' + t('חסר') + '</span></div>'; }).join('');
+  if (pushNeed) h += '<div class="row"><span>🔔</span><span class="grow">' + t('התראות') + (push === 'ios-home' ? '<div class="s">' + t('באייפון: קודם להוסיף למסך הבית ולפתוח משם') + '</div>' : '') + '</span><span class="pill peach">' + t('כבוי') + '</span></div>';
+  h += '</div>';
+  if (miss.length) h += '<button class="btn" data-a="permGoogle">' + t('לאשר בגוגל') + '</button>';
+  if (pushNeed && push === 'off') h += '<button class="btn ' + (miss.length ? 'wh' : '') + '" data-a="pushOn">🔔 ' + t('להפעיל התראות') + '</button>';
+  h += '<button class="btn wh" data-a="permLater">' + t('אחר כך') + '</button>';
+  h += '<div class="hint">' + t('במסך של גוגל כדאי לסמן את כל התיבות. אפשר לבטל בכל רגע בחשבון גוגל.') + '</div>';
+  F.sheet(h);
+};
+Object.assign(F.A, {
+  permGoogle: function () { F.startLogin(false); },
+  permLater: function () { store.set('fer.permSnooze', String(Date.now() + 3 * 864e5)); F.close(); }
+});
+var _afterP = F.afterSync;
+F.afterSync = function () { _afterP.apply(this, arguments); setTimeout(F.permCheck, 1500); };
+
+/* ================= see when the other one is busy (times only, from their own app; no calendar sharing needed) ================= */
+F.myBusy = function () {
+  if (F.ps('shareBusy', true) === false || !S.cal) return [];
+  var titles = F.ps('shareBusyTitles', false);
+  return S.cal.map(F.calItem).filter(function (x) { return (x.raw.transparency || '') !== 'transparent'; }).slice(0, 40)
+    .map(function (x) { return { d: x.due, s: x.time, e: x.end, t: titles ? x.title : '' }; });
+};
+F.otherBusy = function (d) {
+  var out = []; if (!S.shared) return out;
+  F.others().forEach(function (m) {
+    var row = S.shared.find('status', m.email), b = row && Array.isArray(row.busy) ? row.busy : [];
+    b.filter(function (x) { return x.d === d; }).forEach(function (x) { out.push({ kind: 'busy', id: m.email + x.d + x.s, who: m.email, name: m.name, title: x.t ? x.t : t('תפוס ביומן'), time: x.s, end: x.e }); });
+  });
+  return out;
+};
+/* today strip: add the other's busy blocks (greyed) */
+var _calDay0 = F.calDay;
+F.calDay = function (d) { return _calDay0(d).concat(F.otherBusy(d)); };
+/* upcoming list: mine + theirs, grouped by day */
+F.calHomeExtra = (function (orig) {
+  return function () {
+    if (!/calendar/.test(String(F.auth().scopes || '')) || S.calErr === 'api') return orig();
+    var td = todayStr(), items = [];
+    for (var j = 1; j <= 6; j++) { var dd = addDays(td, j); _calDay0(dd).concat(F.otherBusy(dd)).sort(function (a, b) { return (a.time || '') < (b.time || '') ? -1 : 1; }).forEach(function (x) { x.due = dd; items.push(x); }); }
+    items = items.slice(0, 7);
+    if (!items.length) return '';
+    return '<div class="calup"><div class="lbl" style="margin-top:4px">📅 ' + t('בימים הקרובים') + '</div>' + items.map(function (x) {
+      var busy = x.kind === 'busy';
+      return '<button class="row' + (busy ? ' busyrow' : '') + '" ' + (busy ? '' : 'data-a="calOpen" data-id="' + esc(x.id) + '"') + '><span class="calday">' + esc(F.dueLabel(x.due) || x.due) + '</span>' + (busy ? F.face(x.who, 22) : '') + '<span class="grow">' + esc(busy ? x.name + ' · ' + x.title : x.title) + '</span><span class="muted num">' + esc(x.time ? x.time + (busy && x.end ? '–' + x.end : '') : t('כל היום')) + '</span></button>';
+    }).join('') + '</div>';
+  };
+})(F.calHomeExtra);
+/* today strip: busy chips look different and open nothing */
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.ag[data-k="busy"]'); if (b) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+F.A.busyToggle = function (el) { var on = !el.classList.contains('on'); el.classList.toggle('on', on); setSet(S.priv, 'shareBusy', on).then(function () { F.writeStatus(); }).catch(F.handleErr); };
+F.A.busyTitles = function (el) { var on = !el.classList.contains('on'); el.classList.toggle('on', on); setSet(S.priv, 'shareBusyTitles', on).then(function () { F.writeStatus(); }).catch(F.handleErr); };

@@ -1,7 +1,7 @@
 /* Fernanda · phase B on the phone: reminders, push (OneSignal), status card, Google Tasks copy, widgets & shortcuts */
 'use strict';
 var CFG2 = window.FERNANDA_CONFIG || {};
-F.workerUrl = function () { return CFG2.workerUrl && CFG2.workerUrl.indexOf('PASTE') < 0 ? CFG2.workerUrl : ''; };
+F.workerUrl = function () { var c = CFG2.workerUrl && CFG2.workerUrl.indexOf('PASTE') < 0 ? CFG2.workerUrl : ''; return c || String((S.shared && F.ss('workerUrl', '')) || F.ps('workerUrl', '') || ''); };
 
 /* ================= reminders (private sheet) ================= */
 F.reminders = function () { return S.priv ? S.priv.live('reminders').filter(function (r) { return r.active !== false; }).sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); }) : []; };
@@ -133,7 +133,7 @@ F.pushSheet = function () {
 };
 
 F.pushDiag = function () {
-  var u = F.workerUrl(); if (!u) { F.toast(t('צריך להשלים את ההתקנה של שלב ב׳')); return; }
+  var u = F.workerUrl(); if (!u) { F.workerSetup(); return; }
   F.sheet(head(t('בדיקת פוש 🩺'), false) + '<div class="empty">⏳</div>');
   F.writeStatus().then(function () { return fetch(u + '?k=' + F.widgetKey() + '&act=diag').then(function (r) { return r.json(); }); }).then(function (d) {
     if (!d.ok) throw new Error(d.error || '?');
@@ -174,13 +174,13 @@ F.buildStatus = function () {
     habits: favs.slice(0, 4).map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return { id: h.id, e: h.emoji, n: t(h.name), v: v, g: g, s: F.hpair(h, v) + (F.isMl(h) ? ' ' + F.hunit(h) : '') }; }),
     next: nexts[0] ? { time: nexts[0].time, t: hide && nexts[0].kind === 'g' ? '' : nexts[0].title } : null
   };
-  return { id: me, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'), lang: F.lang, key: F.widgetKey(), prefs: F.pushPrefs(), reminders: rem, tasks: tasks, widget: widget };
+  return { id: me, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'), lang: F.lang, key: F.widgetKey(), prefs: F.pushPrefs(), reminders: rem, tasks: tasks, widget: widget, busy: F.myBusy ? F.myBusy() : [] };
 };
 var statusT = null, lastStatus = '';
 F.statusSoon = function () { clearTimeout(statusT); statusT = setTimeout(F.writeStatus, 2500); };
 F.writeStatus = function () {
   if (!S.shared || !S.priv || !F.me()) return Promise.resolve();
-  var o = F.buildStatus(), sig = JSON.stringify([o.prefs, o.reminders, o.tasks, o.widget.tasks, o.widget.habits, o.widget.next, o.lang, o.key, o.widget.date]);
+  var o = F.buildStatus(), sig = JSON.stringify([o.prefs, o.reminders, o.tasks, o.widget.tasks, o.widget.habits, o.widget.next, o.lang, o.key, o.widget.date, o.busy]);
   if (sig === lastStatus) return Promise.resolve();
   var row = S.shared.find('status', o.id);
   var p = row ? S.shared.update('status', row, o) : S.shared.append('status', o);
@@ -229,7 +229,7 @@ F.copyTasksSync = function () {
 F.widgetSheet = function () {
   var url = F.workerUrl(), key = F.widgetKey();
   var h = head(t('Widgets ו-Shortcuts 📱'), false);
-  if (!url) { F.sheet(h + '<div class="card" style="background:var(--sand)">' + t('צריך להשלים את ההתקנה של שלב ב׳ ב-Apps Script. ההוראות ב-README.') + '</div>'); return; }
+  if (!url) { F.workerSetup(); return; }
   var full = url + '?k=' + key, app = location.origin + location.pathname;
   h += '<div class="lbl">🧩 ' + t('ווידג׳ט (אפליקציית Scriptable, חינם)') + '</div><div class="card" style="margin-top:0;font-size:14px">' +
     t('1. מתקינים Scriptable מה-App Store. 2. מעתיקים את הסקריפט, ב-Scriptable לוחצים + ומדביקים. 3. מוסיפים ווידג׳ט Scriptable למסך הבית ובוחרים את הסקריפט.') + '</div>';
@@ -300,7 +300,7 @@ Object.assign(F.A, {
   },
   pushOff: function () { if (OS.sdk) OS.sdk.User.PushSubscription.optOut().then(F.pushSheet); },
   pushTest: function () {
-    var u = F.workerUrl(); if (!u) { F.toast(t('צריך להשלים את ההתקנה של שלב ב׳')); return; }
+    var u = F.workerUrl(); if (!u) { F.workerSetup(); return; }
     F.writeStatus().then(function () { return fetch(u + '?k=' + F.widgetKey() + '&act=test').then(function (r) { return r.json(); }); }).then(function (j) { F.toast(j.ok ? t('נשלח. מגיע תוך כמה שניות 📲') : '⚠️ ' + (j.error || j.msg || '?'), 4000); }, F.handleErr);
   },
   pushPref: function (el) { var p = F.pushPrefs(), k = el.getAttribute('data-v'); p[k] = !p[k]; el.classList.toggle('on', p[k]); setSet(S.priv, 'pushPrefs', p).then(F.statusSoon, F.handleErr); },

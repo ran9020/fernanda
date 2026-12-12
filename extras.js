@@ -254,7 +254,7 @@ F.bankRowsFrom = function (m) {
   }
   rows.forEach(function (x) {
     var out = x.dir ? x.dir > 0 : x.a > 0;
-    x.credit = !out; x.cardBill = !!(F.CARD_BILL && F.CARD_BILL.test(x.desc)); x.method = F.methodGuess ? F.methodGuess(x.desc, !rows._bank) : '';
+    x.credit = !out; x.cardBill = !!(rows._bank && F.CARD_BILL && F.CARD_BILL.test(x.desc)); x.method = F.methodGuess ? F.methodGuess(x.desc, !rows._bank) : '';
     x.dest = x.dup || x.cardBill ? 'skip' : out ? 'priv' : 'inc';
     if (!out) x.category = F.incCat(x.desc);
   });
