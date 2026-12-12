@@ -1,5 +1,18 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"חודש ההוצאות מתחיל ב־": "El mes de gastos empieza el",
+"כל מה שהוצאתי": "Todo lo que gasté",
+"מתחיל ב־{d}": "Empieza el {d}",
+"{p}% לעומת התקופה הקודמת ({a})": "{p}% respecto al período anterior ({a})",
+"{a} החלק שלי במשותף": "{a} mi parte de lo compartido",
+"חצי שנה אחורה": "Últimos 6 meses",
+"על מה": "En qué",
+"לא צוין": "Sin indicar",
+"מתוך {a}": "de {a}",
+"אין הוצאות בתקופה הזאת.": "No hay gastos en este período.",
+"ממתי מתחיל חודש ההוצאות?": "¿Desde cuándo empieza el mes de gastos?",
+"יום בחודש (1–28). למשל 10, אם האשראי יורד ב־10.": "Día del mes (1–28). Por ejemplo 10, si la tarjeta se debita el 10.",
+"צריך מספר בין 1 ל־28": "Tiene que ser un número entre 1 y 28",
 "הקובץ הזה לא נראה כמו קובץ ייבוא של פרננדה 🤔": "Este archivo no parece un archivo de importación de Fernanda 🤔",
 "לא הצלחתי לקרוא את הקובץ": "No pude leer el archivo",
 "קובץ ייבוא": "Archivo de importación",
