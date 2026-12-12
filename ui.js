@@ -231,7 +231,7 @@ F.moneyForm = function (m, kind, preset) {
   if (!m && kind === 'expense') h += F.ocrButtons();
   h += '<div class="amount">' + curSel(src.currency || 'ILS') + '<input name="amount" inputmode="decimal" placeholder="0" value="' + esc(src.amount || '') + '"></div>';
   h += '<input class="field" name="desc" placeholder="' + t('על מה?') + '" value="' + esc(src.desc || '') + '">';
-  h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', list.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category);
+  h += kind === 'income' ? '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', list.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category) : '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
   h += F.recurringHtml(m, 'priv');
   h += F.recurringHtml(m, 'priv');
@@ -259,6 +259,7 @@ F.expenseForm = function (e, preset) {
   var members = F.members(), me = F.me();
   var src = e || preset || {};
   var mode = e ? (e.mode || 'equal') : 'equal';
+  if (['equal', 'percent', 'exact', 'one'].indexOf(mode) < 0) mode = 'exact';
   var shares = e ? (e.shares || {}) : {};
   S.form = { kind: 'exp', e: e, category: src.category || '', paidBy: e ? (e.paid && Object.keys(e.paid).length > 1 ? 'both' : e.paidBy) : me, rec: '', mode: mode, one: mode === 'one' ? Object.keys(shares).filter(function (k) { return num(shares[k]) > 0; })[0] : (F.others()[0] || {}).email, shares: shares };
   var h = head(e ? t('עריכת הוצאה') : t('הוצאה ☕️'));
@@ -266,7 +267,7 @@ F.expenseForm = function (e, preset) {
   if (!e) h += F.ocrButtons();
   h += '<div class="amount">' + curSel(src.currency || 'ILS') + '<input name="amount" inputmode="decimal" placeholder="0" value="' + esc(src.amount || '') + '"></div>';
   h += '<input class="field" name="desc" placeholder="' + t('על מה?') + '" value="' + esc(src.desc || '') + '">';
-  h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', F.CATS.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category);
+  h += '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';
   h += '<div class="lbl">' + t('מי שילם?') + '</div>' + chips('paidBy', members.map(function (m) { return [m.email, F.face(m.email, 24) + ' ' + esc(m.email === me ? t('אני') : m.name)]; }).concat(members.length > 1 ? [['both', '👫 ' + (members.length > 2 ? t('כמה אנשים') : t('שנינו'))]] : []), S.form.paidBy);
   h += '<div id="paidBox"></div>';
   h += '<div class="lbl">' + t('איך מתחלקים?') + '</div>' + chips('mode', [['equal', '⚖️ ' + t('שווה בשווה')], ['percent', '% ' + t('אחוזים')], ['exact', '₪ ' + t('סכום מדויק')], ['one', '🙋 ' + t('רק של…')]], mode);
@@ -291,7 +292,7 @@ F.splitUI = function () {
   if (f.mode === 'percent' || f.mode === 'exact') {
     var even = r2(100 / members.length);
     box.innerHTML = '<div class="grid2" style="margin-top:8px">' + members.map(function (m) {
-      var v = f.e && f.e.mode === f.mode ? (f.mode === 'percent' ? r2(num(f.shares[m.email]) / (num(f.e.amount) || 1) * 100) : num(f.shares[m.email])) : (f.mode === 'percent' ? even : '');
+      var v = f.e && (f.e.mode === f.mode || (f.mode === 'exact' && ['equal', 'percent', 'exact', 'one'].indexOf(f.e.mode) < 0)) ? (f.mode === 'percent' ? r2(num(f.shares[m.email]) / (num(f.e.amount) || 1) * 100) : num(f.shares[m.email])) : (f.mode === 'percent' ? even : '');
       return '<label style="font-size:13px">' + esc(m.email === me ? t('אני') : m.name) + '<input name="sp_' + esc(m.email) + '" inputmode="decimal" value="' + esc(v) + '" placeholder="' + (f.mode === 'percent' ? '%' : '₪') + '"></label>';
     }).join('') + '</div>';
   } else if (f.mode === 'one') {

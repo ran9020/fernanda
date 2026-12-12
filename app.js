@@ -15,8 +15,11 @@ F.CATS = [
 F.INCOME = [['salary', '💰', 'משכורת'], ['side', '💼', 'הכנסה נוספת'], ['refund', '↩️', 'החזר'], ['other', '✨', 'אחר']];
 F.SHOPCATS = [['veg', '🥬', 'ירקות ופירות'], ['fridge', '🧀', 'מקרר'], ['freezer', '🧊', 'מקפיא'], ['pantry', '🥫', 'מזווה'], ['drinks', '🍷', 'שתייה'], ['clean', '🧴', 'ניקיון וטיפוח'], ['other', '📦', 'אחר']];
 var CAT_WORDS = { super: 'סופר|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|supermercado|super', food: 'מסעדה|קפה|ארוחה|פיצה|בורגר|סושי|restaurant|café', delivery: 'וולט|וולט|תן ביס|משלוח|wolt|delivery', bills: 'חשמל|מים|ארנונה|גז|אינטרנט|סלולר|חשבון|ועד', home: 'בית|איקאה|ikea|רהיט', transport: 'דלק|רכבת|אוטובוס|מונית|גט|פנגו|חניה|uber|nafta', fun: 'סרט|קולנוע|הופעה|בר|מסיבה|נטפליקס|ספוטיפיי', health: 'רופא|תרופה|סופר-פארם|בית מרקחת|farmacia', pets: 'וטרינר|אוכל לכלב|אוכל לחתול', travel: 'טיסה|מלון|airbnb|vuelo', gifts: 'מתנה|regalo', clothes: 'בגד|נעליים|זארה|ropa' };
-function catOf(list, id) { return list.filter(function (c) { return c[0] === id; })[0] || list[list.length - 1]; }
-F.catLabel = function (list, id) { var c = catOf(list, id); return c[1] + ' ' + t(c[2]); };
+function catOf(list, id) { id = String(id || '').split(',')[0]; return list.filter(function (c) { return c[0] === id; })[0] || list[list.length - 1]; }
+F.catIds = function (v) { var a = String(v || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean); return a.length ? a : ['other']; };
+F.catLabel = function (list, id) { return F.catIds(id).map(function (x) { var c = catOf(list, x); return c[1] + ' ' + t(c[2]); }).join(' · '); };
+/* an expense in several categories counts evenly in each */
+F.catAdd = function (by, cat, amt) { var ids = F.catIds(cat); ids.forEach(function (k) { by[k] = (by[k] || 0) + amt / ids.length; }); };
 F.guessCat = function (txt) { txt = String(txt || '').toLowerCase(); for (var k in CAT_WORDS) if (new RegExp(CAT_WORDS[k], 'i').test(txt)) return k; return ''; };
 var COLORS = ['#FBC420', '#66C4A9', '#9ED7E6', '#F28E5D', '#FBC9AE', '#A9E2D0'];
 
@@ -294,6 +297,7 @@ F.shiftMonth = function (mk, n) { return monthKey(addMonths(mk + '-15', n)); };
 
 /* ================= rendering ================= */
 F.render = function () {
+  if (F.applyCustomCats && S.shared) F.applyCustomCats();
   document.documentElement.dir = F.lang === 'es' ? 'ltr' : 'rtl';
   if (!S.ready && !S.needSetup) return;
   var app = $('app');
@@ -442,8 +446,8 @@ F.vMine = function (mk) {
   if (mk === monthKey(todayStr())) h += F.ferHtml(line, true);
   // categories (personal + my share)
   var by = {};
-  F.privMoney(mk, 'expense').forEach(function (m) { by[m.category || 'other'] = (by[m.category || 'other'] || 0) + num(m.amountILS || m.amount); });
-  F.sharedExp(mk).forEach(function (e) { by[e.category || 'other'] = (by[e.category || 'other'] || 0) + F.myShare(e); });
+  F.privMoney(mk, 'expense').forEach(function (m) { F.catAdd(by, m.category, num(m.amountILS || m.amount)); });
+  F.sharedExp(mk).forEach(function (e) { F.catAdd(by, e.category, F.myShare(e)); });
   var cats = Object.keys(by).filter(function (k) { return by[k] > 0; }).sort(function (a, b) { return by[b] - by[a]; });
   if (cats.length) {
     var mx = by[cats[0]];
@@ -467,10 +471,10 @@ F.vShared = function (mk) {
   var all = F.sharedExp(mk), total = F.sumILS(all), bud = num(F.ss('budget', 0));
   var members = F.members();
   if (!S.payers) S.payers = members.map(function (m) { return m.email; });
-  var list = all.filter(function (e) { var pd = F.paidOf(e); return Object.keys(pd).some(function (k) { return pd[k] > 0 && S.payers.indexOf(k) >= 0; }) && (!S.expCat || (e.category || 'other') === S.expCat) && (!S.expEvent || e.event === S.expEvent); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.createdAt).localeCompare(a.createdAt); });
+  var list = all.filter(function (e) { var pd = F.paidOf(e); return Object.keys(pd).some(function (k) { return pd[k] > 0 && S.payers.indexOf(k) >= 0; }) && (!S.expCat || F.catIds(e.category).indexOf(S.expCat) >= 0) && (!S.expEvent || e.event === S.expEvent); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.createdAt).localeCompare(a.createdAt); });
   var h = '<div class="hero" style="background:var(--ora)"><div class="k">' + tf('{m} · הוצאנו יחד', { m: F.monthName(mk) }) + '</div><div class="big num">' + money(total, 'ILS', 0) + '</div>' +
     (bud ? bar(total / bud * 100, total > bud).replace('var(--yel)', 'var(--bur)') + '<div class="k" style="margin-top:4px">' + tf('מתוך {b}', { b: money(bud, 'ILS', 0) }) + '</div>' : '') + '</div>';
-  var by = {}; all.forEach(function (e) { by[e.category || 'other'] = (by[e.category || 'other'] || 0) + num(e.amountILS || e.amount); });
+  var by = {}; all.forEach(function (e) { F.catAdd(by, e.category, num(e.amountILS || e.amount)); });
   var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
   if (top && total > 0) h += F.ferHtml(F.line('sharedTop', { pct: Math.round(by[top] / total * 100), cat: t(catOf(F.CATS, top)[2]), amt: money(total, 'ILS', 0) }, mk), true);
   // debts (all time)
@@ -495,6 +499,7 @@ F.vShared = function (mk) {
   }
   h += F.expFiltersHtml(all);
   h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (Splitwise / CSV / אקסל)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
     var eff = (F.paidOf(e)[me] || 0) - mine;

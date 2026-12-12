@@ -74,7 +74,7 @@ F.expandRecurring = function () {
 /* ---------- filters ---------- */
 F.eventNames = function () { var s = {}; F.sharedExp().forEach(function (e) { if (e.event) s[e.event] = 1; }); return Object.keys(s).sort(); };
 F.expFiltersHtml = function (all) {
-  var cats = {}, evs = {}; all.forEach(function (e) { cats[e.category || 'other'] = 1; if (e.event) evs[e.event] = 1; });
+  var cats = {}, evs = {}; all.forEach(function (e) { F.catIds(e.category).forEach(function (k) { cats[k] = 1; }); if (e.event) evs[e.event] = 1; });
   var ck = Object.keys(cats), ek = Object.keys(evs);
   if (ck.length < 2 && !ek.length && !S.expCat && !S.expEvent) return '';
   var h = '<div class="lbl">' + t('סינון') + '</div><div class="chips scroll"><button class="chip ink' + (!S.expCat ? ' on' : '') + '" data-a="expCat" data-v="">' + t('כל הקטגוריות') + '</button>' +
@@ -334,7 +334,7 @@ F.fillFromText = function (text, isShot) {
   var d = pickDate(text), de = document.querySelector('#sheet [name=date]');
   if (d && de && de.value === todayStr()) { de.value = d; filled.push(t('תאריך')); }
   var ti = pickMerchant(text) || pickTitle(text), ds = document.querySelector('#sheet [name=desc]');
-  if (ti && ds && !ds.value.trim()) { ds.value = ti.slice(0, 42); filled.push(t('שם העסק')); var g = F.guessCat(ti); if (g && S.form && !S.form.category) { var b = document.querySelector('#sheet [data-n=category][data-v="' + g + '"]'); if (b) setChip(b); } }
+  if (ti && ds && !ds.value.trim()) { ds.value = ti.slice(0, 42); filled.push(t('שם העסק')); var g = F.guessCat(ti); if (g && S.form && !S.form.category) { S.form.category = g; var cb = $('catBox'); if (cb) cb.innerHTML = F.catChipsHtml(g); else { var b = document.querySelector('#sheet [data-n=category][data-v="' + g + '"]'); if (b) setChip(b); } } }
   if (F.splitCalc) F.splitCalc(); if (F.paidUI && S.form && S.form.paidBy === 'both') F.paidUI();
   return filled;
 };
@@ -431,8 +431,8 @@ F.summarySheet = function () {
   h += '<div class="card"><div class="card-h"><span class="h-font">' + t('חצי שנה אחרונה') + '</span></div><div style="display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:10px">' + months.map(function (m, i) {
     return '<div style="flex:1;text-align:center;font-size:11px"><div class="num" style="font-weight:800;font-size:11px">' + (tot[i] ? money(tot[i], 'ILS', 0) : '') + '</div><div style="height:' + Math.max(3, tot[i] / mx * 100) + 'px;background:' + (m === mk ? 'var(--bur)' : 'var(--ora)') + ';border:2px solid var(--ink);border-radius:8px 8px 3px 3px;margin-top:3px"></div><div style="margin-top:4px">' + esc(F.monthName(m).split(' ')[0].slice(0, 3)) + '</div></div>';
   }).join('') + '</div></div>';
-  var by = {}, prev = {}; F.sharedExp(mk).forEach(function (e) { by[e.category || 'other'] = (by[e.category || 'other'] || 0) + num(e.amountILS || e.amount); });
-  F.sharedExp(F.shiftMonth(mk, -1)).forEach(function (e) { prev[e.category || 'other'] = (prev[e.category || 'other'] || 0) + num(e.amountILS || e.amount); });
+  var by = {}, prev = {}; F.sharedExp(mk).forEach(function (e) { F.catAdd(by, e.category, num(e.amountILS || e.amount)); });
+  F.sharedExp(F.shiftMonth(mk, -1)).forEach(function (e) { F.catAdd(prev, e.category, num(e.amountILS || e.amount)); });
   var total = tot[5], cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
   h += '<div class="card"><div class="card-h"><span class="h-font">' + esc(F.monthName(mk)) + '</span><span class="pill">' + money(total, 'ILS', 0) + '</span></div>' + (cats.length ? cats.map(function (c) {
     var d = by[c] - (prev[c] || 0);
@@ -536,3 +536,151 @@ document.addEventListener('change', function (ev) {
 
 var _chip2 = F.A.chip;
 F.A.chip = function (el) { _chip2(el); if (el.getAttribute('data-n') === 'rec') { var rb = $('rotBox'); if (rb) rb.classList.toggle('hide', el.getAttribute('data-v') !== 'month'); } };
+
+/* ================= categories: your own, and several per expense ================= */
+F.BASE_CATS = F.CATS.slice();
+F.applyCustomCats = function () {
+  var custom = (F.ss('customCats', []) || []).filter(function (c) { return c && c[0] && c[2]; });
+  var base = F.BASE_CATS.filter(function (c) { return c[0] !== 'other'; }), other = F.BASE_CATS.filter(function (c) { return c[0] === 'other'; });
+  F.CATS.length = 0; [].push.apply(F.CATS, base.concat(custom).concat(other));
+};
+F.catChipsHtml = function (sel) {
+  F.applyCustomCats();
+  var on = String(sel || '').split(',').filter(Boolean);
+  return '<div class="chips">' + F.CATS.map(function (c) { return '<button type="button" class="chip' + (on.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-a="catChip" data-v="' + esc(c[0]) + '">' + esc(c[1]) + ' ' + esc(t(c[2])) + '</button>'; }).join('') +
+    (S.shared ? '<button type="button" class="chip" data-a="catNew" style="border-style:dashed">＋ ' + t('קטגוריה') + '</button>' : '') + '</div>';
+};
+F.catNewSheet = function () {
+  var keep = S.form, h = '<div class="sheet-h"><button class="x" data-a="catNewCancel">' + t('ביטול') + '</button><span class="h-font">' + t('קטגוריה חדשה') + '</span><button class="ok" data-a="catNewSave">' + t('הוספה') + '</button></div>';
+  h += '<div class="grid2" style="grid-template-columns:70px 1fr;margin-top:12px"><input id="ncEmoji" placeholder="🏷️" style="text-align:center;font-size:22px"><input id="ncName" placeholder="' + t('שם (למשל: חתונות, רכב, חופשות)') + '"></div><div class="hint">' + t('הקטגוריה תופיע לכולם במרחב המשותף.') + '</div>';
+  var box = document.createElement('div'); box.className = 'scrim'; box.style.zIndex = 50; box.innerHTML = '<div class="sheet">' + h + '</div>'; box.id = 'catNewBox';
+  document.body.appendChild(box); setTimeout(function () { $('ncName').focus(); }, 150);
+  F._catKeep = keep;
+};
+Object.assign(F.A, {
+  catChip: function (el) {
+    el.classList.toggle('on');
+    var ids = [].filter.call(el.parentNode.querySelectorAll('[data-a=catChip].on'), function () { return true; }).map(function (b) { return b.getAttribute('data-v'); });
+    if (S.form) S.form.category = ids.join(',');
+  },
+  catNew: function () { F.catNewSheet(); },
+  catNewCancel: function () { var b = $('catNewBox'); if (b) b.remove(); },
+  catNewSave: function () {
+    var name = ($('ncName').value || '').trim(), emo = ($('ncEmoji').value || '').trim() || '🏷️';
+    if (!name) { F.toast(t('צריך שם')); return; }
+    var list = (F.ss('customCats', []) || []).slice(), id = 'c' + uid().slice(-6);
+    list.push([id, Array.from(emo).slice(0, 4).join(''), name]);
+    $('catNewBox').remove();
+    var form = F._catKeep;
+    if (form) form.category = String(form.category || '').split(',').filter(Boolean).concat([id]).join(',');
+    F.run(setSet(S.shared, 'customCats', list)).then(function () { var cb = $('catBox'); if (cb && S.form === form) cb.innerHTML = F.catChipsHtml(form.category); }).catch(function () {});
+    var cb = $('catBox'); if (cb) { F.CATS.splice(F.CATS.length - 1, 0, [id, emo, name]); cb.innerHTML = F.catChipsHtml(form && form.category); }
+  }
+});
+
+/* ================= shared import: Splitwise export or a simple CSV ================= */
+F.importSharedFile = function (file) {
+  F.fileToMatrix(file).then(function (m) {
+    m = m.filter(function (r) { return r && r.some(function (c) { return String(c).trim(); }); });
+    if (m.length < 2) { F.toast(t('לא מצאתי שורות בקובץ 🤔')); return; }
+    var h = m[0].map(function (x) { return String(x).trim(); });
+    var fi = function (re) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; };
+    var col = { date: fi(/^(fecha|date|תאריך)$/i), desc: fi(/^(descripci[oó]n|description|תיאור|על מה)$/i), cat: fi(/^(categor[ií]a|category|קטגוריה)$/i), cost: fi(/^(coste|costo|cost|amount|סכום)$/i), cur: fi(/^(moneda|currency|מטבע)$/i) };
+    if (col.date < 0 || col.cost < 0) { F.toast(t('לא זיהיתי עמודות של תאריך וסכום בקובץ 🤔'), 4000); return; }
+    var last = Math.max(col.date, col.desc, col.cat, col.cost, col.cur);
+    var people = h.slice(last + 1).map(function (n, i) { return { name: n, idx: last + 1 + i }; }).filter(function (p) { return p.name; });
+    var members = F.members();
+    var guess = function (n) { var low = n.toLowerCase(), f = low.split(/\s+/)[0]; var mm = members.filter(function (x) { var mn = String(x.name || '').toLowerCase(); return mn && (mn === low || mn.split(/\s+/)[0] === f || low.indexOf(mn) === 0 || mn.indexOf(f) === 0 || x.email.indexOf(f.normalize('NFD').replace(/[̀-ͯ]/g, '')) === 0); })[0]; return mm ? mm.email : ''; };
+    var map = {}; people.forEach(function (p) { map[p.idx] = guess(p.name); });
+    var have = {}; F.sharedExp().forEach(function (e) { have[e.date + '|' + r2(num(e.amount))] = 1; });
+    var rows = [];
+    m.slice(1).forEach(function (r) {
+      var date = parseAnyDate(r[col.date]), desc = col.desc >= 0 ? String(r[col.desc] || '').trim() : '';
+      if (!date || /^(saldo total|total balance|balance total)$/i.test(desc)) return;
+      var amount = parseAmountCell(r[col.cost]); if (!isFinite(amount) || !amount) return;
+      var cat = col.cat >= 0 ? String(r[col.cat] || '').trim() : '';
+      var nets = people.map(function (p) { var v = parseAmountCell(r[p.idx]); return isFinite(v) ? v : 0; });
+      var isPay = /^(pago|payment|תשלום|העברה)$/i.test(cat);
+      rows.push({ date: date, desc: desc, amount: Math.abs(amount), currency: col.cur >= 0 ? (String(r[col.cur] || 'ILS').trim() || 'ILS') : 'ILS', cat: cat, nets: nets, pay: isPay, dup: !isPay && !!have[date + '|' + r2(Math.abs(amount))], skip: false });
+    });
+    rows.forEach(function (r) { r.skip = r.dup; });
+    S.form = { kind: 'sharedImport', rows: rows, people: people, map: map, splitwise: people.length > 0 };
+    F.sharedImportSheet();
+  }).catch(F.handleErr);
+};
+F.sharedImportSheet = function () {
+  var f = S.form, me = F.me(), members = F.members();
+  var h = head(t('ייבוא הוצאות משותפות 📥'), t('ייבוא'));
+  if (f.splitwise) {
+    h += '<p style="font-size:14px">' + t('זיהיתי קובץ של Splitwise. לכל שורה יש שם מי שילם ומי חייב, ושורות "Pago" הן סגירות חשבון שכבר נעשו. שיוך השמות:') + '</p>';
+    h += f.people.map(function (p) { return '<div class="row"><b class="grow">' + esc(p.name) + '</b>' + chips('swmap_' + p.idx, members.map(function (x) { return [x.email, esc(x.email === me ? t('אני') : x.name)]; }), f.map[p.idx]) + '</div>'; }).join('');
+  } else h += '<p style="font-size:14px">' + t('קובץ פשוט: כל שורה תיכנס כהוצאה ששילמתי, חצי־חצי.') + '</p>';
+  var exp = f.rows.filter(function (r) { return !r.pay && !r.skip; }), pays = f.rows.filter(function (r) { return r.pay && !r.skip; }), dups = f.rows.filter(function (r) { return r.dup; }).length;
+  h += '<div class="card" style="background:var(--sand)">' + tf('{e} הוצאות · {p} סגירות חשבון', { e: exp.length, p: pays.length }) + (dups ? '<br>⚠️ ' + tf('{d} שורות נראות כבר קיימות (אותו תאריך וסכום) ומסומנות לדילוג.', { d: dups }) : '') + '<div id="swBal" style="margin-top:6px;font-weight:800"></div></div>';
+  h += '<div class="card" style="max-height:42vh;overflow:auto">' + f.rows.map(function (r, i) {
+    return '<div class="row' + (r.skip ? '" style="opacity:.45' : '') + '"><button class="chk' + (r.skip ? '' : ' on') + '" data-a="swSkip" data-i="' + i + '">' + (r.skip ? '' : '✓') + '</button><div class="grow"><div class="t">' + (r.pay ? '🤝 ' : '') + esc(r.desc || '—') + (r.dup ? ' <span class="pill peach">' + t('כבר קיים?') + '</span>' : '') + '</div><div class="s">' + esc(r.date) + '</div></div><b class="num">' + money(r.amount, r.currency) + '</b></div>';
+  }).join('') + '</div>';
+  var y = document.querySelector('#sheet .sheet') ? document.querySelector('#sheet .sheet').scrollTop : 0;
+  F.sheet(h, function () { F.swBalance(); }); var sh = document.querySelector('#sheet .sheet'); if (sh) sh.scrollTop = y;
+};
+F.swBuild = function () {
+  var f = S.form, me = F.me(), members = F.members(), exps = [], sets = [];
+  f.rows.forEach(function (r, i) {
+    if (r.skip) return;
+    var who = function (k) { return f.map[f.people[k].idx]; };
+    if (!f.splitwise) {
+      var sh = {}, each = r2(r.amount / members.length), acc = 0;
+      members.forEach(function (m, j) { sh[m.email] = j === members.length - 1 ? r2(r.amount - acc) : each; acc += each; });
+      exps.push({ r: r, paidBy: me, paid: '', shares: sh }); return;
+    }
+    var nets = {}; r.nets.forEach(function (v, k) { var e = who(k); if (e) nets[e] = r2((nets[e] || 0) + v); });
+    var emails = Object.keys(nets);
+    if (r.pay) {
+      var from = emails.filter(function (e) { return nets[e] > 0; })[0], to = emails.filter(function (e) { return nets[e] < 0; })[0];
+      if (from && to) sets.push({ r: r, from: from, to: to, amount: r2(Math.abs(nets[from])) });
+      return;
+    }
+    var pos = emails.filter(function (e) { return nets[e] > 0; }).sort(function (a, b) { return nets[b] - nets[a]; });
+    var main = pos[0] || emails[0] || me, sumPos = pos.reduce(function (s, e) { return s + nets[e]; }, 0), extra = r2(Math.max(0, r.amount - sumPos));
+    var paid = {}, shares = {};
+    emails.forEach(function (e) { paid[e] = r2(Math.max(nets[e], 0)); shares[e] = r2(Math.max(-nets[e], 0)); });
+    paid[main] = r2((paid[main] || 0) + extra); shares[main] = r2((shares[main] || 0) + extra);
+    var payers = Object.keys(paid).filter(function (e) { return paid[e] > 0.004; });
+    exps.push({ r: r, paidBy: main, paid: payers.length > 1 ? paid : '', shares: shares });
+  });
+  return { exps: exps, sets: sets };
+};
+F.swBalance = function () {
+  var el = $('swBal'); if (!el) return;
+  var b = F.swBuild(), net = {};
+  b.exps.forEach(function (x) { var pd = x.paid || {}; if (!x.paid) pd[x.paidBy] = x.r.amount; Object.keys(pd).forEach(function (k) { net[k] = (net[k] || 0) + num(pd[k]); }); Object.keys(x.shares).forEach(function (k) { net[k] = (net[k] || 0) - num(x.shares[k]); }); });
+  b.sets.forEach(function (s) { net[s.from] = (net[s.from] || 0) + s.amount; net[s.to] = (net[s.to] || 0) - s.amount; });
+  var me = F.me(), mine = r2(net[me] || 0);
+  el.textContent = Math.abs(mine) < 0.5 ? t('לפי הקובץ: מאוזנים.') : mine > 0 ? tf('לפי הקובץ: מגיע לך {a}', { a: money(mine, 'ILS') }) : tf('לפי הקובץ: את/ה צריך/ה להעביר {a}', { a: money(-mine, 'ILS') });
+};
+F.runSharedImport = function () {
+  var f = S.form, me = F.me();
+  if (f.splitwise && f.people.some(function (p) { return !f.map[p.idx]; })) { F.toast(t('צריך לשייך כל שם לאדם במרחב')); return; }
+  var b = F.swBuild(); F.close();
+  var p = Promise.all(b.exps.map(function (x) { return F.rate(x.r.currency).catch(function () { return 1; }); })).then(function (rates) {
+    var now = new Date().toISOString();
+    var exps = b.exps.map(function (x, i) {
+      var rate = rates[i], sh = {}, pd = '';
+      Object.keys(x.shares).forEach(function (k) { sh[k] = r2(x.shares[k] * rate); });
+      if (x.paid) { pd = {}; Object.keys(x.paid).forEach(function (k) { pd[k] = r2(x.paid[k] * rate); }); }
+      return { id: uid() + 'w' + i, date: x.r.date, desc: x.r.desc, category: F.guessCat(x.r.desc + ' ' + x.r.cat) || 'other', amount: x.r.amount, currency: x.r.currency, amountILS: r2(x.r.amount * rate), paidBy: x.paidBy, paid: pd, shares: sh, mode: 'import', note: '📥', createdBy: me, createdAt: now };
+    });
+    var sets = b.sets.map(function (s, i) { return { id: uid() + 'p' + i, date: s.r.date, from: s.from, to: s.to, amount: s.amount, note: '📥 ' + (s.r.desc || ''), createdBy: me }; });
+    var chunk = function (name, list) { var q = Promise.resolve(); for (var i = 0; i < list.length; i += 300) (function (part) { q = q.then(function () { return S.shared.appendMany(name, part); }); })(list.slice(i, i + 300)); return q; };
+    return chunk('expenses', exps).then(function () { return chunk('settlements', sets); }).then(function () { return [exps.length, sets.length]; });
+  });
+  F.run(p).then(function (n) { F.celebrate('📥', t('הייבוא הסתיים'), { he: tf('{e} הוצאות ו-{p} סגירות חשבון נכנסו.', { e: n[0], p: n[1] }), es: 'Mudanza terminada.' }); }).catch(function () {});
+};
+Object.assign(F.A, {
+  swSkip: function (el) { var r = S.form.rows[Number(el.getAttribute('data-i'))]; r.skip = !r.skip; F.sharedImportSheet(); }
+});
+var _chip3 = F.A.chip;
+F.A.chip = function (el) { _chip3(el); var n = el.getAttribute('data-n') || ''; if (/^swmap_/.test(n) && S.form && S.form.kind === 'sharedImport') { S.form.map[Number(n.slice(6))] = el.getAttribute('data-v'); F.swBalance(); } };
+var _save4 = F.A.save;
+F.A.save = function () { if (S.form && S.form.kind === 'sharedImport') return F.runSharedImport(); _save4(); };
+document.addEventListener('change', function (ev) { if (ev.target.id === 'sharedFile' && ev.target.files && ev.target.files[0]) { F.importSharedFile(ev.target.files[0]); ev.target.value = ''; } });

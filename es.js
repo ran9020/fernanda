@@ -431,5 +431,21 @@ window.ES = {
 "אותו אחד (מי ששילם)": "Siempre el mismo (quien pagó)",
 "למשל שכירות: חודש אחד אני, חודש הבא השני. החלוקה נשארת כמו שבחרת.": "Por ejemplo el alquiler: un mes yo, el siguiente el otro. La división queda como elegiste.",
 "מעכשיו מתחלפים. בחודש הבא: {w}": "Desde ahora se turnan. El mes que viene: {w}",
-"בוטל": "Cancelado"
+"בוטל": "Cancelado",
+"ייבוא (Splitwise / CSV / אקסל)": "Importar (Splitwise / CSV / Excel)",
+"קטגוריות (אפשר כמה)": "Categorías (podés elegir varias)",
+"קטגוריה חדשה": "Categoría nueva",
+"שם (למשל: חתונות, רכב, חופשות)": "Nombre (ej.: casamientos, auto, vacaciones)",
+"הקטגוריה תופיע לכולם במרחב המשותף.": "La categoría aparece para todos en el espacio compartido.",
+"לא מצאתי שורות בקובץ 🤔": "No encontré filas en el archivo 🤔",
+"ייבוא הוצאות משותפות 📥": "Importar gastos compartidos 📥",
+"זיהיתי קובץ של Splitwise. לכל שורה יש שם מי שילם ומי חייב, ושורות \"Pago\" הן סגירות חשבון שכבר נעשו. שיוך השמות:": "Es un archivo de Splitwise. Cada fila dice quién pagó y quién debe, y las filas \"Pago\" son saldos que ya se hicieron. Asigná los nombres:",
+"קובץ פשוט: כל שורה תיכנס כהוצאה ששילמתי, חצי־חצי.": "Archivo simple: cada fila entra como gasto que pagué yo, mitad y mitad.",
+"{e} הוצאות · {p} סגירות חשבון": "{e} gastos · {p} saldos",
+"{d} שורות נראות כבר קיימות (אותו תאריך וסכום) ומסומנות לדילוג.": "{d} filas parecen repetidas (misma fecha y monto) y quedan para saltear.",
+"לפי הקובץ: מאוזנים.": "Según el archivo: están a mano.",
+"לפי הקובץ: מגיע לך {a}": "Según el archivo: te deben {a}",
+"לפי הקובץ: את/ה צריך/ה להעביר {a}": "Según el archivo: tenés que pasar {a}",
+"צריך לשייך כל שם לאדם במרחב": "Asigná cada nombre a una persona",
+"{e} הוצאות ו-{p} סגירות חשבון נכנסו.": "Entraron {e} gastos y {p} saldos."
 };
