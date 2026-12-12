@@ -234,7 +234,6 @@ F.moneyForm = function (m, kind, preset) {
   h += kind === 'income' ? '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', list.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category) : '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';
   h += '<div class="lbl">' + t('תאריך') + '</div><input type="date" name="date" value="' + esc(src.date || todayStr()) + '">';
   h += F.recurringHtml(m, 'priv');
-  h += F.recurringHtml(m, 'priv');
   S.form.files = m && m.files ? m.files.slice() : (preset && preset.files) || [];
   h += F.filesBlock(S.form.files);
   h += '<div class="hint">🔒 ' + t('נשמר רק בדרייב שלך.') + '</div>';
@@ -351,9 +350,9 @@ F.settleForm = function (from, to, amt) {
   F.sheet(h);
 };
 F.saveSettle = function () {
-  var f = S.form, a = num(fv('amount')); if (!(a > 0)) return;
+  var f = S.form, a = num(fv('amount')), note = fv('note'); if (!(a > 0)) return;
   F.close();
-  F.run(S.shared.append('settlements', { id: uid(), date: todayStr(), from: f.from, to: f.to, amount: a, note: fv('note'), createdBy: F.me() })).then(function () {
+  F.run(S.shared.append('settlements', { id: uid(), date: todayStr(), from: f.from, to: f.to, amount: a, note: note, createdBy: F.me() })).then(function () {
     if (!F.debts().length) F.celebrate('🤝', t('מאוזנים'), F.line('settled', {}));
   }).catch(function () {});
 };
@@ -480,6 +479,7 @@ F.settings = function () {
   if (S.shared) {
     h += '<div class="lbl">👫 ' + t('משותף') + '</div><div class="card" style="margin-top:0">';
     h += '<button class="row" style="width:100%" data-a="sbudgetSet"><span class="grow" style="text-align:start">☕️ ' + t('תקציב משותף חודשי') + '</span><span class="muted num">' + (num(F.ss('budget', 0)) ? money(F.ss('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
+    h += '<button class="row" style="width:100%" data-a="recList"><span class="grow" style="text-align:start">🔁 ' + t('הוצאות קבועות (שכירות, ועד, חשבונות…)') + '</span><span class="muted">' + F.recDefs().length + ' ›</span></button>';
     h += '<button class="row" style="width:100%" data-a="settleDay"><span class="grow" style="text-align:start">🤝 ' + t('יום סגירת חשבון') + '</span><span class="muted">' + tf('{d} בחודש', { d: num(F.ss('settleDay', 1)) || 1 }) + ' ›</span></button>';
     h += F.members().map(function (x) { return '<div class="row">' + F.face(x.email, 30) + '<div class="grow"><div class="t">' + esc(x.name) + (x.email === me ? ' (' + t('אני') + ')' : '') + '</div><div class="s ltr" style="text-align:start">' + esc(x.email) + '</div></div></div>'; }).join('');
     h += '<button class="row" style="width:100%" data-a="invite"><span class="grow" style="text-align:start;font-weight:800">＋ ' + t('הזמנה למרחב') + '</span><span class="muted">›</span></button></div>';

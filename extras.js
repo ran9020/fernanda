@@ -31,7 +31,7 @@ F.recurringHtml = function (item, scope) {
     }
     return h + '</div>';
   }
-  if (item) return '';
+  if (item) return '<button class="btn wh" data-a="recFromItem" data-s="' + scope + '" data-id="' + esc(item.id) + '">🔁 ' + t('להפוך להוצאה קבועה (מהחודש הבא)') + '</button>';
   var h2 = '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('rec', [['', t('פעם אחת')], ['month', '🔁 ' + t('כל חודש')]], '') + '<div class="hint">' + t('תיכנס לבד באותו יום בכל חודש.') + '</div>';
   if (multi) h2 += '<div id="rotBox" class="hide"><div class="lbl">' + t('מי משלם כל חודש?') + '</div>' + chips('rot', [['', t('אותו אחד (מי ששילם)')], ['1', '🔄 ' + t('מתחלפים כל חודש')]], '') + '<div class="hint">' + t('למשל שכירות: חודש אחד אני, חודש הבא השני. החלוקה נשארת כמו שבחרת.') + '</div></div>';
   return h2;
@@ -684,3 +684,94 @@ F.A.chip = function (el) { _chip3(el); var n = el.getAttribute('data-n') || ''; 
 var _save4 = F.A.save;
 F.A.save = function () { if (S.form && S.form.kind === 'sharedImport') return F.runSharedImport(); _save4(); };
 document.addEventListener('change', function (ev) { if (ev.target.id === 'sharedFile' && ev.target.files && ev.target.files[0]) { F.importSharedFile(ev.target.files[0]); ev.target.value = ''; } });
+
+/* ================= recurring expenses: list & edit (rent, building fee, bills…) ================= */
+F.recDefs = function (scope) {
+  var out = [];
+  if ((!scope || scope === 'shared') && S.shared) S.shared.rows('recurring').forEach(function (d) { if (!d.deleted && d.active !== false) out.push(Object.assign({ _scope: 'shared', _d: d }, d)); });
+  if ((!scope || scope === 'priv') && S.priv) S.priv.rows('recurring').forEach(function (d) { if (!d.deleted && d.active !== false) out.push(Object.assign({ _scope: 'priv', _d: d }, d)); });
+  return out.sort(function (a, b) { return num(a.day) - num(b.day); });
+};
+F.recList = function () {
+  var defs = F.recDefs(), nm = F.shiftMonth(monthKey(todayStr()), 1);
+  var row = function (d) {
+    var sub = [tf('כל {d} בחודש', { d: d.day })];
+    if (d._scope === 'shared') sub.push(d.rotate ? '🔄 ' + tf('הבא: {w}', { w: F.mname(F.rotPayer(d, nm)) }) : '💳 ' + F.mname(d.paidBy));
+    else sub.push(d.kind === 'income' ? '💰 ' + t('הכנסה') : '🔒 ' + t('אישי'));
+    return '<button class="row" style="width:100%;text-align:start" data-a="recEdit" data-s="' + d._scope + '" data-id="' + esc(d.id) + '"><span style="font-size:22px">' + catOf(d.kind === 'income' ? F.INCOME : F.CATS, d.category)[1] + '</span><div class="grow"><div class="t">' + esc(d.desc || '—') + '</div><div class="s">' + esc(sub.join(' · ')) + '</div></div><b class="num">' + money(d.amount, d.currency || 'ILS') + '</b></button>';
+  };
+  var sh = defs.filter(function (d) { return d._scope === 'shared'; }), pv = defs.filter(function (d) { return d._scope === 'priv'; });
+  var h = head(t('הוצאות קבועות 🔁'), false) + '<div class="hint">' + t('נכנסות לבד בכל חודש ביום שנקבע. שינוי חל מהחודש הבא.') + '</div>';
+  if (S.shared && F.members().length > 1) h += '<div class="lbl">☕️ ' + t('משותפות') + '</div><div class="card" style="margin-top:0">' + (sh.length ? sh.map(row).join('') : '<div class="empty">' + t('אין עדיין. שכירות? ועד בית?') + '</div>') + '</div><button class="btn" data-a="recNew" data-s="shared">+ ☕️ ' + t('קבועה משותפת') + '</button>';
+  h += '<div class="lbl">🔒 ' + t('שלי') + '</div><div class="card" style="margin-top:0">' + (pv.length ? pv.map(row).join('') : '<div class="empty">' + t('אין עדיין.') + '</div>') + '</div><div class="grid2"><button class="btn wh" data-a="recNew" data-s="priv" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button><button class="btn wh" data-a="recNew" data-s="priv" data-k="income">+ 💰 ' + t('הכנסה') + '</button></div>';
+  F.sheet(h);
+};
+F.recForm = function (d, scope, preset) {
+  var src = d || preset || {}, members = F.members(), me = F.me(), shared = scope === 'shared';
+  var td = todayStr(), day = num(src.day) || new Date().getDate();
+  var startDef = d ? d.start : (day >= new Date().getDate() ? monthKey(td) : F.shiftMonth(monthKey(td), 1));
+  S.form = { kind: 'recForm', d: d, scope: scope, mk: src.kind || 'expense', category: src.category || (shared ? 'rent' : ''), paidBy: src.paidBy || me, rot: src.rotate ? '1' : '', shares: src.shares || null, srcAmount: num(src.amount) };
+  var h = head(d ? t('עריכת הוצאה קבועה') : (shared ? t('הוצאה קבועה משותפת 🔁') : S.form.mk === 'income' ? t('הכנסה קבועה 🔁') : t('הוצאה קבועה 🔁')));
+  h += '<div class="amount">' + curSel(src.currency || 'ILS') + '<input name="amount" inputmode="decimal" placeholder="0" value="' + esc(src.amount || '') + '"></div>';
+  h += '<input class="field" name="desc" placeholder="' + t('על מה? (שכירות, ועד בית, נטפליקס…)') + '" value="' + esc(src.desc || '') + '">';
+  h += '<div class="grid2 field"><label style="font-size:13px">' + t('יום בחודש') + '<input name="day" inputmode="numeric" value="' + esc(day) + '"></label><label style="font-size:13px">' + t('החל מחודש') + '<select name="start"' + (d ? ' disabled' : '') + '>' + F.monthOpts(startDef) + '</select></label></div>';
+  if (!d) h += '<div class="hint">' + t('אם החודש שנבחר כבר עבר, ההוצאות של החודשים שעברו ייווצרו גם הן.') + '</div>';
+  if (S.form.mk === 'income') h += '<div class="lbl">' + t('קטגוריה') + '</div>' + chips('category', F.INCOME.map(function (c) { return [c[0], c[1] + ' ' + t(c[2])]; }), S.form.category || 'salary');
+  else h += '<div class="lbl">' + t('קטגוריות (אפשר כמה)') + '</div><div id="catBox">' + F.catChipsHtml(S.form.category) + '</div>';
+  if (shared) {
+    h += '<div class="lbl">' + t('מי משלם?') + '</div>' + chips('paidBy', members.map(function (m) { return [m.email, F.face(m.email, 24) + ' ' + esc(m.email === me ? t('אני') : m.name)]; }), S.form.paidBy);
+    if (members.length > 1) h += '<div class="lbl">🔄 ' + t('מתחלפים כל חודש?') + '</div>' + chips('rot', [['', t('לא, תמיד אותו אחד')], ['1', '🔄 ' + t('כן, כל חודש מישהו אחר')]], S.form.rot) + '<div class="hint" id="rotHint"></div>';
+    h += '<div class="hint">' + (src.shares ? t('החלוקה נשארת כמו שהייתה (באותו יחס).') : t('מתחלקים שווה בשווה.')) + '</div>';
+  }
+  if (d) h += '<button class="btn wh" data-a="recStop2" style="color:var(--bur)">⏹️ ' + t('להפסיק את ההוצאה הקבועה') + '</button>';
+  F.sheet(h, F.recRotHint);
+};
+F.monthOpts = function (sel) {
+  var cur = monthKey(todayStr()), out = '';
+  for (var i = -12; i <= 3; i++) { var mk = F.shiftMonth(cur, i); out += '<option value="' + mk + '"' + (mk === sel ? ' selected' : '') + '>' + esc(F.monthName(mk) + (mk.slice(0, 4) !== cur.slice(0, 4) ? '' : '')) + (mk === cur ? ' · ' + t('החודש') : '') + '</option>'; }
+  if (sel && sel < F.shiftMonth(cur, -12)) out = '<option value="' + sel + '" selected>' + esc(F.monthName(sel)) + '</option>' + out;
+  return out;
+};
+F.recRotHint = function () {
+  var el = $('rotHint'); if (!el || !S.form) return;
+  if (S.form.rot !== '1') { el.textContent = ''; return; }
+  var start = fv('start') || monthKey(todayStr()), probe = { paidBy: S.form.paidBy, start: start, rotate: true }, cur = monthKey(todayStr());
+  el.textContent = tf('{a}: {w1} · {b}: {w2}', { a: F.monthName(cur), w1: F.mname(F.rotPayer(probe, cur)), b: F.monthName(F.shiftMonth(cur, 1)), w2: F.mname(F.rotPayer(probe, F.shiftMonth(cur, 1))) });
+};
+F.saveRecForm = function () {
+  var f = S.form, amount = num(fv('amount')); if (!(amount > 0)) { F.toast(t('צריך סכום')); return; }
+  var day = Math.max(1, Math.min(31, Math.round(num(fv('day'))) || 1)), desc = fv('desc'), cur = fv('currency') || 'ILS';
+  var start = fv('start') || monthKey(todayStr());
+  var cat = f.category || F.guessCat(desc) || (f.mk === 'income' ? 'salary' : 'other');
+  var book = f.scope === 'shared' ? S.shared : S.priv;
+  var o = { desc: desc, amount: amount, currency: cur, day: day, category: cat };
+  if (f.scope === 'shared') {
+    var members = F.members(), sh = {};
+    if (f.shares && f.srcAmount) { var k = amount / f.srcAmount; Object.keys(f.shares).forEach(function (e) { sh[e] = r2(num(f.shares[e]) * k); }); }
+    else { var each = r2(amount / members.length), acc = 0; members.forEach(function (m, i) { sh[m.email] = i === members.length - 1 ? r2(amount - acc) : each; acc += each; }); }
+    Object.assign(o, { paidBy: f.paidBy, shares: sh, mode: f.shares ? 'exact' : 'equal', rotate: f.rot === '1' });
+  } else o.kind = f.mk;
+  F.close();
+  var p = f.d ? book.update('recurring', f.d, o) : book.append('recurring', Object.assign({ id: uid(), active: true, start: start, createdBy: F.me() }, o));
+  F.run(p, t('נשמר 🔁')).then(function () { F.expandRecurring(); }).catch(function () {});
+};
+Object.assign(F.A, {
+  recList: function () { F.recList(); },
+  recNew: function (el) { var s = el.getAttribute('data-s'); F.recForm(null, s, { kind: el.getAttribute('data-k') || 'expense' }); },
+  recEdit: function (el) { var book = el.getAttribute('data-s') === 'shared' ? S.shared : S.priv, d = book.find('recurring', el.getAttribute('data-id')); if (d) F.recForm(d, el.getAttribute('data-s')); },
+  recStop2: function () { var f = S.form, book = f.scope === 'shared' ? S.shared : S.priv; if (!confirm(t('להפסיק את החזרה? מה שכבר נרשם נשאר.'))) return; F.close(); F.run(book.update('recurring', f.d, { active: false }), t('החזרה הופסקה')).catch(function () {}); },
+  recFromItem: function (el) {
+    var s = el.getAttribute('data-s'), it = s === 'shared' ? S.shared.find('expenses', el.getAttribute('data-id')) : S.priv.find('money', el.getAttribute('data-id'));
+    if (!it) return;
+    var ratio = num(it.amountILS) ? num(it.amount) / num(it.amountILS) : 1, sh = null;
+    if (s === 'shared') { sh = {}; Object.keys(it.shares || {}).forEach(function (k) { sh[k] = r2(num(it.shares[k]) * ratio); }); }
+    var nm = F.shiftMonth(monthKey(todayStr()), 1);
+    F.recForm(null, s, { kind: it.kind || 'expense', desc: it.desc, amount: it.amount, currency: it.currency, category: it.category, day: Number(String(it.date).slice(8, 10)) || 1, paidBy: it.paidBy, shares: sh });
+    var st = document.querySelector('#sheet [name=start]'); if (st) st.value = nm;
+  }
+});
+var _save5 = F.A.save;
+F.A.save = function () { if (S.form && S.form.kind === 'recForm') return F.saveRecForm(); _save5(); };
+var _chip4 = F.A.chip;
+F.A.chip = function (el) { _chip4(el); var n = el.getAttribute('data-n'); if (S.form && S.form.kind === 'recForm' && (n === 'rot' || n === 'paidBy')) F.recRotHint(); };
+document.addEventListener('change', function (ev) { if (ev.target.name === 'start' && S.form && S.form.kind === 'recForm') F.recRotHint(); });

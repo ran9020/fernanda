@@ -8,13 +8,13 @@ var S = F.S = {
 
 /* ---------- categories ---------- */
 F.CATS = [
-  ['super', '🛒', 'סופר'], ['food', '🍽️', 'אוכל בחוץ'], ['delivery', '🛵', 'משלוחים'], ['bills', '🧾', 'חשבונות'], ['home', '🏠', 'בית'],
+  ['super', '🛒', 'סופר'], ['food', '🍽️', 'אוכל בחוץ'], ['delivery', '🛵', 'משלוחים'], ['rent', '🔑', 'שכירות'], ['bills', '🧾', 'חשבונות'], ['home', '🏠', 'בית'],
   ['transport', '🚗', 'נסיעות'], ['fun', '🎬', 'בילויים'], ['health', '💊', 'בריאות'], ['pets', '🐾', 'חיות'], ['travel', '✈️', 'טיולים'],
   ['gifts', '🎁', 'מתנות'], ['clothes', '👕', 'ביגוד'], ['other', '📦', 'אחר']
 ];
 F.INCOME = [['salary', '💰', 'משכורת'], ['side', '💼', 'הכנסה נוספת'], ['refund', '↩️', 'החזר'], ['other', '✨', 'אחר']];
 F.SHOPCATS = [['veg', '🥬', 'ירקות ופירות'], ['fridge', '🧀', 'מקרר'], ['freezer', '🧊', 'מקפיא'], ['pantry', '🥫', 'מזווה'], ['drinks', '🍷', 'שתייה'], ['clean', '🧴', 'ניקיון וטיפוח'], ['other', '📦', 'אחר']];
-var CAT_WORDS = { super: 'סופר|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|supermercado|super', food: 'מסעדה|קפה|ארוחה|פיצה|בורגר|סושי|restaurant|café', delivery: 'וולט|וולט|תן ביס|משלוח|wolt|delivery', bills: 'חשמל|מים|ארנונה|גז|אינטרנט|סלולר|חשבון|ועד', home: 'בית|איקאה|ikea|רהיט', transport: 'דלק|רכבת|אוטובוס|מונית|גט|פנגו|חניה|uber|nafta', fun: 'סרט|קולנוע|הופעה|בר|מסיבה|נטפליקס|ספוטיפיי', health: 'רופא|תרופה|סופר-פארם|בית מרקחת|farmacia', pets: 'וטרינר|אוכל לכלב|אוכל לחתול', travel: 'טיסה|מלון|airbnb|vuelo', gifts: 'מתנה|regalo', clothes: 'בגד|נעליים|זארה|ropa' };
+var CAT_WORDS = { rent: 'שכירות|שכר דירה|שכ"ד|alquiler|rent', super: 'סופר|שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|supermercado|super', food: 'מסעדה|קפה|ארוחה|פיצה|בורגר|סושי|restaurant|café', delivery: 'וולט|וולט|תן ביס|משלוח|wolt|delivery', bills: 'חשמל|מים|ארנונה|גז|אינטרנט|סלולר|חשבון|ועד', home: 'בית|איקאה|ikea|רהיט', transport: 'דלק|רכבת|אוטובוס|מונית|גט|פנגו|חניה|uber|nafta', fun: 'סרט|קולנוע|הופעה|בר|מסיבה|נטפליקס|ספוטיפיי', health: 'רופא|תרופה|סופר-פארם|בית מרקחת|farmacia', pets: 'וטרינר|אוכל לכלב|אוכל לחתול', travel: 'טיסה|מלון|airbnb|vuelo', gifts: 'מתנה|regalo', clothes: 'בגד|נעליים|זארה|ropa' };
 function catOf(list, id) { id = String(id || '').split(',')[0]; return list.filter(function (c) { return c[0] === id; })[0] || list[list.length - 1]; }
 F.catIds = function (v) { var a = String(v || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean); return a.length ? a : ['other']; };
 F.catLabel = function (list, id) { return F.catIds(id).map(function (x) { var c = catOf(list, x); return c[1] + ' ' + t(c[2]); }).join(' · '); };
@@ -458,6 +458,7 @@ F.vMine = function (mk) {
       return '<div class="catrow"><div class="top2"><span>' + esc(F.catLabel(F.CATS, c)) + '</span><span class="num" style="font-weight:800">' + money(v, 'ILS', 0) + (b ? ' <span class="muted" style="font-weight:500">/ ' + money(b, 'ILS', 0) + '</span>' : '') + '</span></div>' + (b ? bar(v / b * 100, v > b) : bar(v / mx * 100)) + '</div>';
     }).join('') + '</div>';
   }
+  h += '<button class="btn wh" data-a="recList">🔁 ' + t('הכנסות והוצאות קבועות') + ' · ' + F.recDefs('priv').length + '</button>';
   h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
   h += '<div class="grid2" style="margin-top:14px"><button class="btn mint" style="margin:0" data-a="moneyNew" data-k="income">+ 💰 ' + t('הכנסה') + '</button><button class="btn" style="margin:0" data-a="moneyNew" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button></div>';
   var list = F.privMoney(mk).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.updatedAt).localeCompare(a.updatedAt); });
@@ -499,6 +500,7 @@ F.vShared = function (mk) {
   }
   h += F.expFiltersHtml(all);
   h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
+  h += '<button class="btn wh" data-a="recList">🔁 ' + t('הוצאות קבועות') + ' · ' + F.recDefs('shared').length + '</button>';
   h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (Splitwise / CSV / אקסל)') + '<input type="file" id="sharedFile" accept=".csv,.tsv,.xlsx,.xls,text/csv" style="display:none"></label>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
