@@ -33,6 +33,11 @@
     '.superon{background:var(--mint);border:2.5px solid var(--ink);border-radius:20px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:10px}',
     '.superon .grow{font-weight:700}',
     '.sheet{overflow-x:hidden}',
+    '.sprice{width:66px;flex:none;padding:8px;text-align:center;font-size:15px}',
+    '.undobar{position:fixed;inset-inline:16px;bottom:calc(96px + var(--safe-b,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:4px 4px 0 var(--yel);max-width:488px;margin:0 auto}',
+    '.undobar .link{color:var(--yel);font-weight:800}',
+    '.menu.two{grid-template-columns:1fr 1fr}.menu.two button{flex-direction:row;justify-content:center;gap:10px;padding:14px 8px;font-size:15px}.menu.two button .e{font-size:24px}.menu.two .wide{grid-column:1/-1}',
+    '.lsearch{margin-top:12px}',
     'html,body{overflow-x:hidden}',
     '.catrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1.5px dashed var(--dash)}.catrow:first-child{border-top:0}',
     '.catrow .ce{width:54px;flex:none;text-align:center;font-size:20px;padding:8px 4px}.catrow .cn{flex:1;min-width:0;padding:9px 11px}',
@@ -99,29 +104,99 @@
   };
   F.A.calSel = function (el) { S.calSel = el.getAttribute('data-d'); F.render(); };
 
-  /* ---------- "I'm at the supermarket" ---------- */
-  F.superOn = function () { var a = Date.parse(F.ps('superAt', '') || ''); return a && Date.now() - a < 3 * 36e5; };
+  /* ---------- supermarket mode: only what's missing, search, optional prices per store ---------- */
+  F.superOn = function () { var a = Date.parse(F.ps('superAt', '') || ''); return !!a && Date.now() - a < 5 * 36e5; };
+  F.pKey = function (n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+  F.prices = function () { return F.ss('prices', {}) || {}; };
+  F.priceOf = function (name, store) {
+    var p = F.prices()[F.pKey(name)] || {}, here = store && p[store], all = Object.keys(p).map(function (k) { return { s: k, v: num(p[k][0]), d: p[k][1] }; }).sort(function (x, y) { return x.v - y.v; });
+    return { here: here ? num(here[0]) : 0, all: all };
+  };
+  F.superStores = function () {
+    var c = {}; Object.keys(F.prices()).forEach(function (k) { Object.keys(F.prices()[k]).forEach(function (st) { c[st] = (c[st] || 0) + 3; }); });
+    (S.shared ? S.shared.live('expenses') : []).concat(S.priv ? S.priv.live('money') : []).forEach(function (e) { if (String(e.category || '').split(',').indexOf('super') >= 0 && e.desc) { var k = F.shopKey ? F.shopKey(e.desc) : e.desc; if (k && k.length < 20) c[k] = (c[k] || 0) + 1; } });
+    return Object.keys(c).sort(function (x, y) { return c[y] - c[x]; }).slice(0, 8);
+  };
+  F.superStart = function () {
+    S.form = { kind: 'superStart' };
+    var h = head('🛒 ' + t('באיזה סופר?'), false);
+    var st = F.superStores();
+    if (st.length) h += '<div class="chips" style="margin-top:6px">' + st.map(function (x) { return '<button class="chip" data-a="superGo" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+    h += '<form class="addline" data-f="superGoF"><input name="q" placeholder="' + t('או לכתוב שם…') + '" autocomplete="off"><button class="go" type="submit">›</button></form>';
+    h += '<button class="link" data-a="superGo" data-v="" style="display:block;margin:12px auto">' + t('בלי לציין') + '</button>';
+    h += '<div class="hint">' + t('לפי הסופר אזכור מחירים, אם תקליד אותם.') + '</div>';
+    F.sheet(h);
+  };
+  F.superBegin = function (store) {
+    F.close(); S.superQ = ''; S.superUndo = null;
+    F.run(F.setSet(S.priv, 'superAt', new Date().toISOString()).then(function () { return F.setSet(S.priv, 'superStore', store || ''); })).then(function () { F.render(); window.scrollTo(0, 0); }).catch(function () {});
+  };
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target; if (!f || f.getAttribute('data-f') !== 'superGoF') return;
+    ev.preventDefault(); ev.stopPropagation(); var v = (f.q.value || '').trim(); if (v) F.superBegin(v);
+  }, true);
+  F.vSuper = function () {
+    var store = F.ps('superStore', ''), q = String(S.superQ || '').trim().toLowerCase();
+    var open = F.shopItems().filter(function (i) { return !i.done; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'he'); });
+    var est = 0, known = 0; open.forEach(function (i) { var p = F.priceOf(i.name, store), v = p.here || (p.all[0] && p.all[0].v) || 0; if (v) { est += v * (num(i.qty) || 1); known++; } });
+    var h = F.topbar('🛒 ' + (store ? esc(store) : t('בסופר')));
+    h += '<div class="superon"><div class="grow">' + tf('חסרים {n}', { n: open.length }) + (known ? '<div class="s" style="font-weight:400;font-size:13px">' + esc(tf('בערך {a} ל־{k} מוצרים עם מחיר', { a: money(est, 'ILS', 0), k: known })) + '</div>' : '') + '</div><button class="btn" style="margin:0;width:auto;padding:0 16px;height:42px;white-space:nowrap" data-a="superOff">' + t('סיימתי ✓') + '</button></div>';
+    h += '<input id="superQ" style="margin-top:12px" placeholder="🔍 ' + t('חיפוש ברשימה…') + '" value="' + esc(S.superQ || '') + '" autocomplete="off">';
+    h += '<div class="card" id="superList">' + F.superRows(open, q, store) + '</div>';
+    h += '<form class="addline" data-f="shopAdd"><input name="q" placeholder="' + t('שכחנו משהו? להוסיף…') + '" autocomplete="off"><button class="go" type="submit">+</button></form>';
+    if (S.superUndo) h += '<div class="undobar"><span class="grow">✓ ' + esc(S.superUndo.name) + '</span><button class="link" data-a="superUndo">' + t('בטל') + '</button></div>';
+    return h;
+  };
+  F.superRows = function (open, q, store) {
+    var list = open.filter(function (i) { return !q || String(i.name).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) return '<div class="empty">' + (q ? t('לא מצאתי.') : t('אין מה לקנות 🎉')) + '</div>';
+    return list.map(function (i) {
+      var p = F.priceOf(i.name, store), hint = [];
+      if (p.here) hint.push(tf('פה {a}', { a: money(p.here, 'ILS') }));
+      var other = p.all.filter(function (x) { return x.s !== store; })[0];
+      if (other) hint.push((p.here && other.v < p.here ? '⬇️ ' : '') + other.s + ' ' + money(other.v, 'ILS'));
+      return '<div class="row"><button class="chk" data-a="superChk" data-id="' + esc(i.id) + '"></button><span style="font-size:22px">' + esc(i.emoji || catOf(F.SHOPCATS, i.category)[1]) + '</span><div class="grow"><div class="t">' + esc(i.name) + (i.qty ? ' <span class="muted" style="font-weight:400">· ' + esc(i.qty) + '</span>' : '') + '</div>' + (hint.length ? '<div class="s">' + esc(hint.join(' · ')) + '</div>' : '') + '</div><input class="sprice" data-id="' + esc(i.id) + '" inputmode="decimal" placeholder="₪" aria-label="' + t('מחיר') + '" value="' + (p.here ? '' : '') + '"></div>';
+    }).join('');
+  };
+  document.addEventListener('input', function (ev) {
+    if (ev.target.id !== 'superQ') return;
+    S.superQ = ev.target.value; var box = $('superList'); if (!box) return;
+    var open = F.shopItems().filter(function (i) { return !i.done; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'he'); });
+    box.innerHTML = F.superRows(open, S.superQ.trim().toLowerCase(), F.ps('superStore', ''));
+  });
   var _vs = F.vShop;
   F.vShop = function () {
+    if (S.shopView !== 'staples' && F.superOn()) return F.vSuper();
     var h = _vs.apply(this, arguments);
     if (S.shopView === 'staples') return h;
-    var o = F.others()[0], box;
-    if (F.superOn()) box = '<div class="superon"><span style="font-size:26px">🛒</span><div class="grow">' + t('מצב סופר') + '<div class="s" style="font-weight:400;font-size:13px">' + (o ? esc(tf('{n} קיבל/ה הודעה. מה שיוסיף/תוסיף יופיע פה.', { n: o.name })) : '') + '</div></div><button class="btn" style="margin:0;width:auto;padding:0 16px;height:42px;white-space:nowrap" data-a="superOff">' + t('סיימתי ✓') + '</button></div>';
-    else box = '<button class="btn superbtn" style="margin-top:12px" data-a="superStart">🛒 ' + t('אני בסופר') + '</button>';
-    return h.replace('<form class="addline"', box + '<form class="addline"');
+    return h.replace('<form class="addline"', '<button class="btn superbtn" style="margin-top:12px" data-a="superStart">🛒 ' + t('אני בסופר') + '</button><form class="addline"');
   };
-  F.A.superStart = function () {
-    var o = F.others()[0];
-    F.run(F.setSet(S.priv, 'superAt', new Date().toISOString()).then(function () { return F.writeStatus && F.writeStatus(); })).then(function () {
-      F.render(); F.toast(o ? tf('{n} יקבל/תקבל הודעה תוך כמה דקות 📣', { n: o.name }) : t('מצב סופר 🛒'), 3500);
-    }).catch(function () {});
-  };
-  F.A.superOff = function () {
-    var bought = F.shopItems().filter(function (i) { return i.done; }).length;
-    F.run(F.setSet(S.priv, 'superAt', '').then(function () { return F.writeStatus && F.writeStatus(); })).then(function () {
-      F.render(); if (bought && F.A.shopToExp) F.A.shopToExp();
-    }).catch(function () {});
-  };
+  Object.assign(F.A, {
+    superStart: function () { F.superStart(); },
+    superGo: function (el) { F.superBegin(el.getAttribute('data-v') || ''); },
+    superChk: function (el) {
+      var id = el.getAttribute('data-id'), it = S.shared.find('shopping', id); if (!it) return;
+      var inp = document.querySelector('.sprice[data-id="' + id + '"]'), pr = inp ? num(String(inp.value).replace(',', '.')) : 0, store = F.ps('superStore', '');
+      var ps = [S.shared.update('shopping', it, { done: true, doneAt: new Date().toISOString(), doneBy: F.me() })];
+      S.superSpent = (S.superSpent || 0) + pr * (num(it.qty) || 1);
+      if (pr > 0) { var all = F.prices(), k = F.pKey(it.name); all[k] = all[k] || {}; all[k][store || '?'] = [pr, todayStr()]; ps.push(F.setSet(S.shared, 'prices', all)); }
+      S.superUndo = { id: id, name: it.name, pr: pr * (num(it.qty) || 1) };
+      clearTimeout(F._suT); F._suT = setTimeout(function () { S.superUndo = null; if (S.view === 'shop') F.render(); }, 5000);
+      F.run(Promise.all(ps)).then(function () { F.render(); }).catch(function () {});
+    },
+    superUndo: function () {
+      var u = S.superUndo; if (!u) return; var it = S.shared.find('shopping', u.id); S.superUndo = null; S.superSpent = Math.max(0, (S.superSpent || 0) - (u.pr || 0));
+      if (it) F.run(S.shared.update('shopping', it, { done: false, doneAt: '', doneBy: '' })).then(function () { F.render(); }).catch(function () {});
+    },
+    superOff: function () {
+      var store = F.ps('superStore', ''), spent = Math.round((S.superSpent || 0) * 100) / 100; S.superSpent = 0; S.superUndo = null;
+      F.run(F.setSet(S.priv, 'superAt', '')).then(function () {
+        F.render();
+        var pre = { desc: store || t('סופר'), category: 'super', amount: spent || '' };
+        if (F.members().length > 1) F.expenseForm(null, pre); else F.moneyForm(null, 'expense', pre);
+      }).catch(function () {});
+    }
+  });
   S.shopPlace = '';
 
   /* ---------- categories: rename, change emoji, hide (built-in and your own) ---------- */
@@ -175,4 +250,71 @@
   /* a new category made from inside the manager shows up in it right away */
   var _cns = F.A.catNewSave;
   F.A.catNewSave = function () { var r = _cns.apply(this, arguments); if ($('catsBox')) setTimeout(function () { F.A.catsClose(); F.catsManage(); }, 900); return r; };
+})();
+
+/* ---------- add sheet: one expense button, alphabetical, two columns · categories A–Z · search in every list ---------- */
+(function () {
+  F.addSheet = (function (orig) {
+    return function () {
+      orig.apply(this, arguments);
+      var menu = document.querySelector('#sheet .menu'); if (!menu) return;
+      var items = [['shopQuick', '🛒', t('הוספה לרשימת קניות'), 'var(--yel)'], ['expAny', '💸', t('הוצאה'), 'var(--peach)'], ['incomeNew', '💰', t('הכנסה'), 'var(--mintS)'], ['habitPick', '💧', t('הרגל'), '#fff'], ['taskNew', '✅', t('משימה'), 'var(--mintS)'], ['calNew', '📅', t('פגישה'), '#fff'], ['remNew', '⏰', t('תזכורת'), 'var(--sky)']];
+      items.sort(function (a, b) { return a[2].localeCompare(b[2], F.lang === 'es' ? 'es' : 'he'); });
+      if (items.length % 2) { var lng = items.reduce(function (m, x, i) { return x[2].length > items[m][2].length ? i : m; }, 0); items[lng].wide = 1; var w = items.splice(lng, 1)[0]; items.unshift(w); }
+      menu.className = 'menu two';
+      menu.innerHTML = items.map(function (b) { return '<button class="' + (b.wide ? 'wide' : '') + '" data-a="' + b[0] + '" style="background:' + b[3] + '"><span class="e">' + b[1] + '</span>' + esc(b[2]) + '</button>'; }).join('');
+    };
+  })(F.addSheet);
+  F.A.expAny = function () {
+    F.close();
+    if (F.members().length > 1 && store.get('fer.expScope') !== 'priv') F.expenseForm(null); else F.moneyForm(null, 'expense');
+  };
+  var _tp = F.A.toPersonal, _ts = F.A.toShared;
+  F.A.toPersonal = function () { store.set('fer.expScope', 'priv'); return _tp.apply(this, arguments); };
+  F.A.toShared = function () { store.set('fer.expScope', 'shared'); return _ts.apply(this, arguments); };
+
+  var _acc2 = F.applyCustomCats;
+  F.applyCustomCats = function () {
+    _acc2.apply(this, arguments);
+    var other = F.CATS.filter(function (c) { return c[0] === 'other'; }), rest = F.CATS.filter(function (c) { return c[0] !== 'other'; });
+    rest.sort(function (a, b) { return t(a[2]).localeCompare(t(b[2]), F.lang === 'es' ? 'es' : 'he'); });
+    F.CATS.length = 0; [].push.apply(F.CATS, rest.concat(other));
+  };
+
+  /* search box on top of every list (money, tasks, shopping): filters the rows on screen */
+  S.lq = {};
+  F.listKey = function () { return S.view === 'money' ? 'money:' + S.moneyTab : S.view; };
+  F.applyListSearch = function () {
+    var app = $('app'); if (!app || ['money', 'tasks', 'shop'].indexOf(S.view) < 0 || (S.view === 'shop' && (S.shopView === 'staples' || F.superOn()))) return;
+    var cards = [].filter.call(app.querySelectorAll('.card'), function (c) { return c.querySelectorAll(':scope > .row, :scope > button.row').length >= 1; });
+    if (!cards.length) return;
+    var first = cards[0], key = F.listKey(), q = S.lq[key] || '';
+    var inp = document.createElement('input'); inp.id = 'listQ'; inp.className = 'lsearch'; inp.autocomplete = 'off'; inp.value = q;
+    inp.placeholder = '🔍 ' + (S.view === 'money' ? t('חיפוש: שם, סכום, קטגוריה…') : t('חיפוש…'));
+    first.parentNode.insertBefore(inp, first);
+    [].forEach.call(app.querySelectorAll('[data-a=moneyEdit][data-id],[data-a=expEdit][data-id]'), function (r) {
+      var id = r.getAttribute('data-id'), x = r.getAttribute('data-a') === 'expEdit' ? S.shared && S.shared.find('expenses', id) : S.priv && S.priv.find('money', id);
+      if (x) r.setAttribute('data-s', F.catIds(x.category).map(function (k) { return t(catOf(F.CATS.concat(F.INCOME || []), k)[2]); }).join(' ') + ' ' + (x.amount || '') + ' ' + (x.note || ''));
+    });
+    var run = function () {
+      var v = inp.value.trim().toLowerCase(); S.lq[key] = inp.value;
+      cards.forEach(function (c) {
+        var vis = 0;
+        [].forEach.call(c.querySelectorAll(':scope > .row, :scope > button.row'), function (r) {
+          var txt = (r.innerText + ' ' + (r.getAttribute('data-s') || '')).toLowerCase().replace(/[₪,]/g, '');
+          var ok = !v || txt.indexOf(v.replace(/[₪,]/g, '')) >= 0; r.style.display = ok ? '' : 'none'; if (ok) vis++;
+        });
+        c.style.display = vis || !v ? '' : 'none';
+      });
+    };
+    inp.addEventListener('input', run);
+    if (q) run();
+  };
+  var _r = F.render;
+  F.render = function () {
+    var a = document.activeElement, had = a && a.id === 'listQ', pos = had ? a.selectionStart : 0;
+    _r.apply(this, arguments);
+    try { F.applyListSearch(); } catch (e) {}
+    if (had) { var n = $('listQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
+  };
 })();

@@ -1,5 +1,21 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"באיזה סופר?": "¿En qué súper?",
+"או לכתוב שם…": "O escribí el nombre…",
+"בלי לציין": "Sin decir",
+"לפי הסופר אזכור מחירים, אם תקליד אותם.": "Según el súper me acuerdo de los precios, si los anotás.",
+"בסופר": "En el súper",
+"חסרים {n}": "Faltan {n}",
+"בערך {a} ל־{k} מוצרים עם מחיר": "Más o menos {a} por {k} productos con precio",
+"חיפוש ברשימה…": "Buscar en la lista…",
+"שכחנו משהו? להוסיף…": "¿Nos olvidamos algo? Agregar…",
+"בטל": "Deshacer",
+"אין מה לקנות 🎉": "No falta nada 🎉",
+"פה {a}": "acá {a}",
+"מחיר": "Precio",
+"הוספה לרשימת קניות": "Agregar a compras",
+"חיפוש: שם, סכום, קטגוריה…": "Buscar: nombre, monto, categoría…",
+
 "עריכת קטגוריות": "Editar categorías",
 "קטגוריות": "Categorías",
 "משנים שם או אימוג׳י ישר בשורה. המתג מסתיר קטגוריה מהבחירה (הוצאות ישנות נשארות איתה). משותף לשניכם.": "Cambiás nombre o emoji directo en la fila. El interruptor oculta la categoría al elegir (los gastos viejos la conservan). Es compartido.",

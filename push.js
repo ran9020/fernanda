@@ -183,8 +183,7 @@ F.buildStatus = function () {
     at: new Date().toISOString(), date: td, emoji: F.ferEmoji(), name: F.member(me).name,
     tasks: { done: today.filter(function (x) { return x.done; }).length, total: today.length, open: today.filter(function (x) { return !x.done; }).slice(0, 5).map(function (x) { return (x.kind === 'g' && hide) ? '•' : x.title; }) },
     habits: favs.slice(0, 4).map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return { id: h.id, e: h.emoji, n: t(h.name), v: v, g: g, s: F.hpair(h, v) + (F.isMl(h) ? ' ' + F.hunit(h) : '') }; }),
-    next: nexts[0] ? { time: nexts[0].time, t: hide && nexts[0].kind === 'g' ? '' : nexts[0].title } : null,
-    superAt: F.ps('superAt', '') || ''
+    next: nexts[0] ? { time: nexts[0].time, t: hide && nexts[0].kind === 'g' ? '' : nexts[0].title } : null
   };
   return { id: me, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'), lang: F.lang, key: F.widgetKey(), prefs: F.pushPrefs(), reminders: rem, tasks: tasks, widget: widget, busy: F.myBusy ? F.myBusy() : [] };
 };
@@ -192,7 +191,7 @@ var statusT = null, lastStatus = '';
 F.statusSoon = function () { clearTimeout(statusT); statusT = setTimeout(F.writeStatus, 2500); };
 F.writeStatus = function () {
   if (!S.shared || !S.priv || !F.me()) return Promise.resolve();
-  var o = F.buildStatus(), sig = JSON.stringify([o.prefs, o.reminders, o.tasks, o.widget.tasks, o.widget.habits, o.widget.next, o.lang, o.key, o.widget.date, o.busy, o.widget.superAt]);
+  var o = F.buildStatus(), sig = JSON.stringify([o.prefs, o.reminders, o.tasks, o.widget.tasks, o.widget.habits, o.widget.next, o.lang, o.key, o.widget.date, o.busy]);
   if (sig === lastStatus) return Promise.resolve();
   var row = S.shared.find('status', o.id);
   var p = row ? S.shared.update('status', row, o) : S.shared.append('status', o);
