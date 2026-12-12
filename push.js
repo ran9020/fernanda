@@ -5,6 +5,13 @@ F.workerUrl = function () { var c = CFG2.workerUrl && CFG2.workerUrl.indexOf('PA
 
 /* ================= reminders (private sheet) ================= */
 F.reminders = function () { return S.priv ? S.priv.live('reminders').filter(function (r) { return r.active !== false; }).sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); }) : []; };
+F.remTimes = function (r) { return String(r.time || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^\d{2}:\d{2}$/.test(x); }); };
+F.timesBetween = function (from, to, every) {
+  var m = function (hm) { var p = hm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }, a = m(from), b = m(to), st = Math.round(num(every) * 60) || 120, out = [];
+  if (b < a) b += 1440;
+  for (var x = a; x <= b && out.length < 24; x += st) out.push(pad(Math.floor(x / 60) % 24) + ':' + pad(x % 60));
+  return out;
+};
 F.remDays = function (r) { var d = r.days; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = []; } } return Array.isArray(d) ? d.map(Number) : []; };
 F.remToday = function (r, dateStr) {
   dateStr = dateStr || todayStr();
@@ -14,7 +21,7 @@ F.remToday = function (r, dateStr) {
 };
 F.todayReminders = function () {
   var td = todayStr();
-  return F.reminders().filter(function (r) { return r.time && F.remToday(r, td); }).map(function (r) { return { kind: 'r', id: r.id, title: '⏰ ' + r.title, time: r.time, due: td, done: false }; });
+  var out = []; F.reminders().filter(function (r) { return r.time && F.remToday(r, td); }).forEach(function (r) { F.remTimes(r).forEach(function (tm) { out.push({ kind: 'r', id: r.id, title: '⏰ ' + r.title, time: tm, due: td, done: false }); }); }); return out;
 };
 var DAY_HE = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'], DAY_ES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 F.remRepeatOf = function (days) {
@@ -24,17 +31,20 @@ F.remRepeatOf = function (days) {
 F.remForm = function (r, preset) {
   var src = r || preset || {}, days = r ? F.remDays(r) : [0, 1, 2, 3, 4, 5, 6];
   var rep = r ? F.remRepeatOf(days) : 'day';
-  S.form = { kind: 'rem', r: r, rep: rep, days: days.slice(), priv: src.private ? '1' : '', habit: src.habit || '' };
+  var tms = r ? F.remTimes(r) : [], multi = tms.length > 1, every = multi ? (function () { var p = function (hm) { var q = hm.split(':'); return Number(q[0]) * 60 + Number(q[1]); }; var d = (p(tms[1]) - p(tms[0]) + 1440) % 1440; return String(d / 60); })() : '2';
+  S.form = { kind: 'rem', r: r, rep: rep, days: days.slice(), priv: src.private ? '1' : '', habit: src.habit || '', multi: multi ? '1' : '', every: every };
   var h = head(r ? t('עריכת תזכורת') : t('תזכורת ⏰'));
   h += '<input class="field" name="title" placeholder="' + t('על מה להזכיר?') + '" value="' + esc(src.title || '') + '" autocomplete="off">';
-  h += '<div class="lbl">⏰ ' + t('שעה') + '</div><input type="time" name="time" value="' + esc(src.time || '09:00') + '" style="font-size:28px;font-weight:800;text-align:center">';
+  h += '<div style="margin-top:10px">' + chips('multi', [['', t('פעם ביום')], ['1', '🔁 ' + t('כמה פעמים ביום')]], S.form.multi) + '</div>';
+  h += '<div class="lbl" id="remTimeLbl">⏰ ' + (multi ? t('מ־') : t('שעה')) + '</div><input type="time" name="time" value="' + esc(tms[0] || src.time || '09:00') + '" style="font-size:28px;font-weight:800;text-align:center">';
+  h += '<div id="remMulti" class="' + (multi ? '' : 'hide') + '"><div class="lbl">' + t('עד') + '</div><input type="time" name="time2" value="' + esc(multi ? tms[tms.length - 1] : '21:00') + '" style="font-size:28px;font-weight:800;text-align:center"><div class="lbl">' + t('כל') + '</div>' + chips('every', [['1', t('שעה')], ['1.5', t('שעה וחצי')], ['2', t('שעתיים')], ['3', t('3 שעות')], ['4', t('4 שעות')]], S.form.every) + '<div class="hint" id="remTimesHint"></div></div>';
   h += '<div class="lbl">' + t('חוזר') + '</div>' + chips('rep', [['once', t('פעם אחת')], ['day', t('כל יום')], ['weekdays', t('ימי חול')], ['week', t('כל שבוע')], ['custom', t('בחירת ימים')]], rep);
   h += '<div id="remDays"></div>';
   h += '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><div class="t">🔒 ' + t('פרטית') + '</div><div class="s">' + t('בפוש יופיע רק "⏰ תזכורת פרטית"') + '</div></div><button class="toggle' + (S.form.priv ? ' on' : '') + '" data-a="remPriv"></button></div>';
   var hs = F.habits();
   if (hs.length) h += '<div class="row"><div class="grow"><div class="t">' + t('לחבר להרגל') + '</div><div class="s">' + t('לחיצה על הפוש = ✓ בהרגל') + '</div></div></div>' + chips('habit', [['', t('בלי')]].concat(hs.map(function (x) { return [x.id, esc(x.emoji + ' ' + t(x.name))]; })), S.form.habit);
   h += '</div>';
-  var l = F.line('reminder', { time: src.time || '09:00', time5: F.plus5(src.time || '09:00') });
+  var t0 = tms[0] || src.time || '09:00', l = F.line('reminder', { time: t0, time5: F.plus5(t0) });
   h += '<div class="hint" id="remHint">' + esc(F.lang === 'es' ? l.es : l.he) + '</div>';
   if (r) h += '<button class="btn wh" data-a="remDel" style="color:var(--bur)">🗑️ ' + t('מחיקה') + '</button>';
   F.sheet(h, function (el) {
@@ -58,6 +68,7 @@ F.saveRem = function () {
   var f = S.form, title = fv('title'), time = fv('time');
   if (!title) { F.toast(t('צריך כותרת')); return; }
   if (!/^\d{2}:\d{2}$/.test(time)) { F.toast(t('צריך שעה')); return; }
+  if (f.multi) { var t2 = fv('time2'); if (!/^\d{2}:\d{2}$/.test(t2)) { F.toast(t('צריך שעה')); return; } time = F.timesBetween(time, t2, f.every).join(','); }
   var days = f.rep === 'once' ? [] : f.days.slice().sort();
   if (f.rep !== 'once' && !days.length) { F.toast(t('צריך לבחור לפחות יום אחד')); return; }
   var o = { title: title, time: time, days: days, date: f.rep === 'once' ? (fv('rdate') || todayStr()) : '', private: !!f.priv, habit: f.habit || '', active: true };
@@ -74,7 +85,7 @@ F.remList = function () {
   };
   var h = head(t('תזכורות ⏰'), false);
   h += '<div class="card">' + (list.length ? list.map(function (r) {
-    return '<button class="row" style="width:100%;text-align:start" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="h-font num" style="font-size:20px">' + esc(r.time) + '</span><div class="grow"><div class="t">' + (r.private ? '🔒 ' : '') + esc(r.title) + '</div><div class="s">' + esc(lbl(r)) + '</div></div><span class="muted">›</span></button>';
+    return '<button class="row" style="width:100%;text-align:start" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="h-font num" style="font-size:' + (F.remTimes(r).length > 1 ? '15' : '20') + 'px">' + esc(F.remTimes(r).length > 1 ? F.remTimes(r)[0] + '–' + F.remTimes(r).slice(-1)[0] : r.time) + '</span><div class="grow"><div class="t">' + (r.private ? '🔒 ' : '') + esc(r.title) + '</div><div class="s">' + esc(lbl(r) + (F.remTimes(r).length > 1 ? ' · ' + tf('{n} פעמים', { n: F.remTimes(r).length }) : '')) + '</div></div><span class="muted">›</span></button>';
   }).join('') : '<div class="empty">' + t('אין תזכורות עדיין.') + '</div>') + '</div>';
   h += '<button class="btn" data-a="remNew">+ ⏰ ' + t('תזכורת חדשה') + '</button>';
   if (F.pushState() !== 'on') h += '<div class="hint" style="text-align:center">🔕 ' + t('הפוש לא מופעל בטלפון הזה.') + ' <button class="link" data-a="pushSheet">' + t('להפעלה') + '</button></div>';
@@ -164,7 +175,7 @@ F.widgetKey = function () {
 };
 F.buildStatus = function () {
   var td = todayStr(), hide = !!F.ps('hideTitles', false), me = F.me();
-  var rem = F.reminders().map(function (r) { return { id: r.id, t: r.private ? '' : r.title, time: r.time, days: F.remDays(r), date: r.date || '', p: !!r.private, h: r.habit || '' }; });
+  var rem = []; F.reminders().forEach(function (r) { F.remTimes(r).forEach(function (tm) { rem.push({ id: r.id, t: r.private ? '' : r.title, time: tm, days: F.remDays(r), date: r.date || '', p: !!r.private, h: r.habit || '' }); }); });
   var tasks = F.allTasks().filter(function (x) { return x.kind === 'g' && !x.done && x.time && x.due && x.due >= addDays(td, -1) && x.due <= addDays(td, 2); }).map(function (x) { return { t: hide ? '' : x.title, due: x.due, time: x.time }; });
   var today = F.todayTasks(), favs = F.habits().filter(function (h) { return h.fav; });
   var nexts = today.filter(function (x) { return !x.done && x.time && x.due === td; }).concat(F.todayReminders()).filter(function (x) { return x.time >= nowHM(); }).sort(function (a, b) { return a.time < b.time ? -1 : 1; });
@@ -313,5 +324,13 @@ Object.assign(F.A, {
 var _save3 = F.A.save;
 F.A.save = function () { if (S.form && S.form.kind === 'rem') return F.saveRem(); _save3(); };
 var _chip = F.A.chip;
-F.A.chip = function (el) { _chip(el); if (el.getAttribute('data-n') === 'rep' && S.form && S.form.kind === 'rem') F.remDaysUI(); };
+F.A.chip = function (el) {
+  _chip(el); var n = el.getAttribute('data-n');
+  if (!S.form || S.form.kind !== 'rem') return;
+  if (n === 'rep') F.remDaysUI();
+  if (n === 'multi') { S.form.multi = el.getAttribute('data-v'); var b = $('remMulti'); if (b) b.classList.toggle('hide', !S.form.multi); var l = $('remTimeLbl'); if (l) l.textContent = '⏰ ' + (S.form.multi ? t('מ־') : t('שעה')); F.remTimesHint(); }
+  if (n === 'every') { S.form.every = el.getAttribute('data-v'); F.remTimesHint(); }
+};
+F.remTimesHint = function () { var el = $('remTimesHint'); if (!el || !S.form || !S.form.multi) return; var a = fv('time'), b = fv('time2'); el.textContent = /^\d{2}:\d{2}$/.test(a) && /^\d{2}:\d{2}$/.test(b) ? F.timesBetween(a, b, S.form.every).join(' · ') : ''; };
+document.addEventListener('input', function (ev) { if ((ev.target.name === 'time' || ev.target.name === 'time2') && S.form && S.form.kind === 'rem') F.remTimesHint(); });
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && S.ready) F.writeStatus(); });

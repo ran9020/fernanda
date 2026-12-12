@@ -476,6 +476,7 @@ F.settings = function () {
   h += '<button class="row" style="width:100%" data-a="budgetSet"><span class="grow" style="text-align:start">🎯 ' + t('תקציב אישי חודשי') + '</span><span class="muted num">' + (num(F.ps('budget', 0)) ? money(F.ps('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="catBudgets"><span class="grow" style="text-align:start">🏷️ ' + t('תקציב לפי קטגוריה') + '</span><span class="muted">' + Object.keys(F.ps('catBudgets', {}) || {}).length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="monthStartSet"><span class="grow" style="text-align:start">📅 ' + t('חודש ההוצאות מתחיל ב־') + '</span><span class="muted num">' + (F.mStart ? F.mStart() : 1) + ' ›</span></button>';
+  h += '<button class="row" style="width:100%" data-a="rulesSheet"><span class="grow" style="text-align:start">🏷️ ' + t('כללי קטגוריות') + '</span><span class="muted">' + (F.catRules ? Object.keys(F.catRules()).length : 0) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="methodsSheet"><span class="grow" style="text-align:start">💳 ' + t('אמצעי תשלום') + '</span><span class="muted">' + (F.METHODS.length + (F.ps('methods', []) || []).length) + ' ›</span></button>';
   [['habits', '💧 ' + t('הרגלים במסך הבית')], ['agenda', '⏰ ' + t('"הבא" במסך הבית')], ['tasks', '✅ ' + t('משימות במסך הבית')], ['money', '💸 ' + t('מעקב הוצאות במסך הבית')]].forEach(function (o) {
     h += '<div class="row"><span class="grow">' + o[1] + '</span><button class="toggle' + (home[o[0]] !== false ? ' on' : '') + '" data-a="homeToggle" data-k="' + o[0] + '"></button></div>';
@@ -492,6 +493,7 @@ F.settings = function () {
   h += '<div class="lbl">🔔 ' + t('התראות וקיצורים') + '</div><div class="card" style="margin-top:0">';
   h += '<button class="row" style="width:100%" data-a="pushSheet"><span class="grow" style="text-align:start">🔔 ' + t('פוש') + '</span><span class="muted">' + esc(F.pushLabel()) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="remList"><span class="grow" style="text-align:start">⏰ ' + t('תזכורות') + '</span><span class="muted">' + F.reminders().length + ' ›</span></button>';
+  h += '<button class="row" style="width:100%" data-a="tgSheet"><span class="grow" style="text-align:start">🤖 ' + t('פרננדה בטלגרם') + '</span><span class="muted">' + '@' + esc(String(F.ss('tgBot', '') || 'Frenanda_bot')) + ' ' + '›</span></button>';
   h += '<button class="row" style="width:100%" data-a="widgetSheet"><span class="grow" style="text-align:start">📱 ' + t('Widgets ו-Shortcuts') + '</span><span class="muted">›</span></button>';
   h += '</div>';
   h += '<div class="lbl">🔗 ' + t('חיבורים ונתונים') + '</div><div class="card" style="margin-top:0">';
