@@ -16,14 +16,25 @@ F.paidUI = function () {
 };
 
 /* ---------- recurring (monthly) ---------- */
+F.rotOrder = function (d) { var first = d.paidBy; return [first].concat(F.members().map(function (m) { return m.email; }).filter(function (e) { return e !== first; }).sort()); };
+F.monthsBetween = function (a, b) { var p = a.split('-'), q = b.split('-'); return (Number(q[0]) - Number(p[0])) * 12 + Number(q[1]) - Number(p[1]); };
+F.rotPayer = function (d, mk) { var o = F.rotOrder(d); return o[((F.monthsBetween(d.start, mk) % o.length) + o.length) % o.length]; };
 F.recurringHtml = function (item, scope) {
+  var multi = scope === 'shared' && F.members().length > 1;
   if (item && item.recId) {
     var book = scope === 'shared' ? S.shared : S.priv, def = book && book.find('recurring', item.recId);
-    if (def && def.active !== false && !def.deleted) return '<div class="card" style="background:var(--sand);margin-top:12px;display:flex;align-items:center;gap:10px"><span class="grow">🔁 ' + tf('חוזרת כל חודש ב-{d}', { d: def.day }) + '</span><button class="btn sm wh" data-a="recStop" data-s="' + scope + '" data-id="' + esc(def.id) + '">' + t('להפסיק') + '</button></div>';
-    return '';
+    if (!def || def.active === false || def.deleted) return '';
+    var h = '<div class="card" style="background:var(--sand);margin-top:12px"><div style="display:flex;align-items:center;gap:10px"><span class="grow">🔁 ' + tf('חוזרת כל חודש ב-{d}', { d: def.day }) + '</span><button class="btn sm wh" data-a="recStop" data-s="' + scope + '" data-id="' + esc(def.id) + '">' + t('להפסיק') + '</button></div>';
+    if (multi) {
+      var nm = F.shiftMonth(monthKey(todayStr()), 1);
+      h += '<div class="row" style="margin-top:6px"><div class="grow"><div class="t">🔄 ' + t('מתחלפים כל חודש') + '</div><div class="s">' + (def.rotate ? esc(tf('בחודש הבא משלם/ת: {w}', { w: F.mname(F.rotPayer(def, nm)) })) : t('כל חודש משלם/ת מישהו אחר')) + '</div></div><button class="toggle' + (def.rotate ? ' on' : '') + '" data-a="recRotate" data-id="' + esc(def.id) + '"></button></div>';
+    }
+    return h + '</div>';
   }
   if (item) return '';
-  return '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('rec', [['', t('פעם אחת')], ['month', '🔁 ' + t('כל חודש')]], '') + '<div class="hint">' + t('תיכנס לבד באותו יום בכל חודש.') + '</div>';
+  var h2 = '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('rec', [['', t('פעם אחת')], ['month', '🔁 ' + t('כל חודש')]], '') + '<div class="hint">' + t('תיכנס לבד באותו יום בכל חודש.') + '</div>';
+  if (multi) h2 += '<div id="rotBox" class="hide"><div class="lbl">' + t('מי משלם כל חודש?') + '</div>' + chips('rot', [['', t('אותו אחד (מי ששילם)')], ['1', '🔄 ' + t('מתחלפים כל חודש')]], '') + '<div class="hint">' + t('למשל שכירות: חודש אחד אני, חודש הבא השני. החלוקה נשארת כמו שבחרת.') + '</div></div>';
+  return h2;
 };
 F.newRecurring = function (scope, o) {
   var book = scope === 'shared' ? S.shared : S.priv, id = uid();
@@ -52,7 +63,7 @@ F.expandRecurring = function () {
         var d = x[0], rate = rates[i], amt = num(d.amount);
         if (b[0] === 'priv') return { id: x[1], kind: d.kind || 'expense', date: x[2], desc: d.desc, category: d.category, amount: amt, currency: d.currency || 'ILS', amountILS: r2(amt * rate), recId: d.id };
         var sh = {}; Object.keys(d.shares || {}).forEach(function (k) { sh[k] = r2(num(d.shares[k]) * rate); });
-        return { id: x[1], date: x[2], desc: d.desc, category: d.category, amount: amt, currency: d.currency || 'ILS', amountILS: r2(amt * rate), paidBy: d.paidBy, shares: sh, mode: d.mode || 'equal', event: d.event || '', recId: d.id, createdBy: d.createdBy || F.me(), createdAt: new Date().toISOString() };
+        return { id: x[1], date: x[2], desc: d.desc, category: d.category, amount: amt, currency: d.currency || 'ILS', amountILS: r2(amt * rate), paidBy: d.rotate ? F.rotPayer(d, x[2].slice(0, 7)) : d.paidBy, shares: sh, mode: d.mode || 'equal', event: d.event || '', recId: d.id, createdBy: d.createdBy || F.me(), createdAt: new Date().toISOString() };
       });
       return book.appendMany(b[2], rows);
     }));
@@ -271,14 +282,30 @@ function pickCurrencyAmount(text) {
 }
 function pickMerchant(text) { var m = /(?:בבית העסק|בית העסק|בית עסק|אצל|merchant|comercio)\s*[:\-]?\s*([^\n,.\d₪$€]{2,40})/i.exec(String(text || '')); return m ? m[1].replace(/\s+(בתאריך|ביום|בכרטיס|בסך|אושר|on|el|con|card)(\s.*)?$/i, '').trim() : ''; }
 function pickAmount(text) {
-  var strong = /(לתשלום|סה["״'”]?\s?כ|סך\s?הכל|total|amount\s?due|to\s?pay|balance\s?due)/i, skip = /(מע["״'”]?מ|vat|tax|הנחה|discount|עודף|change|כרטיס|card|חיסכון)/i, best = null;
-  String(text || '').split(/\n+/).forEach(function (line) {
-    if (!strong.test(line)) return; if (skip.test(line) && !/לתשלום|to\s?pay/i.test(line)) return;
-    var ns = moneyNumbersIn(line); if (!ns.length) ns = numbersIn(line).filter(function (v) { return v < 20000; }); if (!ns.length) return;
-    var v = Math.max.apply(null, ns); if (best === null || v > best) best = v;
+  var lines = String(text || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+  var pay = /(לתשלום|לחיוב|סכום\s?העסקה|סכום\s?לתשלום|total\s?(to\s?pay|due)|amount\s?due|to\s?pay|a\s?pagar|importe\s?total)/i;
+  var tot = /(סה["״'”`]?\s?כ|סהכ|סך\s?(ה)?כל|סכום|total|subtotal|importe)/i;
+  var card = /(אשראי|ויזה|visa|mastercard|ישראכרט|אמריקן|מזומן|cash|תשלום\s?ב|card|tarjeta)/i;
+  var skip = /(מע["״'”`]?מ|vat|tax|iva|הנחה|discount|חסכת|חיסכון|עודף|change|פריטים|items|כמות|יחידות|נקודות|points|מספר)/i;
+  var best = null;
+  var amountsNear = function (i) {
+    for (var k = i; k <= Math.min(lines.length - 1, i + 2); k++) {
+      if (k > i && (tot.test(lines[k]) || pay.test(lines[k]))) break;
+      var ns = moneyNumbersIn(lines[k]); if (!ns.length && k === i) ns = numbersIn(lines[k]).filter(function (v) { return v < 20000 && v !== Math.round(v) || v >= 10; });
+      if (ns.length) return ns;
+    }
+    return [];
+  };
+  lines.forEach(function (l, i) {
+    var pr = pay.test(l) ? 3 : (tot.test(l) && !skip.test(l)) ? 2 : (card.test(l) && !skip.test(l)) ? 1 : 0;
+    if (!pr) return;
+    var ns = amountsNear(i); if (!ns.length) return;
+    var v = Math.max.apply(null, ns);
+    if (!best || pr > best.pr || (pr === best.pr && v > best.v)) best = { pr: pr, v: v };
   });
-  if (best !== null) return best;
-  var all = moneyNumbersIn(String(text || '')); return all.length ? Math.max.apply(null, all) : null;
+  if (best) return best.v;
+  var all = moneyNumbersIn(String(text || '')).filter(function (v) { return v < 20000; });
+  return all.length ? Math.max.apply(null, all) : null;
 }
 function pickDate(text) {
   var iso = /(20\d{2})-(\d{1,2})-(\d{1,2})/.exec(String(text || ''));
@@ -288,8 +315,14 @@ function pickDate(text) {
   return '';
 }
 function pickTitle(text) {
-  var lines = String(text || '').split(/\n+/).map(function (l) { return l.trim(); });
-  for (var i = 0; i < lines.length && i < 8; i++) { var l = lines[i]; if (l.length < 3 || l.length > 42 || !/[A-Za-z֐-׿]/.test(l)) continue; if ((l.match(/\d/g) || []).length > l.length / 3) continue; return l; }
+  var noise = /(חשבונית|קבלה|העתק|מקור|עוסק|ח\.?\s?פ|ע\.?\s?מ|טל[׳'.:]|טלפון|כתובת|www\.|http|סניף|קופה|קופאי|תאריך|שעה|מס[׳']|receipt|invoice|tax|ticket|factura|copy|branch|cashier|tel)/i;
+  var lines = String(text || '').split(/\n+/).map(function (l) { return l.replace(/[*=_\-|#]{2,}/g, ' ').trim(); });
+  for (var i = 0; i < lines.length && i < 10; i++) {
+    var l = lines[i].replace(/^[\d.,₪$€\s]+|[\d.,₪$€\s]+$/g, '');
+    if (l.length < 3 || l.length > 40 || !/[A-Za-z֐-׿]{2}/.test(l) || noise.test(l)) continue;
+    if ((l.match(/\d/g) || []).length > l.length / 3) continue;
+    return l.replace(/\s+/g, ' ');
+  }
   return '';
 }
 function setField(name, v) { var el = document.querySelector('#sheet [name="' + name + '"]'); if (el && v !== undefined && v !== null && v !== '') el.value = v; return el; }
@@ -313,7 +346,47 @@ function compress(file, max, q) {
     img.src = url;
   });
 }
+function toBlob(file, max, q) { return compress(file, max, q).then(function (u) { return fetch(u).then(function (r) { return r.blob(); }); }); }
+/* Google's own OCR: upload the picture as a Google Doc (Drive converts it), read the text, delete the doc */
+F.driveOcr = function (file) {
+  var tok = F.auth().token, D = 'https://www.googleapis.com/drive/v3/files/';
+  return toBlob(file, 2200, 0.92).then(function (blob) {
+    var fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify({ name: 'fernanda-ocr-tmp', mimeType: 'application/vnd.google-apps.document' })], { type: 'application/json' }));
+    fd.append('file', blob, 'receipt.jpg');
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=he&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: fd });
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.id) throw new Error((j.error && j.error.message) || 'ocr'); return j.id; }); }).then(function (id) {
+    return fetch(D + id + '/export?mimeType=text/plain', { headers: { Authorization: 'Bearer ' + tok } }).then(function (r) { return r.text(); }).then(function (txt) {
+      fetch(D + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(function () {});
+      return txt;
+    });
+  });
+};
+F.tessOcr = function (file, isShot, onMsg) {
+  return compress(file, isShot ? 1800 : 1600, 0.9).then(function (preview) {
+    return loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js', function () { return !!window.Tesseract; }).then(function () { return Tesseract.recognize(preview, 'heb+eng', { logger: onMsg }); });
+  }).then(function (res) { return (res && res.data && res.data.text) || ''; });
+};
 F.readReceipt = function (file, isShot) {
+  var st = $('ocrStatus'), form = S.form; if (!file || !st) return;
+  st.textContent = t('קוראת את הקבלה…');
+  F.uploadFile(file, []).then(function (f) { if (S.form === form) { form.files = (form.files || []).concat([f]); var fb = $('filesBox'); if (fb) fb.innerHTML = F.filesHtml(form.files, true); } }).catch(function () {});
+  var done = function (txt) {
+    if (S.form !== form) return false;
+    var filled = F.fillFromText(txt || '', isShot);
+    if (filled.length) st.textContent = tf('מילאתי: {f}. כדאי לבדוק.', { f: filled.join(' · ') });
+    return filled.length > 0;
+  };
+  F.driveOcr(file).then(function (txt) {
+    F._lastOcr = txt;
+    if (done(txt)) return;
+    st.textContent = t('מנסה דרך נוספת…');
+    return F.tessOcr(file, isShot, function (m) { if (S.form === form && m && m.status === 'recognizing text') st.textContent = t('מנסה דרך נוספת…') + ' ' + Math.round((m.progress || 0) * 100) + '%'; }).then(function (t2) { if (!done(t2)) st.textContent = t('לא הצלחתי לזהות. אפשר למלא ידנית.'); });
+  }).catch(function () {
+    return F.tessOcr(file, isShot, function () {}).then(function (t2) { if (!done(t2)) st.textContent = t('לא הצלחתי לזהות. אפשר למלא ידנית.'); }, function () { if (S.form === form) st.textContent = t('לא הצלחתי לקרוא. אפשר למלא ידנית.'); });
+  });
+};
+F.readReceiptOld = function (file, isShot) {
   var st = $('ocrStatus'), form = S.form; if (!file || !st) return;
   st.textContent = t('קוראת את הקבלה…');
   // keep the picture with the expense too
@@ -431,6 +504,11 @@ Object.assign(F.A, {
     F.close(); F.run(book.update('recurring', d, { active: false }), t('החזרה הופסקה')).catch(function () {});
   },
   ocrPaste: function () { F.pasteToForm(); },
+  recRotate: function (el) {
+    var d = S.shared.find('recurring', el.getAttribute('data-id')); if (!d) return;
+    var on = !el.classList.contains('on'); el.classList.toggle('on', on);
+    F.run(S.shared.update('recurring', d, { rotate: on }), on ? tf('מעכשיו מתחלפים. בחודש הבא: {w}', { w: F.mname(F.rotPayer(Object.assign({}, d, { rotate: true }), F.shiftMonth(monthKey(todayStr()), 1))) }) : t('בוטל')).catch(function () {});
+  },
   bankDest: function (el) { S.form.rows[Number(el.getAttribute('data-i'))].dest = el.getAttribute('data-v'); F.bankSheet(); },
   bankAll: function (el) { var v = el.getAttribute('data-v'); S.form.rows.forEach(function (r) { if (!r.credit && !r.dup) r.dest = v; }); F.bankSheet(); },
   catBudgets: function () { F.catBudgetSheet(); },
@@ -455,3 +533,6 @@ document.addEventListener('change', function (ev) {
   else return;
   ev.target.value = '';
 });
+
+var _chip2 = F.A.chip;
+F.A.chip = function (el) { _chip2(el); if (el.getAttribute('data-n') === 'rec') { var rb = $('rotBox'); if (rb) rb.classList.toggle('hide', el.getAttribute('data-v') !== 'month'); } };

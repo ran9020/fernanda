@@ -331,7 +331,7 @@ F.saveExpense = function () {
     var o = { date: date, desc: desc, category: cat, amount: amount, currency: cur, amountILS: r2(amount * rate), paidBy: f.paidBy === 'both' ? F.me() : f.paidBy, paid: paidMap, shares: shILS, mode: f.mode, files: f.files || [], event: event };
     if (!f.e && f.rec === 'month') {
       var shCur = {}; Object.keys(sh).forEach(function (k) { shCur[k] = sh[k]; });
-      return F.newRecurring('shared', { desc: desc, category: cat, amount: amount, currency: cur, paidBy: o.paidBy, shares: shCur, mode: f.mode, day: Number(date.slice(8, 10)), start: monthKey(date), event: o.event, createdBy: F.me() }).then(function (rid) {
+      return F.newRecurring('shared', { desc: desc, category: cat, amount: amount, currency: cur, paidBy: o.paidBy, shares: shCur, mode: f.mode, day: Number(date.slice(8, 10)), start: monthKey(date), event: o.event, createdBy: F.me(), rotate: f.rot === '1' }).then(function (rid) {
         o.recId = rid; return S.shared.append('expenses', Object.assign({ id: 'r_' + rid + '_' + monthKey(date), createdBy: F.me(), createdAt: new Date().toISOString() }, o));
       });
     }

@@ -269,7 +269,7 @@ F.tasksApi = {
 F.SHARED = {
   members: ['id', 'email', 'name', 'emoji', 'color', 'joinedAt', 'updatedAt', 'deleted'],
   expenses: ['id', 'date', 'desc', 'category', 'amount', 'currency', 'amountILS', 'paidBy', 'shares', 'mode', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted', 'files', 'paid', 'event', 'recId'],
-  recurring: ['id', 'desc', 'category', 'amount', 'currency', 'paidBy', 'shares', 'mode', 'day', 'start', 'active', 'event', 'createdBy', 'updatedAt', 'deleted'],
+  recurring: ['id', 'desc', 'category', 'amount', 'currency', 'paidBy', 'shares', 'mode', 'day', 'start', 'active', 'event', 'createdBy', 'updatedAt', 'deleted', 'rotate'],
   settlements: ['id', 'date', 'from', 'to', 'amount', 'note', 'createdBy', 'updatedAt', 'deleted'],
   shopping: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'done', 'doneAt', 'addedBy', 'stapleId', 'updatedAt', 'deleted', 'doneBy'],
   staples: ['id', 'name', 'emoji', 'qty', 'place', 'category', 'updatedAt', 'deleted'],

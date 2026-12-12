@@ -127,8 +127,33 @@ F.pushSheet = function () {
   h += '<div class="lbl">' + t('מה לקבל (כל אחד בוחר לעצמו)') + '</div><div class="chips">' + F.PUSH_TYPES.map(function (x) { return '<button class="chip' + (p[x[0]] ? ' on' : '') + '" data-a="pushPref" data-v="' + x[0] + '">' + x[1] + ' ' + t(x[2]) + '</button>'; }).join('') + '</div>';
   h += '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><div class="t">🙈 ' + t('להסתיר שמות של משימות אישיות') + '</div><div class="s">' + t('בפוש יופיע "⏰ משימה" בלי השם') + '</div></div><button class="toggle' + (F.ps('hideTitles', false) ? ' on' : '') + '" data-a="hideTitles"></button></div></div>';
   h += '<div class="hint">' + t('הפוש מגיע עד 5 דקות אחרי השעה. זה לא יומן, זאת פרננדה.') + '</div>';
+  h += '<button class="btn wh" data-a="pushDiag">🩺 ' + t('בדיקת פוש: למה משהו לא הגיע?') + '</button>';
   if (st === 'on') h += '<button class="btn wh" data-a="pushOff">' + t('כיבוי הפוש בטלפון הזה') + '</button>';
   F.sheet(h); S.form = { kind: 'pushSheet' };
+};
+
+F.pushDiag = function () {
+  var u = F.workerUrl(); if (!u) { F.toast(t('צריך להשלים את ההתקנה של שלב ב׳')); return; }
+  F.sheet(head(t('בדיקת פוש 🩺'), false) + '<div class="empty">⏳</div>');
+  F.writeStatus().then(function () { return fetch(u + '?k=' + F.widgetKey() + '&act=diag').then(function (r) { return r.json(); }); }).then(function (d) {
+    if (!d.ok) throw new Error(d.error || '?');
+    var issues = [], now = Date.parse(d.now), ago = d.lastTick ? Math.round((now - d.lastTick) / 60000) : -1;
+    if (d.triggers.indexOf('tick') < 0) issues.push(t('❌ הטריגר של כל 5 דקות לא מותקן. ב-Apps Script מריצים שוב את setup.'));
+    else if (ago < 0 || ago > 15) issues.push(tf('❌ הבדיקה האוטומטית לא רצה כבר {n} דקות. ב-Apps Script נכנסים ל-Executions ובודקים שגיאות, או מריצים שוב את setup.', { n: ago < 0 ? '?' : ago }));
+    if (d.lastError) issues.push('⚠️ ' + t('שגיאה אחרונה בסקריפט:') + ' ' + d.lastError.slice(0, 220));
+    d.members.forEach(function (m) {
+      if (!m.card) issues.push(tf('❌ ל{w} אין עדיין כרטיס סטטוס. צריך לפתוח את פרננדה המעודכנת בטלפון שלו/ה.', { w: m.name }));
+      else if (m.prefs && !m.prefs.expense) issues.push(tf('ℹ️ {w} כיבה/תה פוש על הוצאות משותפות.', { w: m.name }));
+    });
+    var notSub = d.log.filter(function (l) { return !l.ok && /not subscribed|invalid_aliases|No subscribers/i.test(l.err); }).map(function (l) { return l.to; });
+    notSub.filter(function (e, i) { return notSub.indexOf(e) === i; }).forEach(function (e) { issues.push(tf('❌ {w} לא רשום/ה לפוש: צריך לפתוח את פרננדה ממסך הבית ← הגדרות ← 🔔 פוש ← הפעלה.', { w: F.member(e).name })); });
+    var h = head(t('בדיקת פוש 🩺'), false);
+    h += '<div class="card" style="background:' + (issues.length ? 'var(--peach)' : 'var(--mintS)') + '">' + (issues.length ? issues.map(esc).join('<br><br>') : '✅ ' + esc(tf('הכול נראה תקין. הבדיקה האחרונה רצה לפני {n} דק׳.', { n: ago }))) + '</div>';
+    h += '<div class="lbl">' + t('פושים אחרונים') + '</div><div class="card" style="margin-top:0">' + (d.log.length ? d.log.map(function (l) {
+      return '<div class="row"><span>' + (l.ok ? '✅' : '❌') + '</span><div class="grow"><div class="t" style="font-size:13.5px">' + esc(l.title) + '</div><div class="s">' + esc(F.member(l.to).name) + ' · ' + esc(F.agoLabel(Date.parse(l.at))) + (l.err ? ' · ' + esc(String(l.err).slice(0, 90)) : '') + '</div></div></div>';
+    }).join('') : '<div class="empty">' + t('עוד לא נשלח שום פוש.') + '</div>') + '</div>';
+    F.sheet(h);
+  }).catch(function (e) { F.close(); F.handleErr(e); });
 };
 
 /* ================= status card (shared sheet, one row per person) ================= */
@@ -267,6 +292,7 @@ Object.assign(F.A, {
   remPriv: function (el) { el.classList.toggle('on'); S.form.priv = el.classList.contains('on') ? '1' : ''; },
   remDay: function (el) { var i = Number(el.getAttribute('data-i')), d = S.form.days, k = d.indexOf(i); if (k >= 0) d.splice(k, 1); else d.push(i); S.form.rep = 'custom'; [].forEach.call(document.querySelectorAll('#sheet [data-n=rep]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === 'custom'); }); F.remDaysUI(); },
   pushSheet: function () { F.pushSheet(); },
+  pushDiag: function () { F.pushDiag(); },
   pushOn: function () {
     if (!OS.sdk) return;
     var ask = Notification.permission === 'default' ? OS.sdk.Notifications.requestPermission() : Promise.resolve();
