@@ -466,7 +466,7 @@ F.vMine = function (mk) {
     }).join('') + '</div>';
   }
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הכנסות והוצאות קבועות') + ' · ' + F.recDefs('priv').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא מהבנק / אשראי') + '<input type="file" id="bankFile" accept=".json,.csv,.tsv,.xlsx,.xls,.numbers,.pdf,text/csv,application/pdf" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא') + '<input type="file" id="bankFile" style="display:none"></label>';
   h += '<div class="grid2" style="margin-top:14px"><button class="btn mint" style="margin:0" data-a="moneyNew" data-k="income">+ 💰 ' + t('הכנסה') + '</button><button class="btn" style="margin:0" data-a="moneyNew" data-k="expense">+ 🔒 ' + t('הוצאה') + '</button></div>';
   var list = F.privMoney(mk).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.updatedAt).localeCompare(a.updatedAt); });
   h += '<div class="card">' + (list.length ? list.map(function (m) {
@@ -508,7 +508,7 @@ F.vShared = function (mk) {
   h += F.expFiltersHtml(all);
   h += '<div class="grid2" style="margin-top:14px"><button class="btn" style="margin:0" data-a="expNew">+ ☕️ ' + t('הוצאה משותפת') + '</button><button class="btn wh" style="margin:0" data-a="sumOpen">📊 ' + t('סיכום') + '</button></div>';
   h += '<button class="btn wh" data-a="recList">🔁 ' + t('הוצאות קבועות') + ' · ' + F.recDefs('shared').length + '</button>';
-  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא (בנק / אשראי / Splitwise)') + '<input type="file" id="sharedFile" accept=".json,.csv,.tsv,.xlsx,.xls,.numbers,.pdf,application/pdf,text/csv" style="display:none"></label>';
+  h += '<label class="btn wh" style="cursor:pointer">📥 ' + t('ייבוא') + '<input type="file" id="sharedFile" style="display:none"></label>';
   h += '<div class="card">' + (list.length ? list.map(function (e) {
     var amt = num(e.amountILS || e.amount), mine = F.myShare(e);
     var eff = (F.paidOf(e)[me] || 0) - mine;

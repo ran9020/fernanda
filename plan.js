@@ -107,10 +107,20 @@ F.runPlanImport = function () {
   F.run(p).then(function () { F.cacheSave && F.cacheSave(); F.render(); F.toast(tf('נכנסו {a} שורות ו-{f} תיקונים 📦', { a: na, f: nf }), 5000); }).catch(function () {});
 };
 
-/* every import button also takes a plan file */
+/* every import button also takes a plan file. Detect by content too: Safari/WhatsApp may save .json as .txt or with no type */
+F.sniffPlan = function (file) {
+  if (F.isPlanFile(file)) return Promise.resolve(true);
+  if (/\.(xlsx|xls|numbers|pdf)$/i.test(file.name || '') || /pdf|sheet|excel/i.test(file.type || '') || file.size > 3e6) return Promise.resolve(false);
+  return new Promise(function (ok) {
+    var rd = new FileReader();
+    rd.onload = function () { var s = String(rd.result || ''); ok(/^\s*\{/.test(s) && /"fernanda"\s*:\s*"plan"/.test(s)); };
+    rd.onerror = function () { ok(false); };
+    rd.readAsText(file.slice(0, 400));
+  });
+};
 var _ibfPlan = F.importBankFile;
-F.importBankFile = function (file) { if (F.isPlanFile(file)) return F.importPlanFile(file); return _ibfPlan(file); };
+F.importBankFile = function (file) { return F.sniffPlan(file).then(function (yes) { return yes ? F.importPlanFile(file) : _ibfPlan(file); }); };
 var _isfPlan = F.importSharedFile;
-F.importSharedFile = function (file) { if (F.isPlanFile(file)) return F.importPlanFile(file); return _isfPlan(file); };
+F.importSharedFile = function (file) { return F.sniffPlan(file).then(function (yes) { return yes ? F.importPlanFile(file) : _isfPlan(file); }); };
 var _savePlan = F.A.save;
 F.A.save = function () { if (S.form && S.form.kind === 'planImport') return F.runPlanImport(); return _savePlan.apply(this, arguments); };
