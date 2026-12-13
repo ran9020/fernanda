@@ -85,7 +85,7 @@ function dueChips(val) {
 F.taskForm = function (x, preset) {
   var me = F.me(), others = F.others();
   var f = S.form = { kind: 'task', x: x, owner: x ? x.owner : (preset && preset.owner) || me, due: x ? x.due : (preset && preset.due != null ? preset.due : todayStr()), time: x ? x.time : (preset && preset.time) || '', repeat: x ? x.repeat : '' };
-  var whoOpts = [[me, F.face(me, 26) + ' ' + t('שלי')]].concat(others.map(function (o) { return [o.email, F.face(o.email, 26) + ' ' + tf('ל{who}', { who: esc(o.name) })]; }));
+  var whoOpts = [[me, F.face(me, 26) + ' ' + t('שלי')]].concat(others.map(function (o) { return [o.email, F.face(o.email, 26) + ' ' + tf('ל־{who}', { who: esc(o.name) })]; }));
   if (others.length) whoOpts.push(['all', '👫 ' + (others.length > 1 ? t('כולנו') : t('שנינו'))]);
   var h = head(x ? t('עריכת משימה') : t('משימה ✅'));
   h += '<input class="field" name="title" placeholder="' + t('מה צריך לעשות?') + '" value="' + esc(x ? x.title : (preset && preset.title) || '') + '" autocomplete="off">';
@@ -117,7 +117,7 @@ F.saveTask = function () {
   var due = f.due === '__' ? fv('dueDate') : f.due; if (fv('dueDate') && f.due === '__') due = fv('dueDate');
   var time = f.timeC === '__' || f.timeC == null ? fv('time') : f.timeC, note = fv('note'), owner = f.owner || me, rep = f.repeat || '', files = f.files || [];
   if (rep && !due) due = todayStr();
-  var toG = owner === me && !S.tasksErr;
+  var toG = owner === me && !S.tasksErr && !(x && x.kind === 's');
   var p;
   if (x && x.kind === 'g' && toG) {
     var body = { title: title, notes: note }; body.due = due ? due + 'T00:00:00.000Z' : null;
@@ -479,6 +479,7 @@ F.settings = function () {
   h += '<button class="row" style="width:100%" data-a="budgetSet"><span class="grow" style="text-align:start">🎯 ' + t('תקציב אישי חודשי') + '</span><span class="muted num">' + (num(F.ps('budget', 0)) ? money(F.ps('budget', 0), 'ILS', 0) : t('לא הוגדר')) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="catBudgets"><span class="grow" style="text-align:start">🏷️ ' + t('תקציב לפי קטגוריה') + '</span><span class="muted">' + Object.keys(F.ps('catBudgets', {}) || {}).length + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="monthStartSet"><span class="grow" style="text-align:start">📅 ' + t('חודש ההוצאות מתחיל ב־') + '</span><span class="muted num">' + (F.mStart ? F.mStart() : 1) + ' ›</span></button>';
+  h += '<label class="row" style="width:100%;cursor:pointer"><span class="grow" style="text-align:start">📥 ' + t('ייבוא קובץ') + '</span><span class="muted">›</span><input type="file" id="anyFile" style="display:none"></label>';
   h += '<button class="row" style="width:100%" data-a="catsManage"><span class="grow" style="text-align:start">🏷️ ' + t('קטגוריות וחנויות') + '</span><span class="muted">›</span></button>';
   h += '<button class="row" style="width:100%" data-a="rulesSheet"><span class="grow" style="text-align:start">🏷️ ' + t('כללי קטגוריות') + '</span><span class="muted">' + (F.catRules ? Object.keys(F.catRules()).length : 0) + ' ›</span></button>';
   h += '<button class="row" style="width:100%" data-a="methodsSheet"><span class="grow" style="text-align:start">💳 ' + t('אמצעי תשלום') + '</span><span class="muted">' + (F.METHODS.length + (F.ps('methods', []) || []).length) + ' ›</span></button>';

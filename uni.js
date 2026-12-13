@@ -38,7 +38,7 @@
   F.catsManage = function (kind) {
     kind = kind || 'exp'; S.catsKind = kind;
     var old = $('catsBox'); if (old) old.remove();
-    var tabs = [['exp', '💸 ' + t('הוצאות')], ['inc', '💰 ' + t('הכנסות')], ['shop', '🛒 ' + t('קניות')], ['store', '🏪 ' + t('חנויות')]];
+    var tabs = [['exp', '💸 ' + t('הוצאות')], ['inc', '💰 ' + t('הכנסות')], ['shop', '🛒 ' + t('קניות')], ['store', '🏪 ' + t('חנויות')], ['rules', '📏 ' + t('כללים')]];
     var h = '<div class="sheet-h"><button class="x" data-a="catsClose">' + t('ביטול') + '</button><span class="h-font">🏷️ ' + t('קטגוריות וחנויות') + '</span><button class="ok" data-a="catsSave">' + t('שמירה') + '</button></div>';
     h += '<div class="seg" style="margin-top:6px">' + tabs.map(function (x) { return '<button data-a="catsTab" data-k="' + x[0] + '" class="' + (x[0] === kind ? 'on' : '') + '" style="font-size:13px;padding:0 4px">' + x[1] + '</button>'; }).join('') + '</div>';
     if (kind === 'store') {
@@ -100,7 +100,7 @@
   };
   Object.assign(F.A, {
     catsManage: function (el) { F.catsManage((el && el.getAttribute && el.getAttribute('data-k')) || 'exp'); },
-    catsTab: function (el) { F.catsManage(el.getAttribute('data-k')); },
+    catsTab: function (el) { var k = el.getAttribute('data-k'); if (k === 'rules') { var b = $('catsBox'); if (b) b.remove(); F.rulesSheet(); return; } F.catsManage(k); },
     catNewRow: function () { rowNew('catRows', '<div class="cedrow"><input class="ce" value="🏷️"><input class="cn" placeholder="' + t('שם') + '"><span style="width:52px"></span></div>'); },
     storeNewRow: function () { rowNew('storeRows', '<div class="strow"><input placeholder="' + t('שם החנות:') + '"><span class="n"></span><span style="width:52px"></span></div>'); },
     catsSave: function () {

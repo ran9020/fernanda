@@ -178,8 +178,9 @@ F.vToday = function () {
     return h;
   }
   if (!b.length) h += '<div class="card" style="text-align:center">' + t('הלוח ריק.') + ' <button class="link" data-a="boardEdit">' + t('להוסיף כרטיסים') + '</button></div>';
-  if (F.calHomeExtra) h += F.calHomeExtra();
-  h += F.activityHtml();
+  var has = function (k) { return b.some(function (x) { return x.t === k; }); };
+  if (F.calHomeExtra && !has('cal') && !F.TILES.cal) h += F.calHomeExtra();
+  if (!has('act') && !F.TILES.act) h += F.activityHtml();
   return h;
 };
 
@@ -275,7 +276,7 @@ var _goB = F.go;
 F.go = function (v) { if (v !== 'today') S.boardEdit = false; return _goB.apply(this, arguments); };
 
 /* ================= settings as a full page with search ================= */
-var _settingsB = F.settings;
+var _settingsB = F.settings; F._setBase = _settingsB;
 F.settings = function () {
   _settingsB.apply(this, arguments);
   var sh = document.querySelector('#sheet .sheet'); if (!sh) return;

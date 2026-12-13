@@ -147,8 +147,8 @@ function tgTidy_(s) { s = String(s).replace(/\s{2,}/g, ' ').replace(/^[\s,:\-]+|
   /* ---------- swipe a row: right = done, left = delete (with undo) ---------- */
   var sw = null;
   document.addEventListener('touchstart', function (ev) {
-    var row = ev.target.closest && ev.target.closest('#app .row'); if (!row || ev.target.closest('input,select,.qstep,.sprice')) { sw = null; return; }
-    if (!row.querySelector('[data-a=shopToggle],[data-a=taskToggle],[data-a=superChk]')) { sw = null; return; }
+    var row = ev.target.closest && ev.target.closest('#app .row, #sheet .row'); if (!row || ev.target.closest('input,select,textarea,.qstep,.sprice,.chips')) { sw = null; return; }
+    if (!(F.recOf ? F.recOf(row) : row.querySelector('[data-a=shopToggle],[data-a=taskToggle],[data-a=superChk]'))) { sw = null; return; }
     var t0 = ev.touches[0]; sw = { row: row, x: t0.clientX, y: t0.clientY, dx: 0, on: false };
   }, { passive: true });
   document.addEventListener('touchmove', function (ev) {
@@ -290,4 +290,23 @@ function tgTidy_(s) { s = String(s).replace(/\s{2,}/g, ' ').replace(/^[\s,:\-]+|
     F.sheet(head('💡 ' + t('תובנות'), false) + '<div class="hint">' + t('מחושב מהנתונים שלכם, בלי AI ובלי מידע מבחוץ.') + '</div><div class="card">' + F.insightsAll().map(function (x) { return '<div class="ins"><span class="e">' + x[0] + '</span><div class="grow">' + esc(x[1]) + '</div></div>'; }).join('') + '</div>');
   };
   F.A.insightNext = function () { F.insightsSheet(); };
+
+  /* ---------- one import button everywhere: plan files, bank / credit, Splitwise, shopping lists ---------- */
+  var _as = F.addSheet;
+  F.addSheet = function () {
+    var r = _as.apply(this, arguments), m = document.querySelector('#sheet .menu');
+    if (m) m.insertAdjacentHTML('afterend', '<label class="btn wh" style="margin-top:12px;cursor:pointer">📥 ' + t('ייבוא קובץ') + '<input type="file" id="anyFile" style="display:none"></label>');
+    return r;
+  };
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id !== 'anyFile') return; var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    F.close();
+    var go = function (isPlan) {
+      if (isPlan) return F.importPlanFile(f);
+      if (S.view === 'shop' && /\.(csv|tsv|txt|xlsx?)$/i.test(f.name)) return F.importShopFile(f);
+      if (S.view === 'money' && S.moneyTab === 'shared' && F.importSharedFile) return F.importSharedFile(f);
+      return F.importBankFile(f);
+    };
+    if (F.sniffPlan) F.sniffPlan(f).then(go, function () { go(false); }); else go(false);
+  }, true);
 })();

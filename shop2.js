@@ -53,41 +53,7 @@
   };
   F.A.showHidden = function () { S.showHidden = !S.showHidden; F.render(); };
 
-  /* stores screen: rename (same name = merge), hide */
-  F.storesSheet = function () {
-    var c = F.storeCounts(), hid = F.storeHidden(), list = F.storeList(true);
-    S.form = { kind: 'stores' };
-    var h = head('🏪 ' + t('החנויות שלנו'));
-    h += '<div class="hint">' + t('לשנות שם: כותבים בשורה. לאחד כפילויות: נותנים לשתיהן אותו שם. המתג מסתיר חנות מהבחירה.') + '</div>';
-    h += '<div class="card" id="storeRows">' + (list.length ? list.map(function (s) {
-      var off = hid.indexOf(s) >= 0;
-      return '<div class="strow' + (off ? ' off' : '') + '" data-old="' + esc(s) + '"><input value="' + esc(s) + '"><span class="n num">' + (c[s] || 0) + '</span><button class="toggle' + (off ? '' : ' on') + '" data-a="storeVis" aria-label="' + t('להציג') + '"></button></div>';
-    }).join('') : '<div class="empty">' + t('עוד אין חנויות. הן נלמדות במצב סופר.') + '</div>') + '</div>';
-    F.sheet(h);
-  };
-  F.A.storesSheet = function () { F.close(); F.storesSheet(); };
   F.A.storeVis = function (el) { el.classList.toggle('on'); el.closest('.strow').classList.toggle('off', !el.classList.contains('on')); };
-  F.saveStores = function () {
-    var map = {}, hid = [];
-    [].forEach.call(document.querySelectorAll('#storeRows .strow'), function (r) {
-      var o = r.getAttribute('data-old'), n = norm(r.querySelector('input').value) || o;
-      if (n !== o) map[o] = n;
-      if (!r.querySelector('.toggle').classList.contains('on') && hid.indexOf(n) < 0) hid.push(n);
-    });
-    F.close();
-    var ps = [F.setSet(S.shared, 'storeHidden', hid)];
-    if (Object.keys(map).length) {
-      var fix = function (x) { var a = F.placesOf(x), b = []; a.forEach(function (p) { p = map[p] || p; if (b.indexOf(p) < 0) b.push(p); }); return a.join(',') === b.join(',') ? null : b.join(', '); };
-      ['shopping', 'staples'].forEach(function (tab) { S.shared.live(tab).forEach(function (x) { var v = fix(x); if (v != null) ps.push(S.shared.update(tab, x, { place: v })); }); });
-      var pr = F.prices(), changed = false;
-      Object.keys(pr).forEach(function (k) { Object.keys(pr[k]).forEach(function (s) { if (map[s]) { var cur = pr[k][map[s]]; if (!cur || String(cur[1]) < String(pr[k][s][1])) pr[k][map[s]] = pr[k][s]; delete pr[k][s]; changed = true; } }); });
-      if (changed) ps.push(F.setSet(S.shared, 'prices', pr));
-      var cur = F.ps('superStore', ''); if (map[cur]) ps.push(F.setSet(S.priv, 'superStore', map[cur]));
-    }
-    F.run(Promise.all(ps), t('נשמר ✓')).then(function () { F.render(); }).catch(function () {});
-  };
-  var _save = F.A.save;
-  F.A.save = function () { if (S.form && S.form.kind === 'stores') return F.saveStores(); return _save.apply(this, arguments); };
 
   /* store suggestions when entering supermarket mode: learned stores first */
   var _ss = F.superStores;
@@ -159,14 +125,10 @@
   /* money: rarely-used buttons go into "⋯ more" at the bottom */
   F.moneyMore = function () {
     var app = $('app'); if (!app || S.view !== 'money') return;
-    var picks = [].slice.call(app.querySelectorAll(':scope > [data-a=recList], :scope > label.btn')).concat([].slice.call(app.querySelectorAll('[data-a=sumOpen]')));
-    if (!picks.length) return;
-    var d = document.createElement('details'); d.className = 'more'; d.innerHTML = '<summary>⋯ ' + t('עוד') + '</summary>';
-    picks.forEach(function (el) {
-      var g = el.parentNode; el.style.margin = ''; el.classList.add('wh'); el.classList.remove('mint'); d.appendChild(el);
-      if (g && g.classList && g.classList.contains('grid2') && g.children.length === 1) { g.style.display = 'block'; }
+    [].forEach.call(app.querySelectorAll(':scope > [data-a=recList], :scope > label.btn, [data-a=sumOpen]'), function (el) {
+      var g = el.parentNode; el.remove();
+      if (g && g.classList && g.classList.contains('grid2') && g.children.length === 1) g.style.display = 'block';
     });
-    app.appendChild(d);
   };
   var _r = F.render;
   F.render = function () {

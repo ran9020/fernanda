@@ -38,7 +38,7 @@
     '.undobar .link{color:var(--yel);font-weight:800}',
     '.menu.two{grid-template-columns:1fr 1fr}.menu.two button{flex-direction:row;justify-content:center;gap:10px;padding:14px 8px;font-size:15px}.menu.two button .e{font-size:24px}.menu.two .wide{grid-column:1/-1}',
     '.lsearch{margin-top:12px}',
-    'html,body{overflow-x:hidden;overscroll-behavior-x:none}',
+    'html,body{overflow-x:clip}',
     'body{touch-action:pan-y}.chips.scroll,.scroll{touch-action:pan-x pan-y}',
     '#app{overflow-x:clip}',
     '.cedrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1.5px dashed var(--dash)}.cedrow:first-child{border-top:0}',
@@ -137,18 +137,6 @@
     var f = ev.target; if (!f || f.getAttribute('data-f') !== 'superGoF') return;
     ev.preventDefault(); ev.stopPropagation(); var v = (f.q.value || '').trim(); if (v) F.superBegin(v);
   }, true);
-  F.vSuper = function () {
-    var store = F.ps('superStore', ''), q = String(S.superQ || '').trim().toLowerCase();
-    var open = F.shopItems().filter(function (i) { return !i.done; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'he'); });
-    var est = 0, known = 0; open.forEach(function (i) { var p = F.priceOf(i.name, store), v = p.here || (p.all[0] && p.all[0].v) || 0; if (v) { est += v * (num(i.qty) || 1); known++; } });
-    var h = F.topbar('🛒 ' + (store ? esc(store) : t('בסופר')));
-    h += '<div class="superon"><div class="grow">' + tf('חסרים {n}', { n: open.length }) + (known ? '<div class="s" style="font-weight:400;font-size:13px">' + esc(tf('בערך {a} ל־{k} מוצרים עם מחיר', { a: money(est, 'ILS', 0), k: known })) + '</div>' : '') + '</div><button class="btn" style="margin:0;width:auto;padding:0 16px;height:42px;white-space:nowrap" data-a="superOff">' + t('סיימתי ✓') + '</button></div>';
-    h += '<input id="superQ" style="margin-top:12px" placeholder="🔍 ' + t('חיפוש ברשימה…') + '" value="' + esc(S.superQ || '') + '" autocomplete="off">';
-    h += '<div class="card" id="superList">' + F.superRows(open, q, store) + '</div>';
-    h += '<form class="addline" data-f="shopAdd"><input name="q" placeholder="' + t('שכחנו משהו? להוסיף…') + '" autocomplete="off"><button class="go" type="submit">+</button></form>';
-    if (S.superUndo) h += '<div class="undobar"><span class="grow">✓ ' + esc(S.superUndo.name) + '</span><button class="link" data-a="superUndo">' + t('בטל') + '</button></div>';
-    return h;
-  };
   F.superRows = function (open, q, store) {
     var list = open.filter(function (i) { return !q || String(i.name).toLowerCase().indexOf(q) >= 0; });
     if (!list.length) return '<div class="empty">' + (q ? t('לא מצאתי.') : t('אין מה לקנות 🎉')) + '</div>';
@@ -216,38 +204,10 @@
     return '<div class="chips">' + F.CATS.filter(function (c) { return hid.indexOf(c[0]) < 0 || on.indexOf(c[0]) >= 0; }).map(function (c) { return '<button type="button" class="chip' + (on.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-a="catChip" data-v="' + esc(c[0]) + '">' + esc(c[1]) + ' ' + esc(t(c[2])) + '</button>'; }).join('') +
       (S.shared ? '<button type="button" class="chip" data-a="catNew" style="border-style:dashed">＋ ' + t('קטגוריה') + '</button><button type="button" class="chip" data-a="catsManage" style="border-style:dashed">✏️ ' + t('עריכה') + '</button>' : '') + '</div>';
   };
-  F.catsManage = function () {
-    F.applyCustomCats();
-    var hid = F.catHidden();
-    var h = '<div class="sheet-h"><button class="x" data-a="catsClose">' + t('ביטול') + '</button><span class="h-font">' + t('קטגוריות') + '</span><button class="ok" data-a="catsSave">' + t('שמירה') + '</button></div>';
-    h += '<div class="hint">' + t('משנים שם או אימוג׳י ישר בשורה. המתג מסתיר קטגוריה מהבחירה (הוצאות ישנות נשארות איתה). משותף לשניכם.') + '</div><div class="card" id="catRows">';
-    h += F.CATS.map(function (c) {
-      var off = hid.indexOf(c[0]) >= 0;
-      return '<div class="cedrow' + (off ? ' off' : '') + '" data-id="' + esc(c[0]) + '"><input class="ce" value="' + esc(c[1]) + '" aria-label="emoji"><input class="cn" value="' + esc(t(c[2])) + '">' + (c[0] === 'other' ? '<span style="width:52px"></span>' : '<button class="toggle' + (off ? '' : ' on') + '" data-a="catVis" aria-label="' + t('להציג') + '"></button>') + '</div>';
-    }).join('') + '</div>';
-    h += '<button class="btn wh" data-a="catNew">＋ ' + t('קטגוריה חדשה') + '</button>';
-    var box = document.createElement('div'); box.className = 'scrim'; box.style.zIndex = 45; box.id = 'catsBox'; box.innerHTML = '<div class="sheet">' + h + '</div>';
-    document.body.appendChild(box);
-  };
   Object.assign(F.A, {
     catsManage: function () { F.catsManage(); },
     catsClose: function () { var b = $('catsBox'); if (b) b.remove(); },
     catVis: function (el) { el.classList.toggle('on'); el.closest('.cedrow').classList.toggle('off', !el.classList.contains('on')); },
-    catsSave: function () {
-      var base = {}; F.BASE_CATS.forEach(function (c) { base[c[0]] = c; });
-      var custom = (F.ss('customCats', []) || []).slice(), ov = {}, hid = [];
-      [].forEach.call(document.querySelectorAll('#catRows .cedrow'), function (r) {
-        var id = r.getAttribute('data-id'), e = r.querySelector('.ce').value.trim(), n = r.querySelector('.cn').value.trim(), tg = r.querySelector('.toggle');
-        if (tg && !tg.classList.contains('on')) hid.push(id);
-        var b = base[id];
-        if (b) { if ((e && e !== b[1]) || (n && n !== t(b[2]) && n !== b[2])) ov[id] = [e && e !== b[1] ? e : '', n && n !== t(b[2]) && n !== b[2] ? n : '']; }
-        else custom.forEach(function (c, i) { if (c[0] === id) custom[i] = [id, e || c[1], n || c[2]]; });
-      });
-      var bx = $('catsBox'); if (bx) bx.remove();
-      F.run(F.setSet(S.shared, 'catOv', ov).then(function () { return F.setSet(S.shared, 'catHidden', hid); }).then(function () { return F.setSet(S.shared, 'customCats', custom); }), t('נשמר ✓')).then(function () {
-        F.applyCustomCats(); var cb = $('catBox'); if (cb && S.form) cb.innerHTML = F.catChipsHtml(S.form.category); F.render();
-      }).catch(function () {});
-    }
   });
   /* a new category made from inside the manager shows up in it right away */
   var _cns = F.A.catNewSave;
