@@ -329,7 +329,7 @@ function topbar(title) {
   var a = F.auth(), m = F.member(F.me());
   var av = a.picture ? '<img src="' + esc(a.picture) + '" alt="" referrerpolicy="no-referrer">' : esc(m.emoji || String(m.name || '?').charAt(0));
   return '<div class="top">' + (title ? '<div class="title">' + title + '</div>' : '<div class="logo">Fernanda<b>.</b></div>') +
-    '<div style="display:flex;gap:8px"><button class="icon-btn mint" id="syncBtn" data-a="sync" aria-label="' + t('רענון') + '">↻</button>' +
+    '<div style="display:flex;gap:8px"><button class="icon-btn" data-a="gSearch" aria-label="' + t('חיפוש') + '">🔍</button><button class="icon-btn mint" id="syncBtn" data-a="sync" aria-label="' + t('רענון') + '">↻</button>' +
     '<button class="avatar" data-a="settings" aria-label="' + t('הגדרות') + '">' + av + '</button></div></div><div class="ptr" id="ptr">' + t('משחררים לרענון…') + '</div>';
 }
 F.topbar = topbar;

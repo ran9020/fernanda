@@ -1,5 +1,23 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"חיפוש": "Buscar",
+"מה להוסיף? חלב · הוצאה 50 פיצה · תזכירי לי מחר ב־9": "¿Qué agrego? \"leche\" · \"gasto 50 pizza\" · \"tarea llamar mañana\"",
+"אולי נגמר?": "¿Se habrá acabado?",
+"לא עכשיו": "Ahora no",
+"{d} ימים · בד״כ כל {e}": "{d} días · suele ser cada {e}",
+"נמחק: {n}": "Borrado: {n}",
+"נראה שזה כבר רשום: {d} · {a} · {t} (רשם/ה: {w}). לשמור בכל זאת?": "Parece que ya está: {d} · {a} · {t} (lo anotó {w}). ¿Guardar igual?",
+"חיפוש בכל מקום": "Buscar en todo",
+"הוצאות, משימות, קניות, תזכורות…": "Gastos, tareas, compras, recordatorios…",
+"נראה כמו מינויים קבועים: {l}. ביחד בערך {a} בחודש": "Parecen suscripciones: {l}. Juntas, unos {a} por mes",
+"{a} ב{k}, פי {x} מהרגיל שם": "{a} en {k}, {x} veces lo normal ahí",
+"בסופ״ש אתה מוציא בערך פי {x} ליום מאשר באמצע השבוע": "El finde gastás unas {x} veces más por día que entre semana",
+"על משלוחים בתקופה: {a}. זה בערך {n} פיצות 🍕": "En delivery este período: {a}. Son como {n} pizzas 🍕",
+"{n} משימות מחכות כבר יותר משבועיים. אולי למחוק או לקבוע להן זמן?": "{n} tareas esperan hace más de dos semanas. ¿Las borramos o les ponemos fecha?",
+"{e} {n}: {s} ימים ברצף. אל תשבור עכשיו!": "{e} {n}: {s} días seguidos. ¡No lo cortes ahora!",
+"תובנות": "Ideas",
+"מחושב מהנתונים שלכם, בלי AI ובלי מידע מבחוץ.": "Calculado con sus datos, sin IA y sin info de afuera.",
+
 "נגמר +": "Se acabó +",
 "{n} כבר ברשימה, עכשיו {q}": "{n} ya está en la lista, ahora {q}",
 "כבר יש \"{x}\" ברשימה. לאחד איתו? (ביטול = להוסיף בנפרד)": "Ya está \"{x}\" en la lista. ¿Lo unimos? (Cancelar = agregar aparte)",
