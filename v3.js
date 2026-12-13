@@ -82,7 +82,7 @@
   var REP = { day: 'כל יום', week: 'כל שבוע', week2: 'כל שבועיים', month: 'כל חודש', month2: 'כל חודשיים', month3: 'כל 3 חודשים' };
   F.viewSheet = function (o) {
     S.form = { kind: 'view', rec: o.rec, edit: o.edit };
-    var h = '<div class="sheet-h"><button class="x" data-a="close">' + t('סגירה') + '</button><span class="h-font">' + (o.icon || '') + '</span><button class="ok" data-a="vEdit">✏️ ' + t('עריכה') + '</button></div>';
+    var h = '<div class="sheet-h"><button class="x" data-a="close">' + t('סגירה') + '</button><span class="h-font">' + (o.icon || '') + '</span><button class="ok" data-a="vEdit">' + t('עריכה') + '</button></div>';
     h += '<div class="vhero">' + o.title + '</div>' + (o.sub ? '<div class="vsub">' + o.sub + '</div>' : '');
     h += '<div class="card">' + o.rows.join('') + '</div>';
     if (o.note) h += '<div class="lbl">📝 ' + t('הערה') + '</div><div class="card vnote" style="margin-top:0">' + NL(o.note) + '</div>';
@@ -206,14 +206,14 @@
 
   /* ======================= home: "later today", calendar & activity as tiles ======================= */
   F.TILES.next.n = 'בהמשך היום'; F.TILES.next.d = 'הדבר הבא ביומן';
-  F.TILES.cal = { e: '📅', n: 'היומן', d: '7 ימים, לחיצה על יום', def: 'l', cat: 'today' };
+  F.TILES.cal = { e: '📅', n: 'היומן', d: '7 ימים, לחיצה על יום', def: 'm', cat: 'today' };
   F.TILES.act = { e: '👀', n: 'מה חדש', d: 'מה מרטין הוסיף או שינה', def: 'm', cat: 'together', ok: function () { return F.members().length > 1; } };
   var _board = F.board;
   F.board = function () {
     var b = _board.apply(this, arguments);
     if (S.priv) {
       var ch = false;
-      if (!store.get('fer.bv3cal')) { store.set('fer.bv3cal', '1'); if (!b.some(function (x) { return x.t === 'cal'; })) { b.push({ t: 'cal', s: 'l' }); ch = true; } }
+      if (!store.get('fer.bv3cal')) { store.set('fer.bv3cal', '1'); if (!b.some(function (x) { return x.t === 'cal'; })) { b.push({ t: 'cal', s: 'm' }); ch = true; } }
       if (!store.get('fer.bv3act') && F.members().length > 1) { store.set('fer.bv3act', '1'); if (!b.some(function (x) { return x.t === 'act'; })) { b.push({ t: 'act', s: 'm' }); ch = true; } }
       if (ch) try { F.boardSave(b); } catch (e) {}
     }
@@ -243,7 +243,7 @@
     ['me', '👤', 'אני והבית', '#F4C95D'], ['home', '🧲', 'מסך הבית', '#9ED7E6'], ['money', '💸', 'כסף', '#A9E2D0'], ['cats', '🏷️', 'קטגוריות וחנויות', '#F5C4B3'],
     ['shop', '🛒', 'קניות', '#F4C95D'], ['notif', '🔔', 'התראות', '#F09595'], ['conn', '🔗', 'חיבורים', '#CECBF6'], ['data', '📥', 'נתונים', '#D1D1D1']
   ];
-  var MAP = { profile: 'me', ferEmoji: 'me', ferEmojiAny: 'me', lang: 'me', gifSheet: 'me', icon: 'me', invite: 'me', habitPick: 'home', boardEditSet: 'home', homeToggle: 'hide',
+  var MAP = { profile: 'me', ferEmoji: 'me', ferEmojiAny: 'me', lang: 'me', gifSheet: 'me', icon: 'me', invite: 'me', habitPick: 'hide', boardEditSet: 'home', homeToggle: 'hide',
     budgetSet: 'money', catBudgets: 'money', monthStartSet: 'money', methodsSheet: 'money', sbudgetSet: 'money', recList: 'money', settleDay: 'money', sumOpen: 'money',
     catsManage: 'cats', rulesSheet: 'hide', storesSheet: 'cats', staplesGo: 'shop', pushSheet: 'notif', pushDiag: 'notif', remList: 'hide',
     tgSheet: 'conn', widgetSheet: 'conn', workerSetup: 'conn', busyToggle: 'conn', busyTitles: 'conn', copyTasksToggle: 'conn', calConnect: 'conn' };
@@ -300,7 +300,7 @@
   F.A.setPage = function (el) { S.setPage = el.getAttribute('data-v'); F.settings(); };
   F.A.setBack = function () { S.setPage = ''; F.settings(); };
   F.A.staplesGo = function () { F.close(); S.shopView = 'staples'; F.go('shop'); };
-  F.A.pushDiag = function () { if (F.A.pushTest) F.A.pushTest(); else if (F.pushDiag) F.pushDiag(); else F.A.pushSheet(); };
+  F.A.pushDiag = function () { F.pushDiag(); };
   document.addEventListener('input', function (ev) { if (ev.target.id === 'setQ2') { S.setQ = ev.target.value; var p = ev.target.selectionStart; F.settings(); var n = $('setQ2'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } } });
   F.A.settings = function () { S.setPage = ''; S.setQ = ''; F.settings(); };
 

@@ -1,5 +1,8 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"ב{m} הוצאנו יחד": "En {m} gastamos juntos",
+"בלי שכירות וחשבונות · עם הכול {a}": "Sin alquiler ni cuentas · con todo {a}",
+
 "כללים": "Reglas",
 
 "מוצר קבוע חדש": "Producto fijo nuevo",

@@ -89,7 +89,7 @@ F.TILES = {
   next: { e: '⏰', n: 'הבא ביומן', d: 'פגישה או תזכורת', def: 's', cat: 'today' },
   tasks: { e: '✅', n: 'משימות', d: 'כמה נשארו + הבאה', def: 's', cat: 'today' },
   debt: { e: '🤫', n: 'חוב', d: 'מכוסה, לחיצה מגלה', def: 's', cat: 'money', ok: function () { return F.members().length > 1; } },
-  insight: { e: '💡', n: 'תובנה', d: 'מתחלפת בכל כניסה', def: 'm', cat: 'money' },
+  insight: { e: '💡', n: 'תובנות', d: 'מתחלפת בכל כניסה', def: 'm', cat: 'money' },
   month: { e: '📊', n: 'החודש שלי', d: 'כל מה שהוצאתי', def: 's', cat: 'money' },
   shared: { e: '☕️', n: 'משותף', d: 'הוצאנו יחד החודש', def: 's', cat: 'together', ok: function () { return !!S.shared; } },
   streak: { e: '🔥', n: 'רצף', d: 'ימים ברצף בהרגל', def: 's', cat: 'habits' },
@@ -148,7 +148,7 @@ F.tileHtml = function (x, i, edit, focus) {
     else { bg = '#A9E2D0'; body = d ? '<div class="tl">⚖️ ' + esc(d.toMe ? tf('{w} חייב/ת לך', { w: d.who }) : tf('את/ה חייב/ת ל{w}', { w: d.who })) + '</div><div class="ts" style="font-size:13.5px;margin-top:2px">' + esc(F.debtHint(d.amount)) + '</div><div class="ts" style="opacity:.75">' + esc(money(d.amount, 'ILS', 0)) + ' · ' + t('לחיצה לסגירה') + '</div>' : '<div class="tl">🤝 ' + t('מאוזנים') + '</div><div class="ts">' + t('אף אחד לא חייב לאף אחד.') + '</div>'; }
   } else if (id === 'insight') {
     var ins = F.insights(), k = ((S._insI || 0) + (S._insBump || 0)) % ins.length; act = 'data-a="insightNext"';
-    body = '<div class="tl" style="color:var(--bur)">💡 ' + t('שמתי לב') + '</div><div class="ts" style="font-size:14px;font-weight:700;margin-top:2px">' + esc(ins[k]) + '</div>';
+    body = '<div class="tl" style="color:var(--bur)">💡 ' + t('תובנות') + '</div><div class="ts" style="font-size:14px;font-weight:700;margin-top:2px">' + esc(ins[k]) + '</div>';
   } else if (id === 'month') {
     var cur = F.periodOf(td), tot = F.allTotal(cur), bud = num(F.ps('budget', 0)); bg = 'var(--teal)'; fg = '#fff'; act = 'data-a="money" data-t="all"';
     body = '<div class="tl">📊 ' + t('החודש שלי') + '</div><div style="font-size:22px;font-weight:800;position:relative">' + money(tot, 'ILS', 0) + '</div>' + (bud ? F.bar(tot / bud * 100, tot > bud) + '<div class="ts" style="font-size:11px">' + tf('מתוך {b}', { b: money(bud, 'ILS', 0) }) + '</div>' : '<div class="ts" style="font-size:11px">' + esc(F.periodLabel(cur)) + '</div>');
