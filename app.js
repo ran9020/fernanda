@@ -449,9 +449,10 @@ F.vMoney = function () {
 F.vMine = function (mk) {
   var mm = F.myMonth(mk), bud = num(F.ps('budget', 0));
   var h = '<div class="hero" style="background:var(--teal);color:#fff"><div style="display:flex;justify-content:space-between"><span class="k">' + t('הוצאתי החודש') + '</span><span class="k">🔒 ' + t('רק אתה רואה') + '</span></div>' +
-    '<div class="big num">' + money(mm.total, 'ILS', 0) + '</div>' + (bud ? bar(mm.total / bud * 100, mm.total > bud) + '<div class="k" style="margin-top:4px">' + tf('מתוך {b} · נשאר {l}', { b: money(bud, 'ILS', 0), l: money(Math.max(0, bud - mm.total), 'ILS', 0) }) + '</div>' : '<button class="k link" style="color:#fff" data-a="budgetSet">' + t('להגדיר תקציב חודשי') + '</button>') + '</div>';
-  h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">' +
-    [['💰', mm.income, t('הכנסות'), 'var(--mintS)'], ['👫', mm.share, t('החלק שלי במשותף'), 'var(--peach)'], ['🔒', mm.personal, t('אישי'), 'var(--sky)']].map(function (b) {
+    '<div class="big num">' + money(mm.total, 'ILS', 0) + '</div><div class="k" style="margin-top:2px">' + esc(tf('🔒 {p} אישי + 👫 {s} החלק שלי במשותף', { p: money(mm.personal, 'ILS', 0), s: money(mm.share, 'ILS', 0) })) + '</div>' + (bud ? bar(mm.total / bud * 100, mm.total > bud) + '<div class="k" style="margin-top:4px">' + tf('מתוך {b} · נשאר {l}', { b: money(bud, 'ILS', 0), l: money(Math.max(0, bud - mm.total), 'ILS', 0) }) + '</div>' : '<button class="k link" style="color:#fff" data-a="budgetSet">' + t('להגדיר תקציב חודשי') + '</button>') + '</div>';
+  var left = mm.income - mm.total;
+  h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">' +
+    [['💰', mm.income, t('נכנס החודש'), 'var(--mintS)'], [left >= 0 ? '🌱' : '🔻', left, left >= 0 ? t('נשאר (נכנס פחות יצא)') : t('יצא יותר ממה שנכנס'), left >= 0 ? 'var(--sky)' : 'var(--peach)']].map(function (b) {
       return '<div class="mbox" style="background:' + b[3] + ';padding:8px 10px"><div style="font-size:18px">' + b[0] + '</div><div style="font-weight:800" class="num">' + money(b[1], 'ILS', 0) + '</div><div style="font-size:11px">' + b[2] + '</div></div>';
     }).join('') + '</div>';
   var pct = bud ? Math.round(mm.total / bud * 100) : 0, day = new Date().getDate();
@@ -556,9 +557,9 @@ F.vShop = function () {
 };
 function catOfExists(list, id) { return list.some(function (c) { return c[0] === id; }); }
 function shopRow(i) {
-  var sub = [i.qty, F.placesOf ? F.placesOf(i).join(' / ') : i.place, i.done && i.doneBy && i.doneBy !== F.me() ? '✓ ' + F.member(i.doneBy).name : '', F.badge('shop:' + i.id)].filter(Boolean).join(' · ');
+  var sub = [F.qStepHtml && !i.done ? (F.qParse(i.qty).note || '') : i.qty, F.placesOf ? F.placesOf(i).join(' / ') : i.place, i.done && i.doneBy && i.doneBy !== F.me() ? '✓ ' + F.member(i.doneBy).name : '', F.badge('shop:' + i.id)].filter(Boolean).join(' · ');
   return '<div class="row' + (i.done ? ' done' : '') + '"><button class="chk' + (i.done ? ' on' : '') + '" data-a="shopToggle" data-id="' + esc(i.id) + '">' + (i.done ? '✓' : '') + '</button><span style="font-size:22px">' + esc(i.emoji || catOf(F.SHOPCATS, i.category)[1]) + '</span>' +
-    '<button class="grow" style="text-align:start" data-a="shopEdit" data-id="' + esc(i.id) + '"><div class="t">' + esc(i.name) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</button></div>';
+    '<button class="grow" style="text-align:start" data-a="shopEdit" data-id="' + esc(i.id) + '"><div class="t">' + esc(i.name) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</button>' + (F.qStepHtml && !i.done ? F.qStepHtml(i) : '') + '</div>';
 }
 F.vStaples = function () {
   var q = S.stapleQ.trim().toLowerCase(), cat = S.stapleCat;
@@ -574,7 +575,7 @@ F.vStaples = function () {
     var lp = S.lpStaple && S.lpStaple.id === s.id;
     var right = on ? '<button class="inlist" data-a="stapleToggle" data-id="' + esc(s.id) + '">✓ ' + t('ברשימה') + '</button>' :
       lp ? '<span class="qty"><button data-a="lpQty" data-n="-1">−</button><span class="v">' + esc(S.lpStaple.qty || '1') + '</span><button data-a="lpQty" data-n="1">+</button><button class="add" data-a="lpAdd">' + t('הוספה') + '</button></span>' :
-        '<button class="plusbtn" data-a="stapleToggle" data-id="' + esc(s.id) + '" data-lp="stapleLP">+</button>';
+        '<button class="plusbtn" style="width:auto;padding:0 12px;font-size:14px;font-weight:800" data-a="stapleToggle" data-id="' + esc(s.id) + '" data-lp="stapleLP">' + t('נגמר +') + '</button>';
     return '<div class="row' + (on ? '" style="opacity:.6' : '') + '"><span style="font-size:24px">' + esc(s.emoji || catOf(F.SHOPCATS, s.category)[1]) + '</span><button class="grow" style="text-align:start" data-a="stapleEdit" data-id="' + esc(s.id) + '"><div class="t" style="font-weight:700">' + esc(s.name) + '</div><div class="s">' + esc([s.qty, F.placesOf ? F.placesOf(s).join(' / ') : ''].filter(Boolean).join(' · ')) + '</div></button>' + right + '</div>';
   }).join('') : '<div class="empty">' + (q ? t('לא מצאתי.') : t('עוד אין קבועים.')) + '</div>') + '</div>';
   h += '<button class="btn wh" data-a="stapleNew">+ ' + t('קבוע חדש') + '</button>';

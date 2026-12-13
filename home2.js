@@ -41,9 +41,9 @@
     'html,body{overflow-x:hidden;overscroll-behavior-x:none}',
     'body{touch-action:pan-y}.chips.scroll,.scroll{touch-action:pan-x pan-y}',
     '#app{overflow-x:clip}',
-    '.catrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1.5px dashed var(--dash)}.catrow:first-child{border-top:0}',
-    '.catrow .ce{width:54px;flex:none;text-align:center;font-size:20px;padding:8px 4px}.catrow .cn{flex:1;min-width:0;padding:9px 11px}',
-    '.catrow.off .ce,.catrow.off .cn{opacity:.4}'
+    '.cedrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1.5px dashed var(--dash)}.cedrow:first-child{border-top:0}',
+    '.cedrow .ce{width:54px;flex:none;text-align:center;font-size:20px;padding:8px 4px}.cedrow .cn{flex:1;min-width:0;padding:9px 11px}',
+    '.cedrow.off .ce,.cedrow.off .cn{opacity:.4}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -223,7 +223,7 @@
     h += '<div class="hint">' + t('משנים שם או אימוג׳י ישר בשורה. המתג מסתיר קטגוריה מהבחירה (הוצאות ישנות נשארות איתה). משותף לשניכם.') + '</div><div class="card" id="catRows">';
     h += F.CATS.map(function (c) {
       var off = hid.indexOf(c[0]) >= 0;
-      return '<div class="catrow' + (off ? ' off' : '') + '" data-id="' + esc(c[0]) + '"><input class="ce" value="' + esc(c[1]) + '" aria-label="emoji"><input class="cn" value="' + esc(t(c[2])) + '">' + (c[0] === 'other' ? '<span style="width:52px"></span>' : '<button class="toggle' + (off ? '' : ' on') + '" data-a="catVis" aria-label="' + t('להציג') + '"></button>') + '</div>';
+      return '<div class="cedrow' + (off ? ' off' : '') + '" data-id="' + esc(c[0]) + '"><input class="ce" value="' + esc(c[1]) + '" aria-label="emoji"><input class="cn" value="' + esc(t(c[2])) + '">' + (c[0] === 'other' ? '<span style="width:52px"></span>' : '<button class="toggle' + (off ? '' : ' on') + '" data-a="catVis" aria-label="' + t('להציג') + '"></button>') + '</div>';
     }).join('') + '</div>';
     h += '<button class="btn wh" data-a="catNew">＋ ' + t('קטגוריה חדשה') + '</button>';
     var box = document.createElement('div'); box.className = 'scrim'; box.style.zIndex = 45; box.id = 'catsBox'; box.innerHTML = '<div class="sheet">' + h + '</div>';
@@ -232,11 +232,11 @@
   Object.assign(F.A, {
     catsManage: function () { F.catsManage(); },
     catsClose: function () { var b = $('catsBox'); if (b) b.remove(); },
-    catVis: function (el) { el.classList.toggle('on'); el.closest('.catrow').classList.toggle('off', !el.classList.contains('on')); },
+    catVis: function (el) { el.classList.toggle('on'); el.closest('.cedrow').classList.toggle('off', !el.classList.contains('on')); },
     catsSave: function () {
       var base = {}; F.BASE_CATS.forEach(function (c) { base[c[0]] = c; });
       var custom = (F.ss('customCats', []) || []).slice(), ov = {}, hid = [];
-      [].forEach.call(document.querySelectorAll('#catRows .catrow'), function (r) {
+      [].forEach.call(document.querySelectorAll('#catRows .cedrow'), function (r) {
         var id = r.getAttribute('data-id'), e = r.querySelector('.ce').value.trim(), n = r.querySelector('.cn').value.trim(), tg = r.querySelector('.toggle');
         if (tg && !tg.classList.contains('on')) hid.push(id);
         var b = base[id];
