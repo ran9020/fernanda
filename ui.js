@@ -95,7 +95,7 @@ F.taskForm = function (x, preset) {
   var tCustom = f.time && !tOpts.some(function (o) { return o[0] === f.time; });
   h += '<div class="lbl">⏰ ' + t('שעה') + '</div>' + chips('timeC', tOpts.concat([['__', '🕐 ' + t('אחרת')]]), tCustom ? '__' : f.time) + '<input type="time" name="time" class="field' + (tCustom ? '' : ' hide') + '" value="' + esc(f.time) + '" style="max-width:100%">';
   h += '<div class="hint">' + t('עם שעה, פרננדה שולחת פוש (אם הפוש מופעל בהגדרות).') + '</div>';
-  h += '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('repeat', [['', t('לא')], ['day', t('כל יום')], ['week', t('כל שבוע')], ['month', t('כל חודש')]], f.repeat);
+  h += '<div class="lbl">🔁 ' + t('חוזרת') + '</div>' + chips('repeat', [['', t('לא')], ['day', t('כל יום')], ['week', t('כל שבוע')], ['week2', t('כל שבועיים')], ['month', t('כל חודש')], ['month2', t('כל חודשיים')], ['month3', t('כל 3 חודשים')]], f.repeat);
   h += '<div class="lbl">' + t('הערה') + '</div><textarea name="note" rows="2">' + esc(x ? x.note : '') + '</textarea>';
   f.files = (x && x.files ? x.files.slice() : []);
   h += F.filesBlock(f.files);

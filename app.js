@@ -184,8 +184,9 @@ function taskSort(a, b) {
 F.taskSort = taskSort;
 F.nextDue = function (due, rep) {
   var base = due && due > todayStr() ? due : (due || todayStr());
-  var n = rep === 'day' ? addDays(base, 1) : rep === 'week' ? addDays(base, 7) : rep === 'month' ? addMonths(base, 1) : '';
-  while (n && n < todayStr()) n = rep === 'day' ? addDays(n, 1) : rep === 'week' ? addDays(n, 7) : addMonths(n, 1);
+  var step = function (d) { return rep === 'day' ? addDays(d, 1) : rep === 'week' ? addDays(d, 7) : rep === 'week2' ? addDays(d, 14) : rep === 'month' ? addMonths(d, 1) : rep === 'month2' ? addMonths(d, 2) : rep === 'month3' ? addMonths(d, 3) : ''; };
+  var n = step(base);
+  while (n && n < todayStr()) n = step(n);
   return n;
 };
 F.setMeta = function (gid, time, repeat, files) {

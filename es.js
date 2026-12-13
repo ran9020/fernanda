@@ -1,5 +1,9 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"כל שבועיים": "Cada dos semanas",
+"כל חודשיים": "Cada dos meses",
+"כל 3 חודשים": "Cada 3 meses",
+
 "חיפוש": "Buscar",
 "מה להוסיף? חלב · הוצאה 50 פיצה · תזכירי לי מחר ב־9": "¿Qué agrego? \"leche\" · \"gasto 50 pizza\" · \"tarea llamar mañana\"",
 "אולי נגמר?": "¿Se habrá acabado?",

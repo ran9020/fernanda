@@ -93,7 +93,9 @@ F.runPlanImport = function () {
     var r = Object.assign({}, x.o.row);
     if (!r.id) r.id = uid() + 'p';
     if (x.o.book === 'shared' && x.o.tab === 'expenses') { r.shares = shareOf(r); r.mode = r.mode || 'equal'; r.paidBy = r.paidBy || me; r.createdBy = me; r.createdAt = now; }
-    if (r.amountILS == null) r.amountILS = num(r.amount);
+    Object.keys(r).forEach(function (k) { if (r[k] === '@me') r[k] = me; });
+    if (x.o.tab === 'tasks') { r.createdBy = r.createdBy || me; r.done = false; }
+    else if (r.amountILS == null) r.amountILS = num(r.amount);
     (adds[x.o.book][x.o.tab] = adds[x.o.book][x.o.tab] || []).push(r);
   });
   var jobs = [];
