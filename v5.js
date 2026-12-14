@@ -114,3 +114,47 @@
     return r;
   };
 })();
+
+/* ---------- paste in the add sheet: a screenshot becomes an expense, text goes into the line ---------- */
+(function () {
+  var _as = F.addSheet;
+  F.addSheet = function () {
+    var r = _as.apply(this, arguments);
+    var imp = document.querySelector('#sheet #anyFile'); var lab = imp && imp.closest('label');
+    if (lab && !document.querySelector('#sheet [data-a=addPaste]')) {
+      var g = document.createElement('div'); g.className = 'grid2'; g.style.marginTop = '12px';
+      lab.parentNode.insertBefore(g, lab);
+      g.innerHTML = '<button class="btn wh" style="margin:0" data-a="addPaste">📋 ' + t('הדבקה') + '</button>';
+      lab.style.margin = '0'; g.appendChild(lab);
+    }
+    return r;
+  };
+  var useImage = function (blob) {
+    F.close();
+    if (F.members().length > 1 && store.get('fer.expScope') !== 'priv') F.expenseForm(null); else F.moneyForm(null, 'expense');
+    setTimeout(function () { F.readReceipt(new File([blob], 'screenshot.png', { type: blob.type || 'image/png' }), true); }, 150);
+  };
+  var useText = function (txt) {
+    txt = String(txt || '').trim();
+    if (!txt) { F.toast(t('הלוח ריק. מעתיקים צילום מסך או טקסט ואז מדביקים')); return; }
+    var q = $('quickQ'); if (!q) return;
+    q.value = txt.replace(/\s*\n\s*/g, ', ').slice(0, 300); q.focus(); q.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  F.A.addPaste = function () {
+    var fail = function () { F.toast(t('אין גישה ללוח. לחיצה ארוכה בשורה למעלה ← הדבקה')); var q = $('quickQ'); if (q) q.focus(); };
+    if (!navigator.clipboard) return fail();
+    (navigator.clipboard.read ? navigator.clipboard.read() : Promise.reject()).then(function (items) {
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i], img = (it.types || []).filter(function (x) { return /^image\//.test(x); })[0];
+        if (img) return it.getType(img).then(useImage);
+        if ((it.types || []).indexOf('text/plain') >= 0) return it.getType('text/plain').then(function (b) { return b.text(); }).then(useText);
+      }
+      useText('');
+    }).catch(function () { (navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(useText, fail); });
+  };
+  /* pasting a screenshot straight into the line works too */
+  document.addEventListener('paste', function (ev) {
+    if (ev.target.id !== 'quickQ') return; var cd = ev.clipboardData;
+    if (cd && cd.files && cd.files.length && /^image\//.test(cd.files[0].type)) { ev.preventDefault(); useImage(cd.files[0]); }
+  });
+})();

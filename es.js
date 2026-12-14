@@ -1,5 +1,7 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"אין גישה ללוח. לחיצה ארוכה בשורה למעלה ← הדבקה": "Sin acceso al portapapeles. Mantené apretada la línea de arriba → Pegar",
+
 "אין משימות": "No hay tareas",
 "אין רשומות החודש": "No hay registros este mes",
 "הגיפים שלי": "Mis GIFs",
