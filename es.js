@@ -1,5 +1,14 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"אין משימות": "No hay tareas",
+"אין רשומות החודש": "No hay registros este mes",
+"הגיפים שלי": "Mis GIFs",
+"בוואטסאפ: לחיצה ארוכה על GIF ← שמירה. אחר כך מוסיפים אותו מהגלריה. בחגיגות יופיעו בעיקר הגיפים שלך. נשמר בטלפון הזה.": "En WhatsApp: mantené apretado el GIF → Guardar. Después lo agregás desde la galería. En los festejos salen sobre todo los tuyos. Se guarda en este teléfono.",
+"מהגלריה": "De la galería",
+"קובץ גדול מדי (עד 8MB)": "Archivo muy grande (hasta 8MB)",
+"נוספו {n} ⭐": "Se agregaron {n} ⭐",
+"לא הצלחתי לשמור": "No pude guardar",
+
 "ב{m} הוצאנו יחד": "En {m} gastamos juntos",
 "בלי שכירות וחשבונות · עם הכול {a}": "Sin alquiler ni cuentas · con todo {a}",
 
