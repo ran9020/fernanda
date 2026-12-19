@@ -1,5 +1,17 @@
 /* Spanish UI strings (rioplatense). Hebrew is the source. */
 window.ES = {
+"פרננדה שלי": "Mi Fernanda",
+"להחליף תמונה": "Cambiar imagen",
+"להעלות תמונה או סטיקר": "Subir imagen o sticker",
+"לחזור לאימוג׳י": "Volver al emoji",
+"רק אצלך. מופיעה בתוך האפליקציה, ואפשר לנסות גם כאייקון:": "Solo para vos. Aparece en la app, y se puede probar como ícono:",
+"1. למחוק את פרננדה ממסך הבית.": "1. Borrá Fernanda de la pantalla de inicio.",
+"2. לפתוח את הלינק בספארי ולהיכנס.": "2. Abrí el link en Safari e iniciá sesión.",
+"3. שיתוף ← הוספה למסך הבית.": "3. Compartir → Agregar a inicio.",
+"4. בהגדרות ← התראות, להפעיל שוב פוש (התקנה חדשה צריכה אישור חדש).": "4. En Ajustes → Notificaciones, activá de nuevo el push (una instalación nueva pide permiso de nuevo).",
+"אם האייקון נשאר הרגיל, אייפון לא קיבל אותו. בתוך האפליקציה התמונה תעבוד בכל מקרה.": "Si el ícono sigue igual, el iPhone no lo aceptó. Dentro de la app la imagen funciona igual.",
+"לא הצלחתי לקרוא את התמונה": "No pude leer la imagen",
+
 "אין גישה ללוח. לחיצה ארוכה בשורה למעלה ← הדבקה": "Sin acceso al portapapeles. Mantené apretada la línea de arriba → Pegar",
 
 "אין משימות": "No hay tareas",

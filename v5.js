@@ -158,3 +158,72 @@
     if (cd && cd.files && cd.files.length && /^image\//.test(cd.files[0].type)) { ev.preventDefault(); useImage(cd.files[0]); }
   });
 })();
+
+/* ---------- "my Fernanda": each user can set their own picture (in-app, and a try at the home-screen icon) ---------- */
+(function () {
+  F.ferPic = function () { return S.priv ? F.ps('ferPic', '') || '' : store.get('fer.pic') || ''; };
+  var shrink = function (file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var n = 180, c = document.createElement('canvas'); c.width = n; c.height = n; var x = c.getContext('2d');
+        x.fillStyle = '#FDF3E7'; x.fillRect(0, 0, n, n);
+        var s = Math.min(img.width, img.height), sx = (img.width - s) / 2, sy = (img.height - s) / 2;
+        x.drawImage(img, sx, sy, s, s, 0, 0, n, n); URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error('img')); };
+      img.src = url;
+    });
+  };
+  /* home-screen icon: point the touch icon and the manifest at the user's picture */
+  var _ai = F.applyIcon;
+  F.applyIcon = function () {
+    var p = F.ferPic();
+    if (!p) return _ai ? _ai.apply(this, arguments) : null;
+    var l = document.querySelector('link[rel=apple-touch-icon]'); if (l) l.href = p;
+    try {
+      var m = { name: 'Fernanda', short_name: 'Fernanda', start_url: location.pathname, display: 'standalone', background_color: '#FDF3E7', theme_color: '#9D2E37', icons: [{ src: p, sizes: '180x180', type: 'image/jpeg', purpose: 'any' }] };
+      var ml = document.querySelector('link[rel=manifest]'); if (ml) ml.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
+    } catch (e) {}
+  };
+  F.ferPicSheet = function () {
+    S.form = { kind: 'ferpic' };
+    var p = F.ferPic();
+    var h = head('🖼️ ' + t('פרננדה שלי'), false);
+    h += '<div style="text-align:center;margin:8px 0 14px">' + (p ? '<img src="' + p + '" alt="" style="width:120px;height:120px;border-radius:28px;border:2.5px solid var(--ink);object-fit:cover">' : '<div style="font-size:72px">' + esc(F.ferEmoji()) + '</div>') + '</div>';
+    h += '<label class="btn" style="cursor:pointer">📷 ' + (p ? t('להחליף תמונה') : t('להעלות תמונה או סטיקר')) + '<input type="file" id="ferPicFile" accept="image/*" style="display:none"></label>';
+    if (p) h += '<button class="btn wh" data-a="ferPicDel">' + t('לחזור לאימוג׳י') + '</button>';
+    h += '<div class="hint">' + t('רק אצלך. מופיעה בתוך האפליקציה, ואפשר לנסות גם כאייקון:') + '</div>';
+    h += '<div class="card" style="font-size:14px;line-height:1.7">' + t('1. למחוק את פרננדה ממסך הבית.') + '<br>' + t('2. לפתוח את הלינק בספארי ולהיכנס.') + '<br>' + t('3. שיתוף ← הוספה למסך הבית.') + '<br>' + t('4. בהגדרות ← התראות, להפעיל שוב פוש (התקנה חדשה צריכה אישור חדש).') + '</div>';
+    h += '<div class="hint">' + t('אם האייקון נשאר הרגיל, אייפון לא קיבל אותו. בתוך האפליקציה התמונה תעבוד בכל מקרה.') + '</div>';
+    F.sheet(h);
+  };
+  F.A.ferPicSheet = function () { F.ferPicSheet(); };
+  F.A.ferPicDel = function () { F.run(F.setSet(S.priv, 'ferPic', '')).then(function () { store.del ? store.del('fer.pic') : store.set('fer.pic', ''); location.reload(); }).catch(function () {}); };
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id !== 'ferPicFile') return; var f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    shrink(f).then(function (d) {
+      store.set('fer.pic', d);
+      return F.run(F.setSet(S.priv, 'ferPic', d), t('נשמר ✓')).then(function () { F.applyIcon(); F.ferPicSheet(); });
+    }).catch(function () { F.toast(t('לא הצלחתי לקרוא את התמונה')); });
+  });
+  /* settings: a row under "me & home" */
+  var _sr = F.setRows;
+  if (_sr) F.setRows = function () {
+    var R = _sr.apply(this, arguments), p = F.ferPic();
+    (R.groups.me = R.groups.me || []).unshift('<button class="row" style="width:100%" data-a="ferPicSheet"><span class="grow" style="text-align:start">🖼️ ' + t('פרננדה שלי') + '</span>' + (p ? '<img src="' + p + '" alt="" style="width:30px;height:30px;border-radius:8px;border:2px solid var(--ink);object-fit:cover">' : '<span>' + esc(F.ferEmoji()) + '</span>') + '<span class="muted">›</span></button>');
+    return R;
+  };
+  /* celebrations without a GIF show the picture instead of the emoji */
+  var _cel = F.celebrate;
+  F.celebrate = function () {
+    var r = _cel.apply(this, arguments), p = F.ferPic(), big = document.querySelector('#celebrate .box .big-e');
+    if (p && big) big.innerHTML = '<img src="' + p + '" alt="" style="width:110px;height:110px;border-radius:26px;border:2.5px solid var(--ink);object-fit:cover">';
+    return r;
+  };
+  /* apply as early as possible (before "Add to Home Screen") and again once the private book is loaded */
+  try { F.applyIcon(); } catch (e) {}
+  var _as = F.afterSync;
+  F.afterSync = function () { var r = _as ? _as.apply(this, arguments) : null; try { var p = F.ps('ferPic', ''); if (p && p !== store.get('fer.pic')) store.set('fer.pic', p); F.applyIcon(); } catch (e) {} return r; };
+})();
