@@ -468,6 +468,7 @@ window.ES = {
 "הערה (ביט, העברה…)": "Nota (transferencia, Mercado Pago…)",
 "העתקת קישור": "Copiar link",
 "הפרופיל שלי": "Mi perfil",
+"צבע רקע לאייקון": "Color de fondo del ícono",
 "הצטרפות לפרננדה 💁🏻‍♀️": "Sumate a Fernanda 💁🏻‍♀️",
 "הקבועים": "Los fijos",
 "הקישור לא נראה נכון": "El link no parece correcto",
