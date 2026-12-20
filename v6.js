@@ -158,7 +158,9 @@
   F.applyIcon = function () {
     var k = cur(), l = document.querySelector('link[rel=apple-touch-icon]');
     if (l) l.setAttribute('href', k === 'burgundy' ? 'icon-180.png' : 'icon-' + k + '-180.png');
-    var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href') !== 'manifest.webmanifest') ml.setAttribute('href', 'manifest.webmanifest');
+    /* iPhone takes the home-screen icon from the manifest when it has one, so each icon has its own manifest file */
+    var mf = k === 'burgundy' ? 'manifest.webmanifest' : 'manifest-' + k + '.webmanifest';
+    var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href') !== mf) ml.setAttribute('href', mf);
   };
   var _icon = F.A.icon;
   F.A.icon = function (el) {
@@ -179,6 +181,8 @@
       if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
       if (PETS[v]) { var s = b.querySelector('span'), want = sw(v); if (s && s.getAttribute('data-bg') !== want) { s.setAttribute('data-bg', want); s.style.background = want; } }
     });
+    var fp = document.querySelector('#sheet [data-a=ferPicSheet]'), fr = fp && (fp.closest('.row') || fp);
+    if (fr && fr.parentNode) fr.parentNode.removeChild(fr);
     var ex = document.getElementById('v6bg');
     if (!p) { if (ex) ex.remove(); return; }
     var b0 = bgOf(p), html = '<span class="grow">🖌️ ' + esc(t('צבע רקע לאייקון')) + '</span><div class="chips">' + BG.map(function (c) { return '<button class="chip' + (c[0] === b0 ? ' on' : '') + '" data-a="iconBg" data-v="' + c[0] + '" aria-label="' + c[0] + '" style="padding:3px"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:' + c[1] + ';vertical-align:middle"></span></button>'; }).join('') + '</div>';

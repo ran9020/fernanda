@@ -1,0 +1,28 @@
+{
+ "name": "Fernanda",
+ "short_name": "Fernanda",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F6EFE4",
+ "theme_color": "#F6EFE4",
+ "lang": "he",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "icon-sunny-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-sunny-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-sunny-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
