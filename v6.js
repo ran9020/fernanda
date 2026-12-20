@@ -15,8 +15,6 @@
     ':root{--bg:#F6EFE4;--ink:#2B211E;--bur:#8E2B33;--yel:#F2CF5B;--mint:#B9CC8A;--mintS:#DDE6C4;--teal:#7FA7D6;--sky:#C3D7F0;--peach:#F3C6D6;--ora:#E9B48F;--sand:#EADFCF;--muted:#8C7D74;--dash:#EFE5D7;' +
     '--b:1px solid rgba(43,33,30,.10);--sh:none;--card:#FFFBF5;--soft:#EADFCF;--ease:cubic-bezier(.2,.9,.3,1.15)}' +
     'html,body{background:var(--bg)}' +
-    '.h-font,.title,.logo,.tile .tb,.big,.login .name{font-family:"Frank Ruhl Libre",Georgia,serif!important;font-weight:500!important;letter-spacing:-.01em}' +
-    '.logo{direction:ltr}.title{font-size:30px}' +
     /* surfaces */
     '.card,.hero,.debt,.mbox,.ag,.agenda .ag{border:0!important;box-shadow:none!important;border-radius:24px}' +
     '.card{background:var(--card)}' +
@@ -53,13 +51,15 @@
     '.board.editing .tile{outline:1.5px dashed rgba(43,33,30,.35);outline-offset:-1px}' +
     '.habit{border:0!important;box-shadow:none!important}' +
     /* tab bar */
-    '.tabbar{background:var(--ink);border-radius:999px;height:64px;box-shadow:0 10px 30px rgba(43,33,30,.18)}' +
+    '.tabbar{background:var(--ink);box-shadow:0 10px 30px rgba(43,33,30,.18)}' +
+    '@media (max-width:959px){.tabbar{border-radius:999px;height:64px}.tabbar .plus{transform:translateY(-16px)!important}.tabbar .plus:active{transform:translateY(-16px) scale(.9)!important}}' +
+    '@media (min-width:960px){.tabbar{border-radius:32px}.tabbar .plus{transform:none!important}.tabbar button.on::after{bottom:10px}}' +
     '.tabbar button{color:#CBBFB3;font-size:10.5px}.tabbar button.on{color:#fff;font-weight:500}' +
     '.tabbar button .i{display:flex;justify-content:center;margin-bottom:2px;transition:transform .25s var(--ease)}.tabbar button .i svg{width:22px;height:22px}' +
     '.tabbar button.on .i{transform:translateY(-2px)}' +
     '.tabbar button.on::after{content:"";position:absolute;bottom:7px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--yel)}' +
-    '.tabbar .plus{border:0!important;box-shadow:0 6px 16px rgba(142,43,51,.35)!important;background:var(--bur);color:#fff;border-radius:50%;transform:translateY(-16px);width:58px;height:58px;transition:transform .25s var(--ease)}' +
-    '.tabbar .plus svg{width:26px;height:26px}.tabbar .plus:active{transform:translateY(-16px) scale(.9) rotate(90deg)}' +
+    '.tabbar .plus{border:0!important;box-shadow:0 6px 16px rgba(142,43,51,.35)!important;background:var(--bur);color:#fff;border-radius:50%;width:58px;height:58px;transition:transform .25s var(--ease)}' +
+    '.tabbar .plus svg{width:26px;height:26px}' +
     '.tbadge{background:var(--yel)}' +
     /* sheets, toast, celebrate */
     '.scrim{background:rgba(43,33,30,.35);animation:fade .2s}' +
@@ -106,9 +106,6 @@
   window.addEventListener('load', keepLast);
   try { new MutationObserver(keepLast).observe(document.head, { childList: true }); } catch (e) {}
 
-  var fl = document.createElement('link'); fl.rel = 'stylesheet';
-  fl.href = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&display=swap';
-  document.head.insertBefore(fl, document.head.firstChild);
 
   /* tab bar icons (simple line drawings, our own) */
   var P = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
@@ -158,6 +155,11 @@
   /* old single-color keys from the first pet version */
   if (PETS[cur()]) store.set('fer.icon', cur() + '-' + PETS[cur()]);
 
+  F.applyIcon = function () {
+    var k = cur(), l = document.querySelector('link[rel=apple-touch-icon]');
+    if (l) l.setAttribute('href', k === 'burgundy' ? 'icon-180.png' : 'icon-' + k + '-180.png');
+    var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href') !== 'manifest.webmanifest') ml.setAttribute('href', 'manifest.webmanifest');
+  };
   var _icon = F.A.icon;
   F.A.icon = function (el) {
     var v = el.getAttribute('data-v');
