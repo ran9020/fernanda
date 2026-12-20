@@ -157,9 +157,9 @@
 
   F.applyIcon = function () {
     var k = cur(), l = document.querySelector('link[rel=apple-touch-icon]');
-    if (l) l.setAttribute('href', k === 'burgundy' ? 'icon-180.png' : 'icon-' + k + '-180.png');
+    if (l) l.setAttribute('href', k === 'burgundy' ? 'icon-180.png' : 'icon-' + k + '-512.png?v=47');
     /* iPhone takes the home-screen icon from the manifest when it has one, so each icon has its own manifest file */
-    var mf = k === 'burgundy' ? 'manifest.webmanifest' : 'manifest-' + k + '.webmanifest';
+    var mf = k === 'burgundy' ? 'manifest.webmanifest' : 'manifest-' + k + '.webmanifest?v=47';
     var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href') !== mf) ml.setAttribute('href', mf);
   };
   var _icon = F.A.icon;
