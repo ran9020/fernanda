@@ -186,28 +186,27 @@ function tgTidy_(s) { s = String(s).replace(/\s{2,}/g, ' ').replace(/^[\s,:\-]+|
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 5000);
   };
 
-  /* ---------- duplicate expense warning ---------- */
-  F.findDup = function (amount, date, desc, skipId) {
-    var key = F.shopKey ? F.shopKey(desc) : String(desc || '').toLowerCase(), hits = [];
-    var look = function (r, full, who) {
-      if (String(r.id) === String(skipId)) return;
-      if (Math.abs(dd(r.date, date)) > 1) return;
-      if (Math.abs(num(full) - amount) > Math.max(1, amount * 0.01)) return;
-      var k2 = F.shopKey ? F.shopKey(r.desc) : String(r.desc || '').toLowerCase();
-      if (key && k2 && key !== k2 && key.indexOf(k2) < 0 && k2.indexOf(key) < 0) return;
-      hits.push({ r: r, who: who });
-    };
-    if (S.shared) S.shared.live('expenses').forEach(function (e) { look(e, e.amount, e.createdBy || e.paidBy); });
-    if (S.priv) S.priv.live('money').forEach(function (m) { if ((m.kind || 'expense') === 'expense') look(m, m.amount, F.me()); });
-    return hits[0];
+  /* ---------- duplicate expense warning ----------
+     v2.js compares with the list being saved to (F.findDup). This one looks in the other list:
+     a shared expense already written as private, or the other way round. Needs its own name, or it replaces the one in v2.js */
+  F.findDupOther = function (shared, amount, cur, date, desc) {
+    var key = F.shopKey ? F.shopKey(desc) : String(desc || '').trim().toLowerCase(); if (!key) return null;
+    var list = shared ? (S.priv ? S.priv.live('money').filter(function (m) { return (m.kind || 'expense') === 'expense'; }) : []) : (S.shared ? S.shared.live('expenses') : []);
+    return list.filter(function (r) {
+      var k2 = F.shopKey ? F.shopKey(r.desc) : String(r.desc || '').trim().toLowerCase();
+      return k2 && (key === k2 || key.indexOf(k2) >= 0 || k2.indexOf(key) >= 0) && (r.currency || 'ILS') === cur && Math.abs(dd(r.date, date)) <= 1 && Math.abs(num(r.amount) - amount) < 0.01;
+    })[0] || null;
   };
   var guard = function (orig, isShared) {
     return function () {
       var f = S.form || {}, editing = isShared ? f.e : f.m;
-      if (!editing && !f._dupOk) {
-        var amount = num(fv('amount')), date = fv('date') || todayStr(), desc = fv('desc');
-        var d = amount > 0 && F.findDup(amount, date, desc);
-        if (d && !confirm(tf('נראה שזה כבר רשום: {d} · {a} · {t} (רשם/ה: {w}). לשמור בכל זאת?', { d: d.r.desc || '', a: money(num(d.r.amount), d.r.currency || 'ILS'), t: F.dateLabel ? F.dateLabel(d.r.date) : d.r.date, w: F.member(d.who).name || '' }))) return;
+      if (!editing && !f._dupOk && (isShared || f.mk === 'expense')) {
+        var amount = num(fv('amount')), date = fv('date') || todayStr();
+        var d = amount > 0 && F.findDupOther(isShared, amount, fv('currency') || 'ILS', date, fv('desc'));
+        if (d) {
+          if (!confirm(tf('נראה שזה כבר רשום: {d} · {a} · {t} (רשם/ה: {w}). לשמור בכל זאת?', { d: d.desc || '', a: money(num(d.amount), d.currency || 'ILS'), t: F.dateLabel ? F.dateLabel(d.date) : d.date, w: F.member(isShared ? F.me() : d.createdBy || d.paidBy).name || '' }))) return;
+          f._dupOk = true;
+        }
       }
       return orig.apply(this, arguments);
     };
