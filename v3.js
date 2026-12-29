@@ -77,7 +77,7 @@
   /* ======================= view before edit ======================= */
   var E = {}; ['expEdit', 'moneyEdit', 'taskEdit', 'shopEdit', 'stapleEdit', 'remEdit'].forEach(function (k) { E[k] = F.A[k]; });
   var vrow = function (k, v) { return v ? '<div class="vrow"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>' : ''; };
-  var catNames = function (c, list) { return (F.catIds ? F.catIds(c) : [c]).filter(Boolean).map(function (k) { var x = catOf(list, k); return esc(x[1] + ' ' + t(x[2])); }).join(' · '); };
+  var catNames = function (c, list) { return (F.catIds ? F.catIds(c) : [c]).filter(Boolean).map(function (k) { var x = catOf(list, k); return (F.picCat ? F.picCat(k, list, 24) : esc(x[1])) + ' ' + esc(t(x[2])); }).join(' · '); };
   var dateFull = function (d) { if (!d) return ''; var x = new Date(d + 'T12:00:00'); return esc((F.dateLabel ? F.dateLabel(d) : d) + ' · ' + x.getDate() + '.' + (x.getMonth() + 1) + '.' + x.getFullYear()); };
   var REP = { day: 'כל יום', week: 'כל שבוע', week2: 'כל שבועיים', month: 'כל חודש', month2: 'כל חודשיים', month3: 'כל 3 חודשים' };
   F.viewSheet = function (o) {
@@ -189,7 +189,7 @@
   };
   F.A.inbox = function () {
     var rows = F.inboxRows(); S.form = { kind: 'inbox' };
-    F.sheet(head('👀 ' + t('מה חדש'), false) + (rows ? '<div class="card">' + rows + '</div><button class="btn" data-a="seenAll">✓ ' + t('ראיתי הכול') + '</button>' : '<div class="emptyx"><div class="f">' + esc(F.ferEmoji ? F.ferEmoji() : '💁🏻‍♀️') + '</div><p>' + t('אין חדש. שקט פה.') + '</p></div>'));
+    F.sheet(head('👀 ' + t('מה חדש'), false) + (rows ? '<div class="card">' + rows + '</div><button class="btn" data-a="seenAll">✓ ' + t('ראיתי הכול') + '</button>' : '<div class="emptyx"><div class="f">' + F.ferFace(56) + '</div><p>' + t('אין חדש. שקט פה.') + '</p></div>'));
   };
   var _seen = F.A.seenAll;
   F.A.seenAll = function () { var r = _seen ? _seen.apply(this, arguments) : null; if (S.form && S.form.kind === 'inbox') F.close(); F.render(); return r; };
@@ -407,7 +407,7 @@
     if (!cfg) return;
     [].forEach.call(app.querySelectorAll('.empty'), function (e) {
       if (e.getAttribute('data-x')) return; e.setAttribute('data-x', 1);
-      e.outerHTML = '<div class="emptyx"><div class="f">' + esc(F.ferEmoji ? F.ferEmoji() : '💁🏻‍♀️') + '</div><p>' + esc(t(cfg[0])) + '</p><button class="btn" style="width:auto;padding:0 18px;margin:0 auto" data-a="' + cfg[2] + '">' + esc(cfg[1]) + '</button></div>';
+      e.outerHTML = '<div class="emptyx"><div class="f">' + F.ferFace(56) + '</div><p>' + esc(t(cfg[0])) + '</p><button class="btn" style="width:auto;padding:0 18px;margin:0 auto" data-a="' + cfg[2] + '">' + esc(cfg[1]) + '</button></div>';
     });
   };
 

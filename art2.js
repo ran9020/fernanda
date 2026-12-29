@@ -40,6 +40,7 @@ Object.assign(IC, {
   cake: '<path d="M6 22q0-4 4-4h20q4 0 4 4v13H6z" fill="#EDAFC5"/><path d="M6 23q0-5 4-5h20q4 0 4 5-2 4-5 1-3 4-6 0-3 4-6 0-3 4-6 0-3 3-5-1z" fill="#FFFBF5"/><rect x="18.500" y="9" width="3" height="9" fill="#8FB4E3"/><path d="M20 2q4 5 0 7-4-2 0-7z" fill="#F0925A"/><rect x="3" y="34" width="34" height="3" rx="1.500" fill="#B98358"/>',
   heart: '<path d="M20 35Q4 24 5 14q2-8 9-7 4 1 6 5 2-4 6-5 7-1 9 7 1 10-15 21z" fill="#D9534A"/><path d="M11 12q-3 2-2 6" fill="none" stroke="#F4A79F" stroke-width="2.500" stroke-linecap="round"/>',
   star: '<path d="M20 4l5 10.500 11 1.500-8 8 2 11.500-10-5.500-10 5.500 2-11.500-8-8 11-1.500z" fill="#F2CF5B"/>',
+  bulb: '<path d="M20 5q11 0 11 11 0 6-5 10v4H14v-4q-5-4-5-10Q9 5 20 5z" fill="#F2CF5B"/><path d="M14 31h12v3q0 2-2 2h-8q-2 0-2-2z" fill="#8C7D74"/><path d="M16 18l4 4 4-4M20 22v8" fill="none" stroke="#B98A22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   book: '<path d="M4 9q9-3 16 2 7-5 16-2v23q-9-3-16 2-7-5-16-2z" fill="#B5494F"/><path d="M6 7q8-2 14 3 6-5 14-3v22q-8-2-14 3-6-5-14-3z" fill="#FFFBF5"/><path d="M20 10v22" stroke="#D9CBB8" stroke-width="2"/><path d="M10 13q4-.5 6.500 1M10 18q4-.5 6.500 1M23.500 14q3-1.500 6.500-1M23.500 19q3-1.500 6.500-1" stroke="#8FB4E3" stroke-width="1.800" fill="none" stroke-linecap="round"/>'
 });
 

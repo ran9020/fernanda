@@ -1,0 +1,118 @@
+/* Fernanda · cups: the cups and bottles of the home as buttons in a habit, and a calmer habit sheet (needs home.js, forms.js) */
+'use strict';
+
+(function () {
+  Object.assign(window.ES || {}, { 'ציור': 'Dibujo', 'לבחור מהבית': 'De casa', 'כוס ירוקה': 'Taza verde', 'כוס זכוכית': 'Vaso de vidrio', 'בקבוק ירוק': 'Botella verde', 'בקבוק צהוב': 'Botella amarilla', 'כוס קפה': 'Taza de café', 'ספל מנומר': 'Taza leopardo', 'האימוג׳י': 'El emoji', 'מלא!': '¡Lleno!', 'עציץ': 'Planta', 'מה מתמלא': 'Qué se llena' });
+  var X = F.X, box = $('sheet'); if (!X || !box) return;
+
+  /* the everyday glass: smooth rim, arched facets, thick base */
+  var GLASS = '<path d="M11 12L20 124q1 8 9 8h42q8 0 9-8l9-112z" fill="#E3F0F5"/><path d="M14.500 52L20 124q1 8 9 8h42q8 0 9-8l5.500-72q-35 9-71 0z" fill="#A9D3E6"/>' +
+    '<path d="M15.500 66q7-16 15.500 0l4 54H21zM33 66q8.500-16 16 0v54H37zM51 66q7.500-16 16 0l-4 54H51zM69 66q8.500-16 15.500 0l-5.500 54H65z" fill="#C9E5F0"/>' +
+    '<path d="M20 122h60l-.500 4q-1 8-8.500 8H29q-7.500 0-8.500-8z" fill="#86B7CE"/><ellipse cx="50" cy="12" rx="39" ry="7" fill="#F6FBFD" stroke="#8FBACD" stroke-width="3"/><path d="M11 13L20 124q1 9 9 9h42q8 0 9-9l9-111" fill="none" stroke="#8FBACD" stroke-width="3" stroke-linejoin="round"/><path d="M20 26l1.500 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+  /* key: width and height of the drawing, name, usual amount */
+  var CUP = { cupr: [100, 98, 'כוס ירוקה', 180], tumb: [100, 137, 'כוס זכוכית', 300], botr: [56, 160, 'בקבוק ירוק', 745], botm: [56, 160, 'בקבוק צהוב', 500], lmug: [90, 96, 'ספל מנומר', 250], coffee: [40, 40, 'כוס קפה', 180] };
+  var draw = function (k, h) {
+    if (k === 'coffee') return X.pic('coffee', h);
+    var c = CUP[k]; if (!c) return ''; var w = Math.round(h * c[0] / c[1]);
+    if (k === 'tumb') return '<svg viewBox="0 0 100 137" width="' + w + '" height="' + h + '" aria-hidden="true">' + GLASS + '</svg>';
+    return '<svg viewBox="0 0 ' + c[0] + ' ' + c[1] + '" width="' + w + '" height="' + h + '" aria-hidden="true"><use href="#' + k + '" width="' + c[0] + '" height="' + c[1] + '"/></svg>';
+  };
+  /* this home's own cups and bottles, then the ones that suit anyone */
+  var mine = function () { return X.has('soda') || X.has('cupr'); };
+  var keys = function () { return (mine() ? ['cupr', 'tumb', 'botr', 'botm'] : X.has('leo') ? ['lmug', 'tumb', 'coffee'] : ['tumb', 'coffee']); };
+  /* a chosen drawing wins; without one, the name decides; '-' keeps the emoji */
+  var pick = function (q) {
+    if (!q || q.p === '-') return ''; if (q.p && CUP[q.p]) return q.p;
+    var n = String(q.n || '').toLowerCase(), v = num(q.v), own = mine();
+    if (/קפה|ספל|תה(\s|$)|café|coffee|taza|mug/.test(n)) return own ? 'cupr' : X.has('leo') ? 'lmug' : 'coffee';
+    if (/בקבוק|botella|bottle|סודה/.test(n)) return own ? (/צהוב|amarill/.test(n) || v === 500 ? 'botm' : 'botr') : '';
+    if (/כוס|vaso|glass/.test(n)) return 'tumb';
+    return '';
+  };
+  F.cupPic = function (q, h) { var k = pick(q); return k ? draw(k, h) : ''; };
+
+  var wet = function (h) { return F.isMl(h) || /כוס|ליטר|vaso|litro/i.test(h.unit || ''); };
+
+  /* ---------- a drink habit fills its own cup or bottle; everything else stays a plant ---------- */
+  var look = function (h) { return (F.getSet(S.priv, 'habArt', {}) || {})[h.id] || ''; };
+  F.habCup = function (h) {
+    if (!h || !wet(h)) return ''; var k = look(h); if (k === 'plant') return ''; if (CUP[k]) return k;
+    return (h.quick || []).map(pick).filter(Boolean)[0] || '';
+  };
+  var pic0 = F.habPic, nid = 0;
+  F.habPic = function (h, k) {
+    var c = F.habCup(h), C = CUP[c]; if (!c) return pic0.apply(this, arguments);
+    k = Math.max(0, Math.min(1, k || 0)); var s = Math.min(58 / C[0], 102 / C[1]), w = C[0] * s, H = C[1] * s, x = 30 - w / 2, y = 97 - H, id = 'cf' + (++nid), lv = 97 - H * k;
+    var d = c === 'coffee' ? '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" viewBox="0 0 40 40">' + IC.coffee + '</svg>' : c === 'tumb' ? '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" viewBox="0 0 100 137">' + GLASS + '</svg>' : '<use href="#' + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '"/>';
+    return '<ellipse cx="30" cy="96.500" rx="' + (w * .5).toFixed(1) + '" ry="2.500" fill="#2B211E" opacity=".12"/><g opacity=".26">' + d + '</g>' + (k > 0 ? '<clipPath id="' + id + '"><rect x="-10" y="' + lv.toFixed(1) + '" width="80" height="120"/></clipPath><g clip-path="url(#' + id + ')">' + d + '</g>' + (k < 1 ? '<path d="M' + (x + 1).toFixed(1) + ' ' + lv.toFixed(1) + 'h' + (w - 2).toFixed(1) + '" stroke="#5FA9CC" stroke-width="1.600" stroke-linecap="round"/>' : '') : '');
+  };
+
+  /* ---------- the habit sheet: its plant instead of the ring, the cups as they look at home ---------- */
+  var hs0 = F.habitSheet;
+  F.habitSheet = function (h) {
+    var r = hs0.apply(this, arguments), sh = box.querySelector('.sheet'), ring = sh && sh.querySelector('.ring'); if (!ring) return r;
+    var v = F.hval(h.id), g = num(h.goal) || 1, col = h.color || '#9ED7E6', st = sh.querySelector('.hstat'), d = document.createElement('div'); sh.classList.add('hsheet');
+    d.className = 'hhero'; d.style.setProperty('--c', col);
+    d.innerHTML = '<svg viewBox="0 -8 60 106" width="92" height="163" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><div class="grow"><div class="hv num">' + ring.querySelector('.hv').innerHTML + '</div><div class="hg">' + ring.querySelector('.hg').innerHTML + '</div><div class="hbar"><i style="width:' + Math.min(100, Math.round(v / g * 100)) + '%"></i></div></div>';
+    ring.parentNode.replaceChild(d, ring); if (st) { st.textContent = st.textContent.replace(/^✓\s*/, ''); d.querySelector('.grow').appendChild(st); }
+    var qs = (h.quick || []).filter(function (q) { return num(q.v) > 0 && (q.e || q.n); });
+    [].forEach.call(sh.querySelectorAll('.htile'), function (b, i) { var p = qs[i] && wet(h) ? F.cupPic(qs[i], 64) : '', e = b.querySelector('.e'); if (p && e) { e.innerHTML = p; e.classList.add('cup'); } });
+    [].forEach.call(sh.querySelectorAll('.hlinks button,.hlinkbtn'), function (b) { b.textContent = b.textContent.replace(/^(✏️|💡|↩️)\s*/, ''); });
+    [].forEach.call(sh.querySelectorAll('.wbars i'), function (b) { if (b.offsetHeight > 4 || b.style.height !== '4px') b.style.background = col; });
+    return r;
+  };
+
+  /* ---------- editing: the same drawings in the list, and a row to pick from ---------- */
+  var cu0 = F.contUI;
+  F.contUI = function () {
+    var r = cu0.apply(this, arguments), f = S.form, b = $('contBox'); if (!f || !b || !wet({ unit: F.curUnit() })) return r;
+    [].forEach.call(b.querySelectorAll('.cont'), function (e, i) { var p = F.cupPic(f.conts[i], 38), s = e.firstElementChild; if (p && s) { s.innerHTML = p; s.className = 'cupi'; } });
+    return r;
+  };
+  var hf0 = F.habitForm;
+  var lookRow = function () {
+    var e = $('lookRow'), f = S.form; if (!e || !f) return; var k = f.look || F.habCup(f.h) || 'plant';
+    e.innerHTML = ['plant'].concat(keys()).map(function (q) { return '<button type="button" data-a="lookPick" data-v="' + q + '" class="' + (q === k ? 'on' : '') + '" aria-pressed="' + (q === k) + '"><span>' + (q === 'plant' ? '<svg viewBox="0 -8 60 106" width="33" height="58" aria-hidden="true">' + ROOMS.plant(1, f.color, '#F0B9C6') + '</svg>' : draw(q, 58)) + '</span><small>' + t(q === 'plant' ? 'עציץ' : CUP[q][2]) + '</small></button>'; }).join('');
+  };
+  F.habitForm = function (h) {
+    var r = hf0.apply(this, arguments), b = $('contBox'); if (!h || !b || !wet(h)) return r;
+    b.insertAdjacentHTML('afterend', '<div class="lbl">' + t('מה מתמלא') + '</div><div class="cuprow" id="lookRow"></div>'); lookRow(); return r;
+  };
+  F.A.lookPick = function (el) { S.form.look = el.getAttribute('data-v'); lookRow(); };
+  var sh0 = F.saveHabit;
+  F.saveHabit = function () {
+    var f = S.form; if (f && f.h && f.look) { var m = Object.assign({}, F.getSet(S.priv, 'habArt', {}) || {}); m[f.h.id] = f.look; F.setSet(S.priv, 'habArt', m).catch(function () {}); }
+    return sh0.apply(this, arguments);
+  };
+  var cf0 = F.contForm, cur = null;
+  var row = function () {
+    var e = $('cupRow'); if (!e) return; var k = cur.p === '-' ? '' : pick({ p: cur.p, n: $('cN').value, v: F._contVals[F.wheelIdx('contWheel')] });
+    e.innerHTML = keys().map(function (q) { return '<button type="button" data-a="cupPick" data-v="' + q + '" class="' + (q === k ? 'on' : '') + '" aria-pressed="' + (q === k) + '"><span>' + draw(q, 58) + '</span><small>' + t(CUP[q][2]) + '</small></button>'; }).join('') + '<button type="button" data-a="cupPick" data-v="-" class="' + (k ? '' : 'on') + '" aria-pressed="' + !k + '"><span class="em">' + esc($('cE').value || '🥤') + '</span><small>' + t('האימוג׳י') + '</small></button>';
+  };
+  F.contForm = function (i) {
+    var c = i == null ? null : S.form.conts[i], r = cf0.apply(this, arguments), g = $('cE'); cur = { p: c ? c.p || '' : '-', isNew: !c };
+    if (!g || !wet({ unit: F.curUnit() })) { cur = null; return r; }
+    var d = document.createElement('div'); d.innerHTML = '<div class="lbl">' + t('ציור') + '</div><div class="cuprow" id="cupRow"></div>'; g = g.parentNode; g.parentNode.insertBefore(d, g.nextSibling);
+    $('cE').addEventListener('input', row); row(); return r;
+  };
+  F.A.cupPick = function (el) {
+    var k = el.getAttribute('data-v'), n = $('cN'), names = Object.keys(CUP).map(function (q) { return t(CUP[q][2]); }); cur.p = k;
+    if (k !== '-' && cur.isNew) {
+      if (!n.value.trim() || names.indexOf(n.value.trim()) >= 0) n.value = t(CUP[k][2]);
+      if (F.isMl({ unit: F.curUnit() })) { var w = $('contWheel'), j = F._contVals.indexOf(CUP[k][3]); if (w && j >= 0) w.scrollTop = j * 40; }
+    }
+    row();
+  };
+  var sv0 = F.A.contSave;
+  F.A.contSave = function (el) {
+    var i = el.getAttribute('data-i'), p = cur ? cur.p : null, r = sv0.apply(this, arguments), L = S.form && S.form.conts;
+    if (p != null && L) { L[i === '' ? L.length - 1 : Number(i)].p = p; F.contUI(); } cur = null; return r;
+  };
+  /* "another amount": quarter, half and three quarters of each cup */
+  var oa0 = F.otherAmount;
+  F.otherAmount = function (h) {
+    var r = oa0.apply(this, arguments), qs = (h.quick || []).filter(function (q) { return num(q.v) > 0; }).slice(0, 3);
+    [].forEach.call(document.querySelectorAll('#ovl [data-a=hFrac]'), function (b, i) { var q = qs[Math.floor(i / 3)], p = q && F.cupPic(q, 26); if (p) { b.classList.add('cupf'); b.innerHTML = p + '<span>' + ['¼', '½', '¾'][i % 3] + '</span>'; } });
+    return r;
+  };
+})();

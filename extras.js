@@ -469,14 +469,14 @@ F.summarySheet = function () {
   var tot = months.map(function (m) { return F.sumILS(F.sharedExp(m)); }), mx = Math.max.apply(null, tot.concat([1]));
   var h = head('📊 ' + t('סיכום משותף'), false);
   h += '<div class="card"><div class="card-h"><span class="h-font">' + t('חצי שנה אחרונה') + '</span></div><div style="display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:10px">' + months.map(function (m, i) {
-    return '<div style="flex:1;text-align:center;font-size:11px"><div class="num" style="font-weight:800;font-size:11px">' + (tot[i] ? money(tot[i], 'ILS', 0) : '') + '</div><div style="height:' + Math.max(3, tot[i] / mx * 100) + 'px;background:' + (m === mk ? 'var(--bur)' : 'var(--ora)') + ';border:2px solid var(--ink);border-radius:8px 8px 3px 3px;margin-top:3px"></div><div style="margin-top:4px">' + esc(F.monthName(m).split(' ')[0].slice(0, 3)) + '</div></div>';
+    return '<div style="flex:1;text-align:center;font-size:11px"><div class="num" style="font-weight:800;font-size:11px">' + (tot[i] ? money(tot[i], 'ILS', 0) : '') + '</div><div style="height:' + Math.max(3, tot[i] / mx * 100) + 'px;background:' + (m === mk ? 'var(--bur)' : 'var(--ora)') + ';border-radius:8px 8px 3px 3px;margin-top:3px"></div><div style="margin-top:4px">' + esc(F.monthName(m).split(' ')[0].slice(0, 3)) + '</div></div>';
   }).join('') + '</div></div>';
   var by = {}, prev = {}; F.sharedExp(mk).forEach(function (e) { F.catAdd(by, e.category, num(e.amountILS || e.amount)); });
   F.sharedExp(F.shiftMonth(mk, -1)).forEach(function (e) { F.catAdd(prev, e.category, num(e.amountILS || e.amount)); });
   var total = tot[5], cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
   h += '<div class="card"><div class="card-h"><span class="h-font">' + esc(F.monthName(mk)) + '</span><span class="pill">' + money(total, 'ILS', 0) + '</span></div>' + (cats.length ? cats.map(function (c) {
     var d = by[c] - (prev[c] || 0);
-    return '<div class="catrow"><div class="top2"><span>' + esc(F.catLabel(F.CATS, c)) + ' <span class="muted" style="font-size:12px">' + Math.round(by[c] / (total || 1) * 100) + '%</span></span><span class="num" style="font-weight:800">' + money(by[c], 'ILS', 0) + (prev[c] || by[c] ? ' <span style="font-size:11px;color:' + (d > 0 ? 'var(--bur)' : '#1d7a5f') + '">' + (d > 0 ? '▲' : '▼') + money(Math.abs(d), 'ILS', 0) + '</span>' : '') + '</span></div>' + F.bar(by[c] / (by[cats[0]] || 1) * 100) + '</div>';
+    return '<div class="catrow"><div class="top2"><span class="cl">' + (F.picCat ? F.picCat(c, F.CATS, 24) + ' ' + esc(t(catOf(F.CATS, c)[2])) : esc(F.catLabel(F.CATS, c))) + ' <span class="muted" style="font-size:12px">' + Math.round(by[c] / (total || 1) * 100) + '%</span></span><span class="num" style="font-weight:800">' + money(by[c], 'ILS', 0) + (prev[c] || by[c] ? ' <span style="font-size:11px;color:' + (d > 0 ? 'var(--bur)' : '#1d7a5f') + '">' + (d > 0 ? '▲' : '▼') + money(Math.abs(d), 'ILS', 0) + '</span>' : '') + '</span></div>' + F.bar(by[c] / (by[cats[0]] || 1) * 100) + '</div>';
   }).join('') : '<div class="empty">' + t('אין הוצאות בחודש הזה.') + '</div>') + '</div>';
   var paid = {}, share = {}; F.sharedExp(mk).forEach(function (e) { var pd = F.paidOf(e); Object.keys(pd).forEach(function (k) { paid[k] = (paid[k] || 0) + pd[k]; }); Object.keys(e.shares || {}).forEach(function (k) { share[k] = (share[k] || 0) + num(e.shares[k]); }); });
   h += '<div class="card"><div class="card-h"><span class="h-font">' + t('מי שילם ומה החלק') + '</span></div>' + F.members().map(function (m) {
@@ -492,7 +492,7 @@ F.catBudgetSheet = function () {
   var b = F.ps('catBudgets', {}) || {};
   S.form = { kind: 'catBudgets' };
   F.sheet(head('🎯 ' + t('תקציב לפי קטגוריה')) + '<div class="hint">' + t('בשקלים לחודש. ריק = בלי תקציב. כולל את החלק שלך במשותף.') + '</div><div class="card">' + F.CATS.map(function (c) {
-    return '<div class="row"><span class="grow">' + c[1] + ' ' + t(c[2]) + '</span><input name="cb_' + c[0] + '" inputmode="decimal" value="' + esc(b[c[0]] || '') + '" style="width:110px;padding:7px 10px;font-size:15px"></div>';
+    return '<label class="row cbud">' + (F.picCat ? F.picCat(c[0], F.CATS, 30) : c[1]) + '<span class="grow">' + esc(t(c[2])) + '</span><input name="cb_' + c[0] + '" inputmode="decimal" placeholder="₪" value="' + esc(b[c[0]] || '') + '"></label>';
   }).join('') + '</div>');
 };
 F.saveCatBudgets = function () { var o = {}; F.CATS.forEach(function (c) { var v = num(fv('cb_' + c[0])); if (v > 0) o[c[0]] = v; }); F.close(); F.run(setSet(S.priv, 'catBudgets', o), t('נשמר 🎯')).catch(function () {}); };

@@ -346,7 +346,7 @@ F.saveExpense = function () {
 F.settleForm = function (from, to, amt) {
   S.form = { kind: 'settle', from: from, to: to };
   var h = head(t('סגירת חשבון 🤝'), t('סגירה'));
-  h += '<p style="font-size:15px">' + esc(F.mname(from) + ' → ' + F.mname(to)) + '</p>';
+  h += '<p style="font-size:15px">' + esc(F.mname(from) + (F.lang === 'es' ? ' → ' : ' ← ') + F.mname(to)) + '</p>';
   h += '<div class="amount"><span class="h-font" style="font-size:28px">₪</span><input name="amount" inputmode="decimal" value="' + esc(amt) + '"></div>';
   h += '<input class="field" name="note" placeholder="' + t('הערה (ביט, העברה…)') + '">';
   F.sheet(h);
@@ -457,8 +457,8 @@ F.saveHabit = function () {
 };
 F.habitPick = function () {
   var hs = F.habits();
-  var html = head(t('איזה הרגל?'), false) + '<div class="menu">' + hs.map(function (h) { return '<button data-a="habitOpen" data-id="' + esc(h.id) + '" style="background:' + esc(h.color || '#fff') + '"><span class="e">' + esc(h.emoji) + '</span>' + esc(t(h.name)) + '<span class="num" style="font-weight:500">' + F.hval(h.id) + '/' + h.goal + '</span></button>'; }).join('') +
-    '<button data-a="habitNew" style="background:#fff;border-style:dashed"><span class="e">＋</span>' + t('חדש') + '</button></div>';
+  var html = head(t('איזה הרגל?'), false) + '<div class="menu">' + hs.map(function (h) { return '<button data-a="habitOpen" data-id="' + esc(h.id) + '" ><span class="e hp">' + (F.habPic ? '<svg viewBox="0 -8 60 106" width="38" height="67" aria-hidden="true">' + F.habPic(h, F.hval(h.id) / (num(h.goal) || 1)) + '</svg>' : esc(h.emoji)) + '</span>' + esc(t(h.name)) + '<span class="num" style="font-weight:500">' + (F.hpair ? esc(F.hpair(h, F.hval(h.id))) : F.hval(h.id) + '/' + h.goal) + '</span></button>'; }).join('') +
+    '<button data-a="habitNew" ><span class="e hp hplus"><svg viewBox="0 0 24 24" width="34" height="70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' + t('חדש') + '</button></div>';
   F.sheet(html);
 };
 
@@ -506,7 +506,7 @@ F.settings = function () {
   if (F.others().length) h += '<div class="row"><div class="grow"><div class="t">📅 ' + t('לשתף מתי אני עסוק') + '</div><div class="s">' + t('רק השעות, בלי מה זה') + '</div></div><button class="toggle' + (F.ps('shareBusy', true) !== false ? ' on' : '') + '" data-a="busyToggle"></button></div>' + '<div class="row"><span class="grow">📝 ' + t('לשתף גם את שמות הפגישות') + '</span><button class="toggle' + (F.ps('shareBusyTitles', false) ? ' on' : '') + '" data-a="busyTitles"></button></div>';
   h += '<button class="row" style="width:100%" data-a="workerSetup"><span class="grow" style="text-align:start">⚙️ Apps Script</span><span class="muted">' + (F.workerUrl() ? t('מחובר ✓') : t('לא מחובר')) + ' ›</span></button>';
   h += '<div class="row"><span class="grow">📋 Google Tasks</span><span class="muted">' + (S.tasksErr ? '⚠️ ' + t('לא מחובר') : t('מחובר ✓')) + '</span></div>';
-  if (!S.tasksErr && F.others().length) h += '<div class="row"><div class="grow"><div class="t">📋 ' + t('משימות שקיבלתי → רשימת "Fernanda" ב-Google Tasks') + '</div><div class="s">' + t('סימון ✓ בכל צד מסתנכרן') + '</div></div><button class="toggle' + (F.ps('copyTasks', false) ? ' on' : '') + '" data-a="copyTasksToggle"></button></div>';
+  if (!S.tasksErr && F.others().length) h += '<div class="row"><div class="grow"><div class="t">📋 ' + t('משימות שקיבלתי → רשימת "Fernanda" ב-Google Tasks').replace('→', F.lang === 'es' ? '→' : '←') + '</div><div class="s">' + t('סימון ✓ בכל צד מסתנכרן') + '</div></div><button class="toggle' + (F.ps('copyTasks', false) ? ' on' : '') + '" data-a="copyTasksToggle"></button></div>';
   if (S.priv) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.priv.id) + '"><span class="grow">🔒 ' + t('הגיליון הפרטי שלי') + '</span><span class="muted">↗</span></a>';
   if (S.shared) h += '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + esc(S.shared.id) + '"><span class="grow">👫 ' + t('הגיליון המשותף') + '</span><span class="muted">↗</span></a>';
   h += '</div>';

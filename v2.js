@@ -7,7 +7,7 @@ F.showUpdating = function () {
   var other = (F.others()[0] || {}).name || t('השני');
   var line = F.line('updating', { other: other }, String(Date.now())) || { he: '', es: '' };
   var first = F.lang === 'es' ? line.es : line.he, second = F.lang === 'es' ? line.he : line.es;
-  el.innerHTML = '<div class="box"><div class="face">' + esc(F.ferEmoji()) + '</div><div class="h-font" style="font-size:28px;margin-top:14px">' + t('אני מתעדכנת') + '<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>' +
+  el.innerHTML = '<div class="box"><div class="face">' + F.ferFace(64) + '</div><div class="h-font" style="font-size:28px;margin-top:14px">' + t('אני מתעדכנת') + '<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>' +
     '<div class="gif" id="updGif"></div><p style="margin:12px 0 0;font-size:15px">' + esc(first) + '<span style="display:block;color:var(--bur);font-weight:800">' + esc(second) + '</span></p></div>';
   el.classList.remove('hide');
   F._updAt = Date.now();
@@ -381,7 +381,7 @@ function range(a, b, s) { var o = []; for (var v = a; v <= b + 1e-9; v = Math.ro
 function nearest(list, v) { var bi = 0, bd = Infinity; list.forEach(function (x, i) { var d = Math.abs(x - v); if (d < bd) { bd = d; bi = i; } }); return bi; }
 
 /* ================= habits: units, containers ("my cups and bottles"), wheels ================= */
-F.UNITS = [['מ״ל', 'ליטרים (מ״ל)'], ['כוסות', 'כוסות'], ['פעמים', 'פעמים'], ['דקות', 'דקות'], ['צעדים', 'צעדים']];
+F.HUNITS = [['מ״ל', 'ליטרים (מ״ל)'], ['כוסות', 'כוסות'], ['פעמים', 'פעמים'], ['דקות', 'דקות'], ['צעדים', 'צעדים']];
 F.goalScale = function (unit) {
   if (F.isMl({ unit: unit })) return { vals: range(500, 5000, 100), label: function (v) { return (v / 1000).toFixed(1) + ' ' + t('ל׳'); } };
   if (unit === 'צעדים') return { vals: range(1000, 30000, 500), label: function (v) { return v.toLocaleString('en-US'); } };
@@ -391,12 +391,12 @@ F.goalScale = function (unit) {
 F.habitForm = function (h) {
   var src = h || { emoji: '⭐', goal: 1, step: 1, fav: true, color: '#A9E2D0', unit: 'פעמים' };
   var unit = src.unit || 'פעמים';
-  var known = F.UNITS.some(function (u) { return u[0] === unit; }) || F.isMl(src);
-  var conts = (src.quick || []).map(function (q) { return { e: q.e || String(q.l || '').split(' ')[0] || '🥤', n: q.n || String(q.l || '').replace(/^\S+\s*/, '').replace(/^\+[\d.]+\s*/, '') || t('כלי'), v: num(q.v) }; }).filter(function (c) { return c.v > 0; });
+  var known = F.HUNITS.some(function (u) { return u[0] === unit; }) || F.isMl(src);
+  var conts = (src.quick || []).map(function (q) { return { e: q.e || String(q.l || '').split(' ')[0] || '🥤', n: q.n || String(q.l || '').replace(/^\S+\s*/, '').replace(/^\+[\d.]+\s*/, '') || t('כלי'), v: num(q.v), p: q.p || '' }; }).filter(function (c) { return c.v > 0; });
   S.form = { kind: 'habit', h: h, fav: src.fav ? '1' : '', color: src.color || '#A9E2D0', unit: F.isMl(src) ? 'מ״ל' : unit, conts: conts };
   var html = head(h ? t('עריכת הרגל') : t('הרגל חדש'));
   html += '<div class="grid2" style="grid-template-columns:70px 1fr;margin-top:12px"><input name="emoji" value="' + esc(src.emoji || '') + '" style="text-align:center;font-size:22px"><input name="name" value="' + esc(src.name || '') + '" placeholder="' + t('שם (מים, ויטמין, צעדים…)') + '"></div>';
-  html += '<div class="lbl">' + t('יחידה') + '</div>' + chips('unit', F.UNITS.map(function (u) { return [u[0], (u[0] === 'מ״ל' ? '💧 ' : '') + t(u[1])]; }).concat([['__', t('אחר')]]), known ? S.form.unit : '__');
+  html += '<div class="lbl">' + t('יחידה') + '</div>' + chips('unit', F.HUNITS.map(function (u) { return [u[0], (u[0] === 'מ״ל' ? '💧 ' : '') + t(u[1])]; }).concat([['__', t('אחר')]]), known ? S.form.unit : '__');
   html += '<input name="unitOther" class="field' + (known ? ' hide' : '') + '" value="' + esc(known ? '' : unit) + '" placeholder="' + t('איזו יחידה?') + '">';
   html += '<div class="lbl">🎯 ' + t('יעד יומי') + '</div><div id="goalBox"></div>';
   html += '<div class="lbl">🥤 ' + t('הכלים שלי (כפתורים מהירים)') + '</div><div class="card" style="margin-top:0" id="contBox"></div>';
@@ -430,7 +430,7 @@ var _saveHabit2 = F.saveHabit;
 F.saveHabit = function () {
   var f = S.form, name = fv('name'); if (!name) { F.toast(t('צריך שם')); return; }
   var unit = F.curUnit(), goal = (f.goalVals || [1])[F.wheelIdx('goalWheel')] || 1;
-  var quick = f.conts.map(function (c) { return { e: c.e, n: c.n, l: c.e + ' ' + c.n, v: c.v }; });
+  var quick = f.conts.map(function (c) { var q = { e: c.e, n: c.n, l: c.e + ' ' + c.n, v: c.v }; if (c.p) q.p = c.p; return q; });
   var o = { name: name, emoji: fv('emoji') || '⭐', goal: goal, unit: unit, step: quick[0] ? quick[0].v : 1, fav: !!f.fav, color: f.color, quick: quick };
   F.close();
   F.run(f.h ? S.priv.update('habits', f.h, o) : S.priv.append('habits', Object.assign({ id: uid(), order: F.habits().length + 1 }, o))).catch(function () {});
@@ -536,7 +536,7 @@ F.gifSheet = function () {
   h += '<div class="lbl">⏳ ' + t('במסך "אני מתעדכנת"') + '</div><textarea name="upd" rows="2" placeholder="' + esc(F.GIF_DEF.upd.join(', ')) + '">' + esc(v.upd || '') + '</textarea>';
   h += '<div class="lbl">🎉 ' + t('ברגעי הצלחה') + '</div><textarea name="win" rows="2" placeholder="' + esc(t('ריק = לפי הרגע (חגיגה, קניות…)')) + '">' + esc(v.win || '') + '</textarea>';
   h += '<div class="hint">' + t('מילים באנגלית עובדות הכי טוב. מפרידים בפסיק, וכל פעם נבחרת אחת באקראי.') + '</div>';
-  h += '<div class="lbl">' + t('רעיונות (לחיצה מוסיפה לשדה שבחרת)') + '</div><div class="chips"><button class="chip on" data-a="gifField" data-v="upd">⏳</button><button class="chip" data-a="gifField" data-v="win">🎉</button></div><div class="chips">' + F.GIF_SUGG.map(function (w) { return '<button class="chip" data-a="gifAdd" data-v="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div>';
+  h += '<div class="lbl">' + t('רעיונות (לחיצה מוסיפה לשדה שבחרת)') + '</div><div class="chips"><button class="chip on" data-a="gifField" data-v="upd">' + t('מתעדכנת') + '</button><button class="chip" data-a="gifField" data-v="win">' + t('הצלחה') + '</button></div><div class="chips">' + F.GIF_SUGG.map(function (w) { return '<button class="chip" data-a="gifAdd" data-v="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div>';
   h += '<button class="btn wh" data-a="gifTry" style="margin-top:12px">🎲 ' + t('לנסות') + '</button><div id="gifPrev" style="text-align:center"></div>';
   F.sheet(head(t('GIFs 🎬'), t('שמירה')) + h.slice(head(t('GIFs 🎬')).length));
 };

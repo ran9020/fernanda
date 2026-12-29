@@ -297,3 +297,31 @@ html body #sheet .dayrow button.on,html body #sheet #remDays button.on{backgroun
 html body #sheet [data-a=remDay]{border:0!important;background:var(--soft)!important;color:var(--ink)!important}html body #sheet [data-a=remDay][style*="color:var(--yel)"]{background:var(--bur)!important;color:#fff!important}
 @media (max-width:350px){.nx .n-qs button{min-width:29px}.nx .n-in3{gap:8px}.nx .n-e2{width:24px}}
 .oldview input{background:var(--card)!important;border-radius:18px!important;min-height:48px;padding:0 14px!important}.oldview .addline{gap:8px}
+/* habit sheet and cups */
+.hhero{display:flex;align-items:center;gap:18px;background:color-mix(in srgb,var(--c) 26%,var(--card));border-radius:26px;padding:14px 20px 0;margin-top:14px;overflow:hidden}.hhero svg{flex:none;margin-bottom:-6px}.hhero .grow{padding-bottom:14px;min-width:0}
+.hhero .hv{font-weight:800;font-size:46px;line-height:1}.hhero .hg{color:var(--ink);opacity:.72;font-size:15px;margin-top:4px}.hhero .hbar{height:10px;border-radius:9px;background:var(--card);margin:12px 0 8px;overflow:hidden}.hhero .hbar i{display:block;height:100%;border-radius:9px;background:var(--c)}.hhero .hstat{text-align:start;margin:0;font-size:15px}
+#sheet .htile{background:var(--card);padding:14px 8px 12px;border-radius:24px}#sheet .htile .e.cup{height:66px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:4px}#sheet .htile b{text-align:center}
+.hsheet .hlinks button,.hsheet .hlinkbtn{text-decoration:none;font-weight:700;color:var(--bur);min-height:44px;padding:6px 12px}
+.cupi{width:40px;flex:none;display:flex;justify-content:center}
+.cuprow{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.cuprow button{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border-radius:20px;padding:12px 4px 10px;border:2.5px solid transparent;color:var(--ink);font:inherit}.cuprow button.on{border-color:var(--bur)}.cuprow button span{height:58px;display:flex;align-items:flex-end}.cuprow .em{font-size:38px;line-height:58px}.cuprow small{font-size:12.500px;text-align:center}
+.cupf{display:inline-flex!important;align-items:center;gap:6px}
+/* wheels: no black frame */
+.wheel{border:0!important;border-radius:22px;background:var(--card)}.wheel-wrap::after{border:0;border-radius:16px;background:color-mix(in srgb,var(--lead,var(--bur)) 13%,transparent)}.wheel .it.on{color:var(--bur)}
+/* older windows in the same language: thin lines, soft fields, no frames */
+.vrow,.catrow,.ins,.cont,.cedrow,.strow{border-top:1px solid color-mix(in srgb,var(--muted) 22%,transparent)!important}.vrow:first-child,.catrow:first-child,.ins:first-child,.cont:first-child,.cedrow:first-child,.strow:first-child{border-top:0!important}
+.vrow{align-items:center;min-height:44px}.n-pci{display:inline-flex;align-items:center;vertical-align:middle}.catrow .cl{display:inline-flex;align-items:center;gap:7px}.catrow .top2{align-items:center;margin-bottom:6px}.ins{align-items:center}.ins .e{flex:none;width:32px;display:flex;justify-content:center}
+.cbud{min-height:52px}.cbud .grow{text-align:start}#sheet .cbud input{width:104px;flex:none;min-height:42px;padding:7px 12px;font-size:16px;text-align:center;background:var(--soft)!important;border-radius:14px}
+#catsBox .ctabs{gap:8px;margin:12px 0 8px}#catsBox .ctabs button{min-height:44px;padding:8px 16px;background:var(--soft)!important;color:var(--ink)}#catsBox .ctabs button.on{background:var(--bur)!important;color:#fff!important}
+.cew{position:relative;flex:none}.cew i{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:var(--card)}.cew:focus-within i{display:none}#catsBox .cedrow input:focus,#catsBox .strow input:focus{border-color:transparent!important;background:var(--soft)!important}
+.menu .hp{display:block;height:70px}[data-n=color] span,.chip[data-n=color] span{border:0!important}
+.mygifs label{border:0!important;background:var(--soft)!important}.mygifs .g,.updating .gif img{border:0!important}.updating .face svg{display:block;margin:auto}
+/* in the supermarket: big circles, soft steppers, a clear price field */
+.sup{padding-top:0}.sup .superhd{border-radius:26px;padding:14px 18px;margin-top:14px;background:color-mix(in srgb,var(--mint) 55%,var(--card))}.sup .superhd .btn{background:var(--bur)!important;color:#fff!important;border-radius:99px;min-height:44px}
+.sup .card{border-radius:26px;padding:4px 14px}.sup .row{min-height:64px;gap:9px;border-top:1px solid color-mix(in srgb,var(--muted) 20%,transparent)!important}.sup .row:first-child{border-top:0!important}.sup .row .grow{cursor:pointer;padding:10px 0;min-width:0}.sup .row .t{overflow-wrap:anywhere;font-size:16px}
+.sup .chk{width:32px;height:32px;flex:none;border:2.5px solid color-mix(in srgb,var(--muted) 45%,transparent)!important;border-radius:50%;position:relative}.sup .chk::after{content:"";position:absolute;inset:-8px}
+.sup .qstep{background:var(--soft);border-radius:99px;gap:0}.sup .qstep button{width:32px;height:40px;background:none!important;color:var(--bur);font-size:18px;font-weight:700}.sup .qstep b{min-width:34px}
+.oldview.sup .sprice{width:54px;background:var(--soft)!important;border-radius:14px!important;min-height:40px;padding:0 4px!important}
+.setup{padding-top:16px}.setup .btn{min-height:52px}.setup .card input{background:var(--soft)!important}
+.sup .qstep button,.oldview .addline .go{display:grid;place-items:center;padding:0;text-align:center;line-height:1}.nosearch .n-rb{display:none}
+.menu button[data-a=habitOpen],.menu button[data-a=habitNew]{background:var(--card)}.menu .hplus{display:grid;place-items:center;color:var(--bur);font-size:30px}
+#catsBox .ctabs button{padding:8px 16px!important}

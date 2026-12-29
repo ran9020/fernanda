@@ -55,7 +55,7 @@
       h += '<div class="hint">' + t('משנים שם או אימוג׳י ישר בשורה. המתג מסתיר קטגוריה מהבחירה (הוצאות ישנות נשארות איתה). משותף לשניכם.') + '</div><div class="card" id="catRows">';
       h += arr.map(function (c) {
         var off = hid.indexOf(c[0]) >= 0;
-        return '<div class="cedrow' + (off ? ' off' : '') + '" data-id="' + esc(c[0]) + '"><input class="ce" value="' + esc(c[1]) + '"><input class="cn" value="' + esc(t(c[2])) + '">' + (c[0] === 'other' ? '<span style="width:52px"></span>' : '<button class="toggle' + (off ? '' : ' on') + '" data-a="catVis"></button>') + '</div>';
+        return '<div class="cedrow' + (off ? ' off' : '') + '" data-id="' + esc(c[0]) + '"><span class="cew">' + (F.picCat && F.hasPic(c[0], arr) ? '<i>' + F.picCat(c[0], arr, 32) + '</i>' : '') + '<input class="ce" value="' + esc(c[1]) + '"></span><input class="cn" value="' + esc(t(c[2])) + '">' + (c[0] === 'other' ? '<span style="width:52px"></span>' : '<button class="toggle' + (off ? '' : ' on') + '" data-a="catVis"></button>') + '</div>';
       }).join('') + '</div>';
       h += '<button class="btn wh" data-a="catNewRow">＋ ' + t('קטגוריה חדשה') + '</button>';
     }

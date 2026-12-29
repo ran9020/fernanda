@@ -191,7 +191,7 @@
     S.form = { kind: 'ferpic' };
     var p = F.ferPic();
     var h = head('🖼️ ' + t('פרננדה שלי'), false);
-    h += '<div style="text-align:center;margin:8px 0 14px">' + (p ? '<img src="' + p + '" alt="" style="width:120px;height:120px;border-radius:28px;border:2.5px solid var(--ink);object-fit:cover">' : '<div style="font-size:72px">' + esc(F.ferEmoji()) + '</div>') + '</div>';
+    h += '<div style="text-align:center;margin:8px 0 14px">' + (p ? '<img src="' + p + '" alt="" style="width:120px;height:120px;border-radius:28px;object-fit:cover">' : '<div style="font-size:72px">' + F.ferFace(110) + '</div>') + '</div>';
     h += '<label class="btn" style="cursor:pointer">📷 ' + (p ? t('להחליף תמונה') : t('להעלות תמונה או סטיקר')) + '<input type="file" id="ferPicFile" accept="image/*" style="display:none"></label>';
     if (p) h += '<button class="btn wh" data-a="ferPicDel">' + t('לחזור לאימוג׳י') + '</button>';
     h += '<div class="hint">' + t('רק אצלך. מופיעה בתוך האפליקציה, ואפשר לנסות גם כאייקון:') + '</div>';
@@ -212,14 +212,14 @@
   var _sr = F.setRows;
   if (_sr) F.setRows = function () {
     var R = _sr.apply(this, arguments), p = F.ferPic();
-    (R.groups.me = R.groups.me || []).unshift('<button class="row" style="width:100%" data-a="ferPicSheet"><span class="grow" style="text-align:start">🖼️ ' + t('פרננדה שלי') + '</span>' + (p ? '<img src="' + p + '" alt="" style="width:30px;height:30px;border-radius:8px;border:2px solid var(--ink);object-fit:cover">' : '<span>' + esc(F.ferEmoji()) + '</span>') + '<span class="muted">›</span></button>');
+    (R.groups.me = R.groups.me || []).unshift('<button class="row" style="width:100%" data-a="ferPicSheet"><span class="grow" style="text-align:start">🖼️ ' + t('פרננדה שלי') + '</span>' + (p ? '<img src="' + p + '" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:cover">' : '<span>' + F.ferFace(28) + '</span>') + '<span class="muted">›</span></button>');
     return R;
   };
   /* celebrations without a GIF show the picture instead of the emoji */
   var _cel = F.celebrate;
   F.celebrate = function () {
     var r = _cel.apply(this, arguments), p = F.ferPic(), big = document.querySelector('#celebrate .box .big-e');
-    if (p && big) big.innerHTML = '<img src="' + p + '" alt="" style="width:110px;height:110px;border-radius:26px;border:2.5px solid var(--ink);object-fit:cover">';
+    if (p && big) big.innerHTML = '<img src="' + p + '" alt="" style="width:110px;height:110px;border-radius:26px;object-fit:cover">';
     return r;
   };
   /* apply as early as possible (before "Add to Home Screen") and again once the private book is loaded */

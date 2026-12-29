@@ -286,7 +286,7 @@ function tgTidy_(s) { s = String(s).replace(/\s{2,}/g, ' ').replace(/^[\s,:\-]+|
   F.insights = function () { return F.insightsAll().map(function (x) { return x[0] === '💡' ? x[1] : x[0] + ' ' + x[1]; }); };
   F.insightsSheet = function () {
     S.form = { kind: 'insights' };
-    F.sheet(head('💡 ' + t('תובנות'), false) + '<div class="hint">' + t('מחושב מהנתונים שלכם, בלי AI ובלי מידע מבחוץ.') + '</div><div class="card">' + F.insightsAll().map(function (x) { return '<div class="ins"><span class="e">' + x[0] + '</span><div class="grow">' + esc(x[1]) + '</div></div>'; }).join('') + '</div>');
+    F.sheet(head('💡 ' + t('תובנות'), false) + '<div class="hint">' + t('מחושב מהנתונים שלכם, בלי AI ובלי מידע מבחוץ.') + '</div><div class="card">' + F.insightsAll().map(function (x) { return '<div class="ins"><span class="e">' + (F.insPic ? F.insPic(x[0]) : x[0]) + '</span><div class="grow">' + esc(x[1]) + '</div></div>'; }).join('') + '</div>');
   };
   F.A.insightNext = function () { F.insightsSheet(); };
 

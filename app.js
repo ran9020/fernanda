@@ -44,6 +44,7 @@ F.face = function (email, size) {
   var inner = m.emoji ? esc(m.emoji) : esc(String(m.name || '?').charAt(0));
   return '<span class="mface" style="width:' + s + 'px;height:' + s + 'px;border-radius:99px;border:2px solid var(--ink);display:inline-grid;place-items:center;font-weight:800;font-size:' + Math.round(s * .45) + 'px;background:' + esc(m.color || '#fff') + ';flex:0 0 ' + s + 'px">' + inner + '</span>';
 };
+F.ferFace = function (n) { var e = F.ferEmoji(); return e === '💁🏻‍♀️' && window.ART2 ? ART2.pic('fernanda', n) : esc(e); };
 F.ferEmoji = function () { return F.ps('ferEmoji', '💁🏻‍♀️') || '💁🏻‍♀️'; };
 
 /* ---------- Fernanda lines ---------- */
@@ -527,7 +528,7 @@ F.vShared = function (mk) {
   }).join('') : '<div class="empty">' + t('אין הוצאות משותפות בחודש הזה.') + '</div>') + '</div>';
   var sts = S.shared.live('settlements').filter(function (s) { return monthKey(s.date) === mk; });
   if (sts.length) h += '<div class="card" style="background:var(--mintS)">' + sts.map(function (s) {
-    return '<div class="row"><span>🤝</span><div class="grow"><div class="t">' + esc(F.mname(s.from) + ' → ' + F.mname(s.to)) + '</div><div class="s">' + esc(s.date) + '</div></div><span class="num" style="font-weight:800">' + money(s.amount, 'ILS') + '</span><button class="link" data-a="settleDel" data-id="' + esc(s.id) + '">✕</button></div>';
+    return '<div class="row"><span>🤝</span><div class="grow"><div class="t">' + esc(F.mname(s.from) + (F.lang === 'es' ? ' → ' : ' ← ') + F.mname(s.to)) + '</div><div class="s">' + esc(s.date) + '</div></div><span class="num" style="font-weight:800">' + money(s.amount, 'ILS') + '</span><button class="link" data-a="settleDel" data-id="' + esc(s.id) + '">✕</button></div>';
   }).join('') + '</div>';
   return h;
 };
