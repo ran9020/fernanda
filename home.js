@@ -147,8 +147,8 @@
       (x.kind === 's' && x.owner !== F.me() && !F.solo() ? x.owner === 'all' ? '<span class="ws two2">' + F.members().slice(0, 3).map(function (m) { return F.face(m.email, 24).replace(/class="/g, 'class="!'); }).join('') + '</span>' : face(x.owner, 26) : '') + '</div>';
   };
   var remRow = function (r) {
-    var tm = F.remTimes(r), nx = tm.filter(function (q) { return q >= nowHM(); })[0] || tm[0];
-    return '<div class="row !row"><span class="ck bell">' + pic('bell', 26) + '</span><button class="grow" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="t">' + esc(r.title) + '</span><span class="s">' + t('תזכורת') + (tm.length > 1 ? ' · ' + esc(tf('{n} פעמים ביום', { n: tm.length })) : '') + '</span></button>' + tpic(r.title) + '<b class="tm num">' + esc(nx || '') + '</b></div>';
+    var tm = F.remTimes(r), rn = F.rndOf && F.rndOf(r), nx = rn ? rn.a + '–' + rn.b : tm.filter(function (q) { return q >= nowHM(); })[0] || tm[0];
+    return '<div class="row !row"><span class="ck bell">' + pic('bell', 26) + '</span><button class="grow" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="t">' + esc(r.title) + '</span><span class="s">' + t('תזכורת') + (rn ? ' · ' + t('בזמנים אקראיים') : tm.length > 1 ? ' · ' + esc(tf('{n} פעמים ביום', { n: tm.length })) : '') + '</span></button>' + tpic(r.title) + '<b class="tm num" dir="ltr">' + esc(nx || '') + '</b></div>';
   };
   var calRow = function (x) {
     if (x.kind === 'busy') return '<div class="row !busyrow">' + face(x.who, 26) + '<span class="grow s">' + esc(x.name + ', ' + x.title) + '</span><b class="tm num" dir="ltr">' + esc(x.time + '–' + x.end) + '</b></div>';
@@ -240,7 +240,7 @@
     var D = L.filter(function (x) { return x.done; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; });
     if (D.length) h += btn('nDone', tf('בוצעו ({n})', { n: D.length }) + (st ? ' ▴' : ' ▾'), 'link') + (st ? '<section class="card list">' + D.slice(0, 80).map(function (x) { return trow(x, 1); }).join('') + '</section>' : '');
     if (S.tasksErr) h += '<section class="card" style="margin-top:12px">' + (S.tasksErr === 'api' ? t('צריך להפעיל את Google Tasks API בפרויקט בגוגל קלאוד, ואז לרענן.') : esc(S.tasksErr)) + '</section>';
-    return h + btn('taskNew', '+ ' + t('משימה'), 'big');
+    return h + btn('taskNew', '+ ' + t('משימה'), 'big') + (X.filtCard && (f === 'all' || f === 'both') ? X.filtCard() : '');
   };
 
   /* ---------- money. One filter for the whole screen: categories, total and list always agree ---------- */
@@ -269,7 +269,7 @@
     }
     if (!solo && S.shared) h += '<h2>' + t('של מי ההוצאות') + '</h2><div class="chips">' + chip('nMf', f === 'all', t('הכול'), { v: 'all' }) + chip('nMf', f === 'me', t('רק שלי'), { v: 'me' }) + chip('nMf', f === 'both', t('משותף'), { v: 'both' }) + chip('nMf', f === 'p:' + me, t('שילמתי'), { v: 'p:' + me }) + F.others().map(function (o) { return chip('nMf', f === 'p:' + o.email, esc(tf('שולם ע״י {w}', { w: o.name })), { v: 'p:' + o.email }); }).join('') + '</div>';
     var ev = {}; all.forEach(function (x) { if (x.r.event) ev[x.r.event] = 1; }); if (S.nEv && !ev[S.nEv]) S.nEv = '';
-    if (Object.keys(ev).length) h += '<div class="chips scroll">' + Object.keys(ev).map(function (n) { return chip('nEv', S.nEv === n, esc(n), { v: n }); }).join('') + '</div>';
+    if (Object.keys(ev).length) h += '<h2>' + t('לפי אירוע') + '</h2><div class="chips scroll">' + Object.keys(ev).map(function (n) { return chip('nEv', S.nEv === n, esc(n), { v: n }); }).join('') + '</div>';
     if (S.nEv) all = all.filter(function (x) { return x.r.event === S.nEv; });
     var by = {}, tot = 0, my = 0, fix = 0; all.forEach(function (x) { if (x.inc) return; var a = amtOf(x), c = F.catIds(x.r.category); F.catAdd(by, x.r.category, a); tot += a; my += x.mine; if (c.indexOf('rent') >= 0 || c.indexOf('bills') >= 0) fix += a; });
     if (f !== 'all' || S.nEv) { var sb = f === 'both' ? num(F.ss('budget', 0)) : 0; h += '<p class="line sum">' + [tf('סך הכול {a}', { a: nis(tot) }), whole() && Math.abs(tot - my) > .5 ? tf('החלק שלך {a}', { a: nis(my) }) : '', f === 'both' && fix ? tf('בלי שכירות וחשבונות {a}', { a: nis(tot - fix) }) : ''].filter(Boolean).join(' · ') + '</p>' + (sb ? '<p class="s sumb">' + t('תקציב משותף') + ': ' + tf('מתוך {a}', { a: nis(sb) }) + '</p><div class="bar' + (tot > sb ? ' over' : '') + '"><i style="width:' + Math.min(100, tot / sb * 100) + '%"></i></div>' : ''); }
@@ -280,7 +280,7 @@
     h += '</div><div><h2>' + (S.nCat ? esc(t(catOf(F.CATS, S.nCat)[2])) + btn('nCat', t('הצגת הכול'), 'link inl', { v: S.nCat }) : t('כל ההוצאות') + (all.length ? btn(S.selMode ? 'selEnd' : 'selStart', t(S.selMode ? 'ביטול' : 'בחירה'), 'link inl') : '')) + '</h2>';
     var L = all.filter(function (x) { return !S.nCat || !x.inc && F.catIds(x.r.category).indexOf(S.nCat) >= 0; }).concat(!S.nCat && !S.nEv && (f === 'all' || f === 'both') && S.shared && !solo ? S.shared.live('settlements').filter(function (s) { return s.date >= rg[0] && s.date <= rg[1]; }).map(function (s) { return { st: 1, r: s }; }) : []).sort(function (a, b) { return a.r.date < b.r.date ? 1 : a.r.date > b.r.date ? -1 : String(b.r.createdAt || b.r.updatedAt || '').localeCompare(String(a.r.createdAt || a.r.updatedAt || '')); });
     if (L.length > 4) h += '<div class="inp sm"><input id="nq" placeholder="' + t('חיפוש: שם, סכום, קטגוריה') + '" aria-label="' + t('חיפוש') + '" autocomplete="off" value="' + esc(S.nQ || '') + '"></div>';
-    h += '<section class="card list" id="nl">' + (L.length ? L.map(mrow).join('') : '<div class="empty"><p>' + t('אין כאן כלום') + '</p></div>') + '</section>';
+    h += '<section class="card list" id="nl">' + (L.length ? L.map(function (x, i) { return (i && L[i - 1].r.date === x.r.date ? '' : '<p class="dayh">' + esc(dname(x.r.date)) + '</p>') + mrow(x); }).join('') : '<div class="empty"><p>' + t('אין כאן כלום') + '</p></div>') + '</section>';
     var ln = function (a, k, n, s, r) { return '<button class="row full" data-a="' + a + '">' + pic(k, 32) + '<span class="grow"><span class="t">' + n + '</span>' + (s ? '<span class="s">' + s + '</span>' : '') + '</span><span class="s">' + (r == null ? '' : r) + ' ›</span></button>'; };
     h += '<h2>' + t('עוד בכסף') + '</h2><section class="card list">' + ln('nTrend', 'star', t('חצי שנה אחורה'), t('לפי אמצעי תשלום, והשוואה לחודש שעבר')) + ln('nSum', 'receipt', t('סיכום חודשי')) + ln('nRec', 'rent', t('הוצאות והכנסות קבועות'), '', F.recDefs('priv').length + (S.shared && !solo ? F.recDefs('shared').length : 0)) + ln('catBudgets', 'super', t('תקציב לפי קטגוריה'), '', Object.keys(F.ps('catBudgets', {}) || {}).length) +
       '<label class="row full">' + pic('file', 32) + '<span class="grow"><span class="t">' + t('ייבוא מהבנק או מהאשראי') + '</span><span class="s">' + t('אקסל, CSV או PDF') + '</span></span><span class="s">›</span><input type="file" id="bankFile" hidden></label>' + (S.shared && !solo ? '<label class="row full">' + pic('file', 32) + '<span class="grow t">' + t('לייבא כמשותף') + '</span><span class="s">›</span><input type="file" id="sharedFile" hidden></label>' : '') + '</section>';
@@ -288,13 +288,13 @@
   };
   var mrow = function (x) {
     var e = x.r, w;
-    if (x.st) return '<div class="row">' + face(e.from, 32) + '<span class="grow"><span class="t">' + t('סגירת חשבון') + '</span><span class="s">' + esc(F.mname(e.from) + (ES_() ? ' → ' : ' ← ') + F.mname(e.to) + ' · ' + dname(e.date) + (e.note ? ' · ' + e.note : '')) + '</span></span><b>' + nis2(num(e.amount)) + '</b><button class="xx" data-a="settleDel" data-id="' + esc(e.id) + '" aria-label="' + t('מחיקה') + '">✕</button></div>';
-    var sub = [esc(dname(e.date))], list = x.inc ? F.INCOME : F.CATS, two = !x.p && e.paid && Object.keys(e.paid).length > 1;
+    if (x.st) return '<div class="row">' + face(e.from, 32) + '<span class="grow"><span class="t">' + t('סגירת חשבון') + '</span><span class="s">' + esc(F.mname(e.from) + (ES_() ? ' → ' : ' ← ') + F.mname(e.to) + (e.note ? ' · ' + e.note : '')) + '</span></span><b>' + nis2(num(e.amount)) + '</b><button class="xx" data-a="settleDel" data-id="' + esc(e.id) + '" aria-label="' + t('מחיקה') + '">✕</button></div>';
+    var sub = [], list = x.inc ? F.INCOME : F.CATS, two = !x.p && e.paid && Object.keys(e.paid).length > 1;
     if (!x.p) { w = two ? t('שניכם שילמתם') : e.paidBy === F.me() ? t('שילמתי') : tf('שולם ע״י {w}', { w: F.member(e.paidBy).name }); sub.push(esc(w)); if (Math.abs(x.full - x.mine) > .01) sub.push(whole() ? tf('החלק שלך {a}', { a: nis2(x.mine) }) : tf('מתוך {a}', { a: nis2(x.full) })); }
     if (e.currency && e.currency !== 'ILS') sub.push('<bdi>' + money(num(e.amount), e.currency) + '</bdi>');
-    var ml = F.methodLabel ? F.methodLabel(e.method) : ''; if (ml) sub.push(esc(ml)); if (e.recId) sub.push(t('קבועה')); if (e.event && !S.nEv) sub.push(esc(e.event)); if (e.files && e.files.length) sub.push('📎'); if (!x.p) { var bd = F.badge('exp:' + e.id).trim(); if (bd) sub.push(esc(bd)); }
+    var ml = F.methodLabel ? F.methodLabel(e.method) : ''; if (e.recId) sub.push(t('קבועה')); if (e.event && !S.nEv) sub.push(esc(e.event)); if (!x.p) { var bd = F.badge('exp:' + e.id).trim(); if (bd) sub.push(esc(bd)); }
     var nm = e.desc || t(catOf(list, e.category)[2]);
-    return '<button class="row full !row" data-a="' + (x.p ? 'moneyEdit' : 'expEdit') + '" data-id="' + esc(e.id) + '" data-q="' + esc((nm + ' ' + F.catIds(e.category).map(function (k) { return t(catOf(list, k)[2]); }).join(' ') + ' ' + x.full + ' ' + x.mine + ' ' + (e.note || '') + ' ' + ml).toLowerCase()) + '">' + cpic(e.category, list, 34) + '<span class="grow"><span class="t">' + esc(nm) + '</span><span class="s">' + sub.join(' · ') + '</span></span><b><bdi' + (x.inc ? ' class="inc"' : '') + '>' + (x.inc ? '+' : '') + nis2(amtOf(x)) + '</bdi></b></button>';
+    return '<button class="row full !row" data-a="' + (x.p ? 'moneyEdit' : 'expEdit') + '" data-id="' + esc(e.id) + '" data-q="' + esc((nm + ' ' + F.catIds(e.category).map(function (k) { return t(catOf(list, k)[2]); }).join(' ') + ' ' + x.full + ' ' + x.mine + ' ' + (e.note || '') + ' ' + ml).toLowerCase()) + '">' + cpic(e.category, list, 34) + '<span class="grow"><span class="t">' + esc(nm) + '</span>' + (sub.length ? '<span class="s">' + sub.join(' · ') + '</span>' : '') + '</span><b><bdi' + (x.inc ? ' class="inc"' : '') + '>' + (x.inc ? '+' : '') + nis2(amtOf(x)) + '</bdi></b></button>';
   };
   var filt = function () { var q = $('nq'), l = $('nl'); if (!l) return; var v = q ? q.value.trim().toLowerCase().replace(/[₪,]/g, '') : ''; [].forEach.call(l.children, function (r) { var s = r.getAttribute('data-q'); r.style.display = !v || (s && s.replace(/[₪,]/g, '').indexOf(v) >= 0) ? '' : 'none'; }); };
   document.addEventListener('input', function (e) { if (e.target.id === 'nq') { S.nQ = e.target.value; filt(); } });
@@ -309,11 +309,23 @@
   X.head = function (title, ok) { return '<div class="sheet-h"><button class="x" data-a="close">' + t(ok ? 'ביטול' : 'סגירה') + '</button><span class="h-font">' + title + '</span>' + (ok ? '<button class="ok" data-a="' + ok[0] + '">' + ok[1] + '</button>' : '<span style="width:60px"></span>') + '</div>'; };
 
   /* ---------- shopping ---------- */
-  var groups = function (L, row) { return F.SHOPCATS.map(function (c) { var l = L.filter(function (i) { return (i.category || 'other') === c[0] || (c[0] === 'other' && !F.SHOPCATS.some(function (k) { return k[0] === i.category; })); }); return l.length ? '<section class="card list dep"><div class="dh">' + cpic(c[0], F.SHOPCATS, 30) + '<b>' + esc(t(c[2])) + '</b></div>' + l.map(row).join('') + '</section>' : ''; }).join(''); };
+  var AISLE = [
+    ['freezer', /קפוא|גלידה|ארטיק|שלגון|congelad|helado/], ['clean', /נייר|טואלט|מגבונ|סבון|שמפו|מרכך|כביסה|מדיח|אקונומיקה|ספוג|שקיות|אשפה|משחת|דאודורנט|papel|jab[oó]n|champ|detergente|esponja|lavandina/], ['drinks', /קולה|מיץ|בירה|יין|סודה|מים מינר|jugo|cerveza|vino|gaseosa/],
+    ['pantry', /לחם|פית|אורז|פסטה|קמח|סוכר|מלח|שמן|קפה|קפסול|תה(?=\s|$)|שימורי|טונה|רסק|עדש|חומוס|טחינה|קורנפלקס|גרנולה|דבש|ריבה|שוקולד|עוגי|חטיף|אגוז|pan(?=\s|$)|arroz|fideos|harina|az[uú]car|sal(?=\s|$)|aceite|caf[eé]|yerba|at[uú]n|chocolate|galletit/],
+    ['fridge', /חלב|גבינ|קוטג|יוגורט|שמנת|חמאה|ביצים|ביצה|עוף|בשר|נקניק|סלמון|דג(?=\s|$)|דגים|טופו|מעדן|leche|queso|yogur|crema|manteca|huevo|pollo|carne|jam[oó]n|pescado|tofu/],
+    ['veg', /עגבני|מלפפונ|בצל|שום|תפוח|בננ|לימון|אבוקדו|גזר|חסה|פלפל|חציל|קישוא|כרוב|ברוקולי|תרד|כוסברה|פטרוזיל|נענע|בטטה|פטריות|תפוז|קלמנטינ|ענבים|אבטיח|מלון|תות|אגס|מנגו|tomate|pepino|cebolla|ajo|papa|manzana|banana|lim[oó]n|palta|zanahoria|lechuga|morr[oó]n|berenjena|naranja|uva|frutilla/]
+  ];
+  var aisle = function (i) {
+    var c = i.category || 'other', has_ = function (k) { return F.SHOPCATS.some(function (x) { return x[0] === k; }); }; if (c !== 'other' && has_(c)) return c;
+    var n = String(i.name || '').toLowerCase(); for (var k = 0; k < AISLE.length; k++) if (AISLE[k][1].test(n) && has_(AISLE[k][0])) return AISLE[k][0]; return 'other';
+  };
+  var groups = function (L, row) { return F.SHOPCATS.map(function (c) { var l = L.filter(function (i) { return aisle(i) === c[0]; }); return l.length ? '<section class="card list dep"><div class="dh">' + cpic(c[0], F.SHOPCATS, 30) + '<b>' + esc(t(c[2])) + '</b></div>' + l.map(row).join('') + '</section>' : ''; }).join(''); };
   var emo = function (e) { return e ? '<span class="emo e2">' + esc(e) + '</span>' : ''; };
+  X.qn = function (v) { var p = F.qParse(v); return esc(String(Math.round(p.n * 1000) / 1000)) + (p.u && p.u !== 'יח׳' ? '<small>' + esc(t(p.u)) + '</small>' : ''); };
+  F.qStepHtml = function (i) { var b = function (d, c) { return '<button data-a="qInc" data-id="' + esc(i.id) + '" data-d="' + d + '" aria-label="' + c + '">' + c + '</button>'; }; return '<span class="qstep">' + b(-1, '−') + '<b class="num">' + X.qn(i.qty) + '</b>' + b(1, '+') + '</span>'; };
   var srow = function (s) {
-    var p = F.qParse(s.qty), q = s.qty && !(p.n === 1 && p.u === 'יח׳') ? F.qFmt(p).split(' · ')[0] : '', sub = [p.note, F.placesOf(s).join(' / '), s.done && s.doneBy && s.doneBy !== F.me() ? F.member(s.doneBy).name : '', F.badge('shop:' + s.id).trim()].filter(Boolean).join(' · ');
-    return '<div class="row !row' + (s.done ? ' done' : '') + '"><button class="ck" data-a="shopToggle" data-id="' + esc(s.id) + '" aria-pressed="' + !!s.done + '" aria-label="' + t('נקנה') + '">' + (s.done ? '✓' : '') + '</button><button class="in3" data-a="shopEdit" data-id="' + esc(s.id) + '">' + emo(s.emoji) + '<span class="grow"><span class="t">' + esc(s.name) + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</span></button>' + (s.done ? '' : '<span class="qs"><button data-a="qInc" data-id="' + esc(s.id) + '" data-d="-1" aria-label="−">−</button>') + '<button class="qq num" data-a="shopEdit" data-id="' + esc(s.id) + '" aria-label="' + t('כמות') + '">' + (q ? esc(q) : s.done ? '⋯' : '1') + '</button>' + (s.done ? '' : '<button data-a="qInc" data-id="' + esc(s.id) + '" data-d="1" aria-label="+">+</button></span>') + '</div>';
+    var p = F.qParse(s.qty), q = X.qn(s.qty), sub = [p.note, F.placesOf(s).join(' / '), s.done && s.doneBy && s.doneBy !== F.me() ? F.member(s.doneBy).name : '', F.badge('shop:' + s.id).trim()].filter(Boolean).join(' · ');
+    return '<div class="row !row' + (s.done ? ' done' : '') + '"><button class="ck" data-a="shopToggle" data-id="' + esc(s.id) + '" aria-pressed="' + !!s.done + '" aria-label="' + t('נקנה') + '">' + (s.done ? '✓' : '') + '</button><button class="in3" data-a="shopEdit" data-id="' + esc(s.id) + '">' + (s.emoji ? emo(s.emoji) : '<span class="emo e2">' + cpic(aisle(s), F.SHOPCATS, 26) + '</span>') + '<span class="grow"><span class="t">' + esc(s.name) + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</span></button>' + (s.done ? '' : '<span class="qs"><button data-a="qInc" data-id="' + esc(s.id) + '" data-d="-1" aria-label="−">−</button>') + '<button class="qq num" data-a="shopEdit" data-id="' + esc(s.id) + '" aria-label="' + t('כמות') + '">' + (s.done ? '⋯' : q) + '</button>' + (s.done ? '' : '<button data-a="qInc" data-id="' + esc(s.id) + '" data-d="1" aria-label="+">+</button></span>') + '</div>';
   };
   V.shop = function () {
     if (!S.shared) return top_(t('קניות')) + room('shop') + '<section class="card" style="margin-top:18px">' + emptyBox(t('צריך קודם מרחב משותף')) + '</section>';

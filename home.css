@@ -325,3 +325,8 @@ html body #sheet [data-a=remDay]{border:0!important;background:var(--soft)!impor
 .sup .qstep button,.oldview .addline .go{display:grid;place-items:center;padding:0;text-align:center;line-height:1}.nosearch .n-rb{display:none}
 .menu button[data-a=habitOpen],.menu button[data-a=habitNew]{background:var(--card)}.menu .hplus{display:grid;place-items:center;color:var(--bur);font-size:30px}
 #catsBox .ctabs button{padding:8px 16px!important}
+/* lists: same-width steppers, expenses by day */
+.nx .n-qs{width:112px;justify-content:space-between}.nx .n-qs .n-qq{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;flex:1}.n-qq small,.qstep b small{display:block;font-size:10.500px;font-weight:500;color:var(--muted);white-space:nowrap}
+.nx .n-dayh{font-size:13px;font-weight:700;color:var(--muted);margin:0;padding:16px 0 2px}.nx .n-dayh:first-child{padding-top:10px}.nx .n-dayh+.n-row,.nx .n-dayh+.n-row.row{border-top:0!important}
+.sup .row{gap:7px}.sup .row>span:nth-child(2){font-size:20px!important;width:24px;text-align:center;flex:none}.sup .qstep{width:84px;justify-content:space-between}.sup .qstep button{width:27px}.sup .qstep b{min-width:0;flex:1;line-height:1.05}.oldview.sup .sprice{width:46px}
+.sup details.sect>summary{background:var(--card)!important;border-radius:22px;min-height:52px}

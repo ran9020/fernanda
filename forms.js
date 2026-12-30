@@ -3,7 +3,7 @@
 'use strict';
 
 (function () {
-  Object.assign(window.ES || {}, { 'עוד פרטים': 'Más detalles', 'ציור למשימה': 'Dibujo', 'לפי השם': 'Según el nombre', 'בלי ציור': 'Sin dibujo', 'להחליף': 'Cambiar', 'לבחור': 'Elegir', 'מתעדכנת': 'Actualizando', 'הצלחה': 'Logro', 'נעים להכיר': 'Mucho gusto' });
+  Object.assign(window.ES || {}, { 'עוד פרטים': 'Más detalles', 'ציור למשימה': 'Dibujo', 'לפי השם': 'Según el nombre', 'בלי ציור': 'Sin dibujo', 'להחליף': 'Cambiar', 'לבחור': 'Elegir', 'מתעדכנת': 'Actualizando', 'הצלחה': 'Logro', 'לפי אירוע': 'Por evento', 'נעים להכיר': 'Mucho gusto' });
   var X = F.X, box = $('sheet'); if (!box) return;
   var EMO = /^\s*(?:(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D♀♂]*\s*)+(?=[^\s\uFE0F\u200D])/u, TAIL = /(\S)\s+(?:\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*\s*)+$/u;
   /* these keep their emoji: it is what they are about */

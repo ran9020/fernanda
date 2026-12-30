@@ -147,7 +147,7 @@
     var names = (F.lang === 'es' ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש']), days = (r.days || []);
     F.viewSheet({ rec: { kind: 'rem', book: S.priv, tab: 'reminders', r: r }, edit: function () { E.remEdit(el); }, icon: '⏰ ' + t('תזכורת'),
       title: esc(r.title), sub: r.active === false ? t('כבויה') : '',
-      rows: [vrow(t('שעה'), esc((F.remTimes ? F.remTimes(r) : [r.time]).join(' · '))), vrow(t('ימים'), r.date ? dateFull(r.date) : days.length === 7 ? t('כל יום') : esc(days.map(function (i) { return names[i]; }).join(' '))), vrow(t('פרטית'), r.private ? '🔒' : '')] });
+      rows: [vrow(t('שעה'), F.rndOf && F.rndOf(r) ? esc(F.rndText(F.rndOf(r))) : esc((F.remTimes ? F.remTimes(r) : [r.time]).join(' · '))), vrow(t('ימים'), r.date ? dateFull(r.date) : days.length === 7 ? t('כל יום') : esc(days.map(function (i) { return names[i]; }).join(' '))), vrow(t('פרטית'), r.private ? '🔒' : '')] });
   };
 
   /* ======================= header: avatar on the right, Fernanda on the left, sync dot, inbox badge ======================= */

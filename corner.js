@@ -52,7 +52,7 @@
     h += '<div class="cols"><div><section class="card list">' + row('health', t('חיסון') + (p.vn ? ' ' + esc(p.vn) : ''), vd == null ? t('עוד לא נרשם') : vd < 0 ? tf('עבר לפני {n} ימים', { n: -vd }) : vd === 0 ? t('היום') : dm(p.vac) + ', ' + tf('עוד {n} ימים', { n: vd }), vd != null && vd < 15 ? btn('nVac', t('לקבוע תור'), 'pill', { v: p.id }) : '') + row('bell', t('תרופות'), esc(p.med || t('אין כרגע'))) +
       row('home', t('וטרינר'), esc(p.vet || t('עוד לא נרשם')), p.tel ? '<a class="pill" href="tel:' + esc(String(p.tel).replace(/[^\d+*#]/g, '')) + '">' + t('חיוג') + '</a>' : '') + row('pets', t('כמה עלו החודש'), t('כל החיות יחד'), '<b>' + nis(cost) + '</b>') + btn('nPetEdit', t('לערוך') + ': ' + esc(pname(p)), 'addrow', { v: p.id }) + '</section>' + boxCard(L) + '</div><div>';
     var T = F.allTasks().filter(function (x) { return !x.done && petTask(x, n > 1 ? p : null); }).sort(F.taskSort);
-    h += '<h2>' + esc(tf('לדאוג ל{n}', { n: pname(p) })) + '</h2><section class="card list">' + T.map(function (x) { return X.trow(x, 1); }).join('') + btn('nPetTask', '+ ' + t('משימה'), 'addrow', { v: p.id }) + '</section><p class="lab">' + t('המשימות האלה מופיעות גם ברשימה של היום.') + '</p>' + filtCard();
+    h += '<h2>' + esc(tf('לדאוג ל{n}', { n: pname(p) })) + '</h2><section class="card list">' + T.map(function (x) { return X.trow(x, 1); }).join('') + btn('nPetTask', '+ ' + t('משימה'), 'addrow', { v: p.id }) + '</section><p class="lab">' + t('המשימות האלה מופיעות גם ברשימה של היום.') + '</p>';
     return h + '</div></div>';
   };
   F.A.nPet = function (el) { S.nPet = at(el, 'v'); F.render(); };
@@ -108,6 +108,7 @@
     var f = filt(); if (!f) return '<button class="more" data-a="nFilt"><span>' + t('הפילטר של מטהר האוויר') + '</span><b>' + t('לעקוב') + ' ›</b></button>'; var d = fdates(f), td = todayStr();
     return '<h2>' + t('הפילטר של מטהר האוויר') + btn('nFilt', t('לערוך'), 'link inl') + '</h2><section class="card list"><div class="row">' + pic('home', 34) + '<span class="grow"><span class="t">' + (d.rep <= td ? t('להחליף עכשיו') : d.ord <= td ? tf('להחליף ב־{d}', { d: X.dname(d.rep) }) : tf('להזמין ב־{d}, להחליף ב־{d2}', { d: dm(d.ord), d2: dm(d.rep) })) + '</span><span class="s">' + esc([f.model, f.code].filter(Boolean).join(' · ')) + '</span></span>' + (/^https:\/\//.test(f.link || '') ? '<a class="pill" target="_blank" rel="noopener" href="' + esc(f.link) + '">' + t('לעמוד ההזמנה') + '</a>' : '') + '</div></section>';
   };
+  X.filtCard = filtCard;
   F.A.nFilt = function () {
     var f = filt() || { every: 12, lead: 7, model: '', code: '', link: '' }; S.form = { kind: 'nFilt' };
     sheet('nFilt', t('הפילטר של מטהר האוויר'), fld('model', t('איזה מטהר'), f.model) + fld('code', t('איזה פילטר'), f.code) + fld('link', t('קישור להזמנה'), f.link, 'type="url" dir="ltr"') + fld('last', t('הוחלף לאחרונה'), f.last, 'type="date" max="' + todayStr() + '"') + '<div class="gd2">' + fld('every', t('כל כמה חודשים'), f.every, 'inputmode="numeric"') + fld('lead', t('להזמין כמה שבועות לפני'), f.lead, 'inputmode="numeric"') + '</div>' + (filt() ? btn('nFiltOff', t('להפסיק לעקוב'), 'big lite') : ''), ['nFiltSave', t('שמירה')]);

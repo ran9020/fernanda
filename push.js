@@ -37,7 +37,7 @@ F.remForm = function (r, preset) {
   h += '<input class="field" name="title" placeholder="' + t('על מה להזכיר?') + '" value="' + esc(src.title || '') + '" autocomplete="off">';
   h += '<div style="margin-top:10px">' + chips('multi', [['', t('פעם ביום')], ['1', '🔁 ' + t('כמה פעמים ביום')]], S.form.multi) + '</div>';
   h += '<div class="lbl" id="remTimeLbl">⏰ ' + (multi ? t('מ־') : t('שעה')) + '</div><input type="time" name="time" value="' + esc(tms[0] || src.time || '09:00') + '" style="font-size:28px;font-weight:800;text-align:center">';
-  h += '<div id="remMulti" class="' + (multi ? '' : 'hide') + '"><div class="lbl">' + t('עד') + '</div><input type="time" name="time2" value="' + esc(multi ? tms[tms.length - 1] : '21:00') + '" style="font-size:28px;font-weight:800;text-align:center"><div class="lbl">' + t('כל') + '</div>' + chips('every', [['1', t('שעה')], ['1.5', t('שעה וחצי')], ['2', t('שעתיים')], ['3', t('3 שעות')], ['4', t('4 שעות')]], S.form.every) + '<div class="hint" id="remTimesHint"></div></div>';
+  h += '<div id="remMulti" class="' + (multi ? '' : 'hide') + '"><div class="lbl">' + t('עד') + '</div><input type="time" name="time2" value="' + esc(multi ? tms[tms.length - 1] : '21:00') + '" style="font-size:28px;font-weight:800;text-align:center"><div class="lbl">' + t('כל') + '</div>' + chips('every', [['1', t('שעה')], ['1.5', t('שעה וחצי')], ['2', t('שעתיים')], ['3', t('3 שעות')], ['4', t('4 שעות')]].concat(F.rndForm ? [['rnd', t('אקראי')]] : []), S.form.every) + '<div class="hint" id="remTimesHint"></div></div>';
   h += '<div class="lbl">' + t('חוזר') + '</div>' + chips('rep', [['once', t('פעם אחת')], ['day', t('כל יום')], ['weekdays', t('ימי חול')], ['week', t('כל שבוע')], ['custom', t('בחירת ימים')]], rep);
   h += '<div id="remDays"></div>';
   h += '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><div class="t">🔒 ' + t('פרטית') + '</div><div class="s">' + t('בפוש יופיע רק "⏰ תזכורת פרטית"') + '</div></div><button class="toggle' + (S.form.priv ? ' on' : '') + '" data-a="remPriv"></button></div>';
@@ -68,12 +68,13 @@ F.saveRem = function () {
   var f = S.form, title = fv('title'), time = fv('time');
   if (!title) { F.toast(t('צריך כותרת')); return; }
   if (!/^\d{2}:\d{2}$/.test(time)) { F.toast(t('צריך שעה')); return; }
-  if (f.multi) { var t2 = fv('time2'); if (!/^\d{2}:\d{2}$/.test(t2)) { F.toast(t('צריך שעה')); return; } time = F.timesBetween(time, t2, f.every).join(','); }
+  if (f.multi) { var t2 = fv('time2'); if (!/^\d{2}:\d{2}$/.test(t2)) { F.toast(t('צריך שעה')); return; } time = F.timesBetween(time, t2, f.every === 'rnd' ? '2' : f.every).join(','); }
   var days = f.rep === 'once' ? [] : f.days.slice().sort();
   if (f.rep !== 'once' && !days.length) { F.toast(t('צריך לבחור לפחות יום אחד')); return; }
   var o = { title: title, time: time, days: days, date: f.rep === 'once' ? (fv('rdate') || todayStr()) : '', private: !!f.priv, habit: f.habit || '', active: true };
+  var id = f.r ? f.r.id : uid(); if (F.remSaving && F.remSaving(id, f) === false) return;
   F.close();
-  F.run(f.r ? S.priv.update('reminders', f.r, o) : S.priv.append('reminders', Object.assign({ id: uid() }, o)), t('נשמר ⏰')).then(function () {
+  F.run(f.r ? S.priv.update('reminders', f.r, o) : S.priv.append('reminders', Object.assign({ id: id }, o)), t('נשמר ⏰')).then(function () {
     if (F.pushState() !== 'on') F.toast(t('נשמר. כדי לקבל פוש: הגדרות ← 🔔 פוש'), 4000);
   }).catch(function () {});
 };
@@ -85,7 +86,7 @@ F.remList = function () {
   };
   var h = head(t('תזכורות ⏰'), false);
   h += '<div class="card">' + (list.length ? list.map(function (r) {
-    return '<button class="row" style="width:100%;text-align:start" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="h-font num" style="font-size:' + (F.remTimes(r).length > 1 ? '15' : '20') + 'px">' + esc(F.remTimes(r).length > 1 ? F.remTimes(r)[0] + '–' + F.remTimes(r).slice(-1)[0] : r.time) + '</span><div class="grow"><div class="t">' + (r.private ? '🔒 ' : '') + esc(r.title) + '</div><div class="s">' + esc(lbl(r) + (F.remTimes(r).length > 1 ? ' · ' + tf('{n} פעמים', { n: F.remTimes(r).length }) : '')) + '</div></div><span class="muted">›</span></button>';
+    return '<button class="row" style="width:100%;text-align:start" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="h-font num" dir="ltr" style="flex:none;width:auto;white-space:nowrap;font-size:' + (F.remTimes(r).length > 1 || F.rndOf && F.rndOf(r) ? '15' : '20') + 'px">' + esc(F.rndOf && F.rndOf(r) ? F.rndOf(r).a + '–' + F.rndOf(r).b : F.remTimes(r).length > 1 ? F.remTimes(r)[0] + '–' + F.remTimes(r).slice(-1)[0] : r.time) + '</span><div class="grow"><div class="t">' + (r.private ? '🔒 ' : '') + esc(r.title) + '</div><div class="s">' + esc(lbl(r) + (F.rndOf && F.rndOf(r) ? ' · ' + t('בזמנים אקראיים') : F.remTimes(r).length > 1 ? ' · ' + tf('{n} פעמים', { n: F.remTimes(r).length }) : '')) + '</div></div><span class="muted">›</span></button>';
   }).join('') : '<div class="empty">' + t('אין תזכורות עדיין.') + '</div>') + '</div>';
   h += '<button class="btn" data-a="remNew">+ ⏰ ' + t('תזכורת חדשה') + '</button>';
   if (F.pushState() !== 'on') h += '<div class="hint" style="text-align:center">🔕 ' + t('הפוש לא מופעל בטלפון הזה.') + ' <button class="link" data-a="pushSheet">' + t('להפעלה') + '</button></div>';
