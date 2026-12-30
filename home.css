@@ -314,7 +314,7 @@ html body #sheet [data-a=remDay]{border:0!important;background:var(--soft)!impor
 #catsBox .ctabs{gap:8px;margin:12px 0 8px}#catsBox .ctabs button{min-height:44px;padding:8px 16px;background:var(--soft)!important;color:var(--ink)}#catsBox .ctabs button.on{background:var(--bur)!important;color:#fff!important}
 .cew{position:relative;flex:none}.cew i{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:var(--card)}.cew:focus-within i{display:none}#catsBox .cedrow input:focus,#catsBox .strow input:focus{border-color:transparent!important;background:var(--soft)!important}
 .menu .hp{display:block;height:70px}[data-n=color] span,.chip[data-n=color] span{border:0!important}
-.mygifs label{border:0!important;background:var(--soft)!important}.mygifs .g,.updating .gif img{border:0!important}.updating .face svg{display:block;margin:auto}
+.updating .face svg{display:block;margin:auto}
 /* in the supermarket: big circles, soft steppers, a clear price field */
 .sup{padding-top:0}.sup .superhd{border-radius:26px;padding:14px 18px;margin-top:14px;background:color-mix(in srgb,var(--mint) 55%,var(--card))}.sup .superhd .btn{background:var(--bur)!important;color:#fff!important;border-radius:99px;min-height:44px}
 .sup .card{border-radius:26px;padding:4px 14px}.sup .row{min-height:64px;gap:9px;border-top:1px solid color-mix(in srgb,var(--muted) 20%,transparent)!important}.sup .row:first-child{border-top:0!important}.sup .row .grow{cursor:pointer;padding:10px 0;min-width:0}.sup .row .t{overflow-wrap:anywhere;font-size:16px}
@@ -330,3 +330,5 @@ html body #sheet [data-a=remDay]{border:0!important;background:var(--soft)!impor
 .nx .n-dayh{font-size:13px;font-weight:700;color:var(--muted);margin:0;padding:16px 0 2px}.nx .n-dayh:first-child{padding-top:10px}.nx .n-dayh+.n-row,.nx .n-dayh+.n-row.row{border-top:0!important}
 .sup .row{gap:7px}.sup .row>span:nth-child(2){font-size:20px!important;width:24px;text-align:center;flex:none}.sup .qstep{width:84px;justify-content:space-between}.sup .qstep button{width:27px}.sup .qstep b{min-width:0;flex:1;line-height:1.05}.oldview.sup .sprice{width:46px}
 .sup details.sect>summary{background:var(--card)!important;border-radius:22px;min-height:52px}
+/* the updating window shows the icon the person picked */
+.updating .face:has(.aic){background:none!important;border:0!important;box-shadow:none!important;overflow:visible}.updating .aic{display:block;width:86px;height:86px;border-radius:22px;object-fit:cover}

@@ -1,4 +1,4 @@
-/* Fernanda · features carried over from the old app: receipts, imports, recurring, filters, summary, GIFs, icons */
+/* Fernanda · features carried over from the old app: receipts, imports, recurring, filters, summary, icons */
 'use strict';
 
 /* ---------- who paid (several people) ---------- */
@@ -507,19 +507,6 @@ F.purgePersonal = function () {
     store.del('fer.priv.' + F.me()); store.del('fer.cache'); S.priv = null;
     return F.ensurePrivate();
   }).then(function () { return sid ? setSet(S.priv, 'sharedId', sid) : null; }).then(function () { return F.sync(true); }).then(function () { F.toast(t('המידע האישי נמחק 🗑️'), 3000); }, F.handleErr);
-};
-
-/* ---------- GIFs at success moments (GIPHY) ---------- */
-var _celebrate = F.celebrate;
-F.celebrate = function (emoji, title, line) {
-  _celebrate(emoji, title, line);
-  var key = (window.FERNANDA_CONFIG || {}).giphyKey; if (!key || F.ps('gifs', true) === false) return;
-  var tag = emoji === '🎉' ? 'celebration' : emoji === '🛒' ? 'shopping done' : emoji === '🤝' ? 'deal handshake' : emoji === '📥' ? 'moving boxes' : 'well done';
-  fetch('https://api.giphy.com/v1/gifs/random?api_key=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag) + '&rating=g').then(function (r) { return r.json(); }).then(function (j) {
-    var u = j && j.data && j.data.images && (j.data.images.fixed_height || j.data.images.downsized || {}).url; var box = document.querySelector('#celebrate .box'); var big = box && box.querySelector('.big-e');
-    if (!u || !big) return;
-    big.outerHTML = '<div><img src="' + esc(u) + '" alt="" style="max-width:100%;max-height:200px;border-radius:18px;border:2.5px solid var(--ink)"><div style="font-size:10px;color:var(--muted);margin-top:2px">Powered by GIPHY</div></div>';
-  }).catch(function () {});
 };
 
 /* ---------- app icon choice ---------- */

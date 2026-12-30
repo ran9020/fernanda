@@ -218,6 +218,10 @@
   var ik = function () { var k = String(store.get('fer.ik') || ''), p = k.split('-'); return IKC[p[0]] && IKC[p[0]].indexOf(p[1]) >= 0 ? p : null; };
   var iks = function () { var a = F.homeArt(), L = ['fernanda', 'casa']; if (X.has('dog') && (X.has('tabby') || X.has('bicolor'))) L.unshift('all'); if (X.has('tabby') && X.has('bicolor')) L.push('cats'); a.forEach(function (k) { if (IKC[k]) L.push(k); }); if (X.has('leo')) L.push('lbag'); if (L.indexOf('plant') < 0) L.push('plant'); return L.slice(0, 12); };
   F.ferFace = function (n) { var p = F.ferPic ? F.ferPic() : ''; return p ? '<img src="' + esc(p) + '" alt="" width="' + n + '" height="' + n + '" style="border-radius:50%;object-fit:cover">' : pic((ik() || ['fernanda'])[0], n); };
+  /* the icon the person picked is also Fernanda's face; an older uploaded picture shows only until one is picked */
+  var _fp = F.ferPic;
+  F.ferPic = function () { var p = ik(); return p ? 'icons/' + p.join('-') + '.png?v=53' : _fp ? _fp() : ''; };
+  F.ferIcon = function (n) { return F.ferPic() ? '<img class="aic" src="' + esc(F.ferPic()) + '" width="' + n + '" height="' + n + '" alt="">' : F.ferFace(n - 22); };
   var img = function (k, c, n) { return '<img class="aic" src="icons/' + k + '-' + c + '.png?v=53" width="' + n + '" height="' + n + '" alt="">'; };
   var _apply = F.applyIcon;
   F.applyIcon = function () {

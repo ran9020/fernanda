@@ -471,7 +471,6 @@ F.settings = function () {
   h += '<div class="lbl">' + esc(F.ferEmoji()) + ' ' + t('פרננדה') + '</div><div class="card" style="margin-top:0">';
   h += '<div class="row"><span>🎭 ' + t('דמות') + '</span><div class="grow"></div><div class="chips">' + ['💁🏻‍♀️', '🧉', '🦩', '🐈‍⬛', '👵🏻'].map(function (e) { return '<button class="chip' + (F.ferEmoji() === e ? ' on' : '') + '" data-a="ferEmoji" data-v="' + e + '" style="padding:4px 8px;font-size:18px">' + e + '</button>'; }).join('') + '<button class="chip" data-a="ferEmojiAny">' + t('כל אימוג׳י') + '</button></div></div>';
   h += '<div class="row"><span>🌐 ' + t('שפה') + ' · Idioma</span><div class="grow"></div><div class="chips"><button class="chip' + (F.lang === 'he' ? ' on' : '') + '" data-a="lang" data-v="he">עברית</button><button class="chip' + (F.lang === 'es' ? ' on' : '') + '" data-a="lang" data-v="es">Español</button></div></div>';
-  h += '<button class="row" style="width:100%" data-a="gifSheet"><span class="grow" style="text-align:start">🎬 ' + t('GIFs ומילות מפתח') + '</span><span class="muted">' + (F.ps('gifs', true) !== false ? t('פועל') : t('כבוי')) + ' ›</span></button>';
   h += '<div class="row"><span class="grow">🎨 ' + t('אייקון') + '</span><div class="chips">' + F.ICONS.map(function (ic) { return '<button class="chip' + ((store.get('fer.icon') || 'burgundy') === ic[0] ? ' on' : '') + '" data-a="icon" data-v="' + ic[0] + '" style="padding:4px 8px"><span style="display:inline-block;width:22px;height:22px;border-radius:7px;background:' + ic[1] + ';border:2px solid var(--ink);vertical-align:middle"></span></button>'; }).join('') + '</div></div>';
   h += '</div>';
   h += '<div class="lbl">☀️ ' + t('היום ושלי') + '</div><div class="card" style="margin-top:0">';
@@ -512,7 +511,7 @@ F.settings = function () {
   h += '</div>';
   h += '<button class="btn wh" data-a="logout">' + t('התנתקות') + '</button>';
   h += '<button class="btn wh" data-a="purge" style="color:var(--bur)">🗑️ ' + t('מחיקת כל המידע האישי') + '</button>';
-  h += '<div class="hint" style="text-align:center;margin-top:14px">Fernanda · ' + t('שלב א׳') + ' · ' + t('גופנים: Secular One, Rubik (OFL) · אימוג׳י של המכשיר') + ' · GIFs: Powered by GIPHY</div>';
+  h += '<div class="hint" style="text-align:center;margin-top:14px">Fernanda · ' + t('שלב א׳') + ' · ' + t('גופנים: Secular One, Rubik (OFL) · אימוג׳י של המכשיר') + '</div>';
   F.sheet(h);
 };
 F.prompt = function (title, label, val, onSave, type) {

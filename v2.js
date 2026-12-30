@@ -7,18 +7,10 @@ F.showUpdating = function () {
   var other = (F.others()[0] || {}).name || t('השני');
   var line = F.line('updating', { other: other }, String(Date.now())) || { he: '', es: '' };
   var first = F.lang === 'es' ? line.es : line.he, second = F.lang === 'es' ? line.he : line.es;
-  el.innerHTML = '<div class="box"><div class="face">' + F.ferFace(64) + '</div><div class="h-font" style="font-size:28px;margin-top:14px">' + t('אני מתעדכנת') + '<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>' +
-    '<div class="gif" id="updGif"></div><p style="margin:12px 0 0;font-size:15px">' + esc(first) + '<span style="display:block;color:var(--bur);font-weight:800">' + esc(second) + '</span></p></div>';
+  el.innerHTML = '<div class="box"><div class="face">' + (F.ferIcon ? F.ferIcon(86) : F.ferFace(64)) + '</div><div class="h-font" style="font-size:28px;margin-top:14px">' + t('אני מתעדכנת') + '<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>' +
+    '<p style="margin:12px 0 0;font-size:15px">' + esc(first) + '<span style="display:block;color:var(--bur);font-weight:800">' + esc(second) + '</span></p></div>';
   el.classList.remove('hide');
   F._updAt = Date.now();
-  var key = (window.FERNANDA_CONFIG || {}).giphyKey;
-  if (key && F.ps('gifs', true) !== false) {
-    var tags = F.gifTags('upd');
-    fetch('https://api.giphy.com/v1/gifs/random?api_key=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tags[Math.floor(Math.random() * tags.length)]) + '&rating=g').then(function (r) { return r.json(); }).then(function (j) {
-      var u = j && j.data && j.data.images && (j.data.images.fixed_height || j.data.images.downsized || {}).url, g = $('updGif');
-      if (u && g && !el.classList.contains('hide')) g.innerHTML = '<img src="' + esc(u) + '" alt=""><div style="font-size:10px;color:var(--muted);margin-top:2px">Powered by GIPHY</div>';
-    }).catch(function () {});
-  }
 };
 F.hideUpdating = function () {
   var el = $('updating'); if (!el) return;
@@ -501,65 +493,6 @@ document.addEventListener('input', function (ev) { if (ev.target.name === 'unitO
 
 var _bankAll = F.A.bankAll;
 F.A.bankAll = function (el) { var v = el.getAttribute('data-v'); S.form.rows.forEach(function (r) { if (!r.credit && !r.dup && !r.hidden && !r.cardBill) r.dest = v; }); F.bankSheet(); };
-
-/* ================= GIF keywords (settings) ================= */
-F.GIF_DEF = { upd: ['loading', 'waiting', 'coffee', 'thinking', 'typing cat', 'confused'], win: [] };
-F.GIF_SUGG = ['cat', 'dog', 'capybara', 'otter', 'dance', 'coffee', 'mate', 'tango', 'argentina', 'israel', 'office', 'cartoon', 'baby', 'party', 'oops', 'facepalm', 'thumbs up', 'cute'];
-F.gifTags = function (kind) {
-  var v = F.ps('gifTags', {}) || {}, a = String(v[kind] || '').split(/[,،\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
-  return a.length ? a : F.GIF_DEF[kind];
-};
-var _celeb2 = F.celebrate;
-F.celebrate = function (emoji, title, line) {
-  var own = F.gifTags('win');
-  if (!own.length) return _celeb2(emoji, title, line);
-  // same as before, but with the user's own keywords
-  var key = (window.FERNANDA_CONFIG || {}).giphyKey, on = F.ps('gifs', true) !== false;
-  var savedKey = window.FERNANDA_CONFIG.giphyKey; window.FERNANDA_CONFIG.giphyKey = '';
-  try { _celeb2(emoji, title, line); } finally { window.FERNANDA_CONFIG.giphyKey = savedKey; }
-  if (!key || !on) return;
-  F.gifFetch(own[Math.floor(Math.random() * own.length)]).then(function (u) {
-    var box = document.querySelector('#celebrate .box'), big = box && box.querySelector('.big-e'); if (!u || !big) return;
-    big.outerHTML = '<div><img src="' + esc(u) + '" alt="" style="max-width:100%;max-height:200px;border-radius:18px;border:2.5px solid var(--ink)"><div style="font-size:10px;color:var(--muted);margin-top:2px">Powered by GIPHY</div></div>';
-  });
-};
-F.gifFetch = function (tag) {
-  var key = (window.FERNANDA_CONFIG || {}).giphyKey; if (!key) return Promise.resolve('');
-  return fetch('https://api.giphy.com/v1/gifs/random?api_key=' + encodeURIComponent(key) + '&tag=' + encodeURIComponent(tag) + '&rating=g').then(function (r) { return r.json(); })
-    .then(function (j) { return (j && j.data && j.data.images && (j.data.images.fixed_height || j.data.images.downsized || {}).url) || ''; }).catch(function () { return ''; });
-};
-F.gifSheet = function () {
-  var v = F.ps('gifTags', {}) || {}, on = F.ps('gifs', true) !== false;
-  S.form = { kind: 'gifSet', field: 'upd' };
-  var h = head(t('GIFs 🎬'));
-  h += '<div class="row"><span class="grow">' + t('להציג GIFs') + '</span><button class="toggle' + (on ? ' on' : '') + '" data-a="gifToggle"></button></div>';
-  h += '<div class="lbl">⏳ ' + t('במסך "אני מתעדכנת"') + '</div><textarea name="upd" rows="2" placeholder="' + esc(F.GIF_DEF.upd.join(', ')) + '">' + esc(v.upd || '') + '</textarea>';
-  h += '<div class="lbl">🎉 ' + t('ברגעי הצלחה') + '</div><textarea name="win" rows="2" placeholder="' + esc(t('ריק = לפי הרגע (חגיגה, קניות…)')) + '">' + esc(v.win || '') + '</textarea>';
-  h += '<div class="hint">' + t('מילים באנגלית עובדות הכי טוב. מפרידים בפסיק, וכל פעם נבחרת אחת באקראי.') + '</div>';
-  h += '<div class="lbl">' + t('רעיונות (לחיצה מוסיפה לשדה שבחרת)') + '</div><div class="chips"><button class="chip on" data-a="gifField" data-v="upd">' + t('מתעדכנת') + '</button><button class="chip" data-a="gifField" data-v="win">' + t('הצלחה') + '</button></div><div class="chips">' + F.GIF_SUGG.map(function (w) { return '<button class="chip" data-a="gifAdd" data-v="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div>';
-  h += '<button class="btn wh" data-a="gifTry" style="margin-top:12px">🎲 ' + t('לנסות') + '</button><div id="gifPrev" style="text-align:center"></div>';
-  F.sheet(head(t('GIFs 🎬'), t('שמירה')) + h.slice(head(t('GIFs 🎬')).length));
-};
-Object.assign(F.A, {
-  gifSheet: function () { F.gifSheet(); },
-  gifField: function (el) { S.form.field = el.getAttribute('data-v'); [].forEach.call(document.querySelectorAll('[data-a=gifField]'), function (b) { b.classList.toggle('on', b === el); }); },
-  gifAdd: function (el) { var ta = document.querySelector('#sheet [name=' + S.form.field + ']'); if (!ta) return; var w = el.getAttribute('data-v'), cur = ta.value.trim(); ta.value = cur ? cur.replace(/[,\s]+$/, '') + ', ' + w : w; },
-  gifTry: function () {
-    var ta = document.querySelector('#sheet [name=' + S.form.field + ']'), list = String(ta && ta.value || '').split(/[,\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
-    if (!list.length) list = S.form.field === 'upd' ? F.GIF_DEF.upd : ['celebration'];
-    var tag = list[Math.floor(Math.random() * list.length)], box = $('gifPrev'); box.innerHTML = '<div class="muted" style="margin-top:8px">' + esc(tag) + '…</div>';
-    F.gifFetch(tag).then(function (u) { box.innerHTML = u ? '<img src="' + esc(u) + '" alt="" style="max-width:100%;max-height:200px;border-radius:18px;border:2.5px solid var(--ink);margin-top:8px"><div style="font-size:10px;color:var(--muted)">' + esc(tag) + ' · Powered by GIPHY</div>' : '<div class="muted" style="margin-top:8px">' + t('לא נמצא GIF למילה הזאת') + '</div>'; });
-  }
-});
-var _saveGif = F.A.save;
-F.A.save = function () {
-  if (S.form && S.form.kind === 'gifSet') {
-    var val = { upd: fv('upd').trim(), win: fv('win').trim() };
-    F.close(); F.run(setSet(S.priv, 'gifTags', val), t('נשמר 🎬')).catch(function () {});
-    return;
-  }
-  return _saveGif.apply(this, arguments);
-};
 
 /* ================= payment method (credit card, cash, transfer, check…) ================= */
 F.METHODS = [['card', '💳', 'אשראי'], ['cash', '💵', 'מזומן'], ['transfer', '🏦', 'העברה בנקאית'], ['app', '📱', 'bit / פייבוקס'], ['check', '🧾', 'צ׳ק'], ['standing', '🔁', 'הוראת קבע']];

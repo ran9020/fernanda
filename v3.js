@@ -243,7 +243,7 @@
     ['me', '👤', 'אני והבית', '#F4C95D'], ['home', '🧲', 'מסך הבית', '#9ED7E6'], ['money', '💸', 'כסף', '#A9E2D0'], ['cats', '🏷️', 'קטגוריות וחנויות', '#F5C4B3'],
     ['shop', '🛒', 'קניות', '#F4C95D'], ['notif', '🔔', 'התראות', '#F09595'], ['conn', '🔗', 'חיבורים', '#CECBF6'], ['data', '📥', 'נתונים', '#D1D1D1']
   ];
-  var MAP = { profile: 'me', ferEmoji: 'me', ferEmojiAny: 'me', lang: 'me', gifSheet: 'me', icon: 'me', invite: 'me', habitPick: 'hide', boardEditSet: 'home', homeToggle: 'hide',
+  var MAP = { profile: 'me', ferEmoji: 'me', ferEmojiAny: 'me', lang: 'me', icon: 'me', invite: 'me', habitPick: 'hide', boardEditSet: 'home', homeToggle: 'hide',
     budgetSet: 'money', catBudgets: 'money', monthStartSet: 'money', methodsSheet: 'money', sbudgetSet: 'money', recList: 'money', settleDay: 'money', sumOpen: 'money',
     catsManage: 'cats', rulesSheet: 'hide', storesSheet: 'cats', staplesGo: 'shop', pushSheet: 'notif', pushDiag: 'notif', remList: 'hide',
     tgSheet: 'conn', widgetSheet: 'conn', workerSetup: 'conn', busyToggle: 'conn', busyTitles: 'conn', copyTasksToggle: 'conn', calConnect: 'conn' };
