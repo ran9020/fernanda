@@ -48,9 +48,10 @@
   };
 
   /* ---------- dragging: up and down on the drawing, along the bar, or with the arrow keys. It starts from where it is, so a touch by mistake changes nothing ---------- */
+  var stepOf = function (h) { return F.isMl(h) ? 50 : (num(h.goal) || 1) >= 1000 ? 100 : /ליטר|liter|litro|ל׳/i.test(h.unit || '') ? .05 : num(h.step) > 0 && num(h.step) < 1 ? num(h.step) : 1; };
   var slide = function (h, d) {
     var g = num(h.goal) || 1, v0 = F.hval(h.id), v = v0, mx = Math.max(g, v0), dr = d.querySelector('.hdrag'), sl = d.querySelector('.hslide'), svg = dr.querySelector('svg'), knob = dr.querySelector('.hknob'), c = CUP[F.habCup(h)];
-    var st = F.isMl(h) ? 50 : g >= 1000 ? 100 : /ליטר|liter|litro|ל׳/i.test(h.unit || '') ? .05 : num(h.step) > 0 && num(h.step) < 1 ? num(h.step) : 1, H = c ? c[1] * Math.min(58 / c[0], 102 / c[1]) : 0, rtl = F.lang !== 'es', px = 163 / 106;
+    var st = stepOf(h), H = c ? c[1] * Math.min(58 / c[0], 102 / c[1]) : 0, rtl = F.lang !== 'es', px = 163 / 106;
     var show = function () {
       var k = v / g, p = Math.min(1, v / mx) * 100; svg.innerHTML = F.habPic(h, k); knob.style.display = c ? '' : 'none'; knob.style.top = ((105 - H * Math.min(1, k)) * px).toFixed(1) + 'px';
       sl.querySelector('.hbar i').style.width = p + '%'; sl.querySelector('.hthumb').style[rtl ? 'right' : 'left'] = p + '%'; d.querySelector('.hv').textContent = F.hnum(h, v);
@@ -76,6 +77,30 @@
     var kt; sl.addEventListener('keydown', function (e) { var k = { ArrowUp: 1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key]; if (!k) return; e.preventDefault(); v = r2(Math.max(0, Math.min(mx, v + k * st))); show(); clearTimeout(kt); kt = setTimeout(function () { if (sl.isConnected) save(); }, 700); });
     show();
   };
+
+  /* ---------- the habit cards on Today: a sideways drag changes the amount. Up and down stays with the page, so scrolling is as before ---------- */
+  (function () {
+    var q = null, stop = 0;
+    var undo = function () { if (!q) return; q.el.classList.remove('drag'); q = null; };
+    document.addEventListener('pointerdown', function (e) {
+      var el = e.target.closest && e.target.closest('.n-pot[data-id]'), h = el && !e.button && S.priv && S.priv.find('habits', el.getAttribute('data-id')); if (!h) { q = null; return; }
+      var g = num(h.goal) || 1, v = F.hval(h.id); q = { el: el, h: h, g: g, v0: v, v: v, mx: Math.max(g, v), x: e.clientX, y: e.clientY, st: stepOf(h), on: 0, id: e.pointerId };
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!q || e.pointerId !== q.id) return; var dx = (e.clientX - q.x) * (F.lang === 'es' ? 1 : -1), dy = e.clientY - q.y;
+      if (!q.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { q = null; return; } if (Math.abs(dx) < 8 || F._lpFired) return; q.on = 1; q.el.classList.add('drag'); try { q.el.setPointerCapture(q.id); } catch (x) {} }
+      if (!q.el.isConnected) { q = null; return; }
+      var t0 = q.v0 + dx / Math.max(90, q.el.offsetWidth) * q.mx; q.v = t0 >= q.mx ? q.mx : r2(Math.max(0, Math.round(t0 / q.st) * q.st));
+      q.el.querySelector('svg').innerHTML = F.habPic(q.h, q.v / q.g); q.el.querySelector('.n-s bdi').textContent = F.hpair(q.h, q.v); q.el.querySelector('.n-pbar i').style.width = Math.min(100, q.v / q.g * 100) + '%';
+    });
+    document.addEventListener('pointerup', function (e) {
+      if (!q || e.pointerId !== q.id) return; var w = q; undo(); if (!w.on) return; stop = Date.now(); F._lpFired = false;
+      if (w.v === w.v0) { F.render(); return; } if (S._lastAdd) delete S._lastAdd[w.h.id]; F.setHabitDay(w.h, todayStr(), w.v);
+      if (!$('celebrate').innerHTML) F.toast(tf('עודכן: {n}', { n: t(w.h.name) + ' ' + F.hnum(w.h, w.v) + ' ' + F.hunit(w.h) }), 5000, function () { F.setHabitDay(w.h, todayStr(), w.v0); F.toast(t('בוטל ✓')); });
+    });
+    document.addEventListener('pointercancel', function (e) { if (q && e.pointerId === q.id) { var was = q.on; undo(); if (was) F.render(); } });
+    document.addEventListener('click', function (e) { if (Date.now() - stop < 350 && e.target.closest && e.target.closest('.n-pot')) { stop = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
 
   /* ---------- the habit sheet: its plant instead of the ring, the cups as they look at home ---------- */
   var hs0 = F.habitSheet;

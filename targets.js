@@ -3,6 +3,7 @@
 'use strict';
 
 (function () {
+  Object.assign(window.ES || {}, { 'הפילטר': 'El filtro' });
   Object.assign(window.ES || {}, {
     'באמת נשאר': 'Queda de verdad', 'הבית': 'Casa', 'הפתק': 'Nota', 'נשאר מהיעד': 'Queda del objetivo', 'חריגה של {a}': 'Te pasaste por {a}', 'הוצאות עד היום': 'Gastado hasta hoy', 'עוד יירדו החודש': 'Todavía se van a debitar', '{n} ב־{d}': '{n} el {d}', 'בערך {a} ליום, ל־{n} ימים': 'Unos {a} por día, por {n} días',
     'לקבוע יעד לחודש': 'Poner un objetivo mensual', 'בקצב טוב': 'Buen ritmo', 'מהר מדי': 'Demasiado rápido', 'חריגה': 'Excedido', '{a} מתחת לקצב': '{a} por debajo del ritmo', '{a} מעל הקצב': '{a} por encima del ritmo', 'הקצב': 'Ritmo', 'מה שהוצאת': 'Lo que gastaste',
@@ -197,9 +198,18 @@
 
   /* ---------- the house tab: one row with everything that belongs to the home ---------- */
   X.petUrgent = function () { var b = S.catBox && S.catBox.box; return F.pets().some(function (p) { return p.vac && X.dnum(p.vac) < 15; }) || !!(b && (b.wasteFull || b.litterLow)); };
+  /* what the home itself reports: the box, the filter and the water heater, as small cards instead of buttons */
+  X.houseCards = function () {
+    var b = X.boxOn(), f = X.filtLeft(), H = X.heatLine && X.heatLine(), L = []; if (!b && !f && !H) return '';
+    if (b) L.push(['nBoxGo', t('ארגז החול'), pic('litter', 46), X.boxLine()]);
+    L.push(['nFiltGo', t('הפילטר'), AIR.replace('width="36" height="36"', 'width="46" height="46"'), f || { v: t('להגדיר'), s: '' }]);
+    if (H) L.push(['nHeat', t('הדוד היום'), H.pic, H]);
+    return '<div class="hcards" style="grid-template-columns:repeat(' + L.length + ',minmax(0,1fr))">' + L.map(function (q) { var o = q[3]; return '<button class="' + (o.bad ? 'bad' : '') + '" data-a="' + q[0] + '">' + q[2] + '<span class="s">' + q[1] + '</span><b>' + o.v + '</b><span class="s">' + (o.s || '') + '</span>' + (o.k == null ? '' : '<span class="pbar"><i style="width:' + Math.round(o.k * 100) + '%"></i></span>') + '</button>'; }).join('') + '</div>';
+  };
   X.places = function () {
-    var pets = F.pets().length, x = F.trip(), L = [pets && ['nPetsGo', 'pets', 'חיות'], ['nGuests', 'home', 'אורחים'], [x ? 'nTripGo' : 'nTripEdit', 'trip', 'טיול'], ['nHouse', 'bulb', 'בית חכם'], S.shared && !F.solo() && ['nNote', 'paste', 'פתק'], ['nFiltGo', 'air', 'פילטר'], ['nLast', 'clean', 'מתי לאחרונה'], ['nWarr', 'receipt', 'אחריות'], ['nDocs', 'file', 'מסמכים']].filter(Boolean);
-    return '<div class="places">' + L.map(function (q) { return '<button data-a="' + q[0] + '"><span>' + (q[1] === 'air' ? AIR : q[1] === 'bulb' ? '<svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true">' + ROOMS.thing.bulb + '</svg>' : pic(q[1], 36)) + (q[1] === 'pets' && X.petUrgent() ? '<i>!</i>' : '') + '</span>' + t(q[2]) + '</button>'; }).join('') + '</div>';
+    var pets = F.pets().length, x = F.trip(), L = [pets && ['nPetsGo', 'pets', 'חיות'], ['nGuests', 'home', 'אורחים'], [x ? 'nTripGo' : 'nTripEdit', 'trip', 'טיול'], ['nHouse', 'bulb', 'בית חכם'], S.shared && !F.solo() && ['nNote', 'paste', 'פתק'], !X.houseCards() && ['nFiltGo', 'air', 'פילטר'], ['nLast', 'clean', 'מתי לאחרונה'], ['nWarr', 'receipt', 'אחריות'], ['nDocs', 'file', 'מסמכים']].filter(Boolean);
+    var n = L.length, c = n % 4 === 0 ? 4 : n % 3 === 0 ? 3 : n % 5 === 0 ? 5 : 4;   /* full rows, so the edges line up with the cards */
+    return '<div class="places" style="--c:' + c + ';--n:' + n + '">' + L.map(function (q) { return '<button data-a="' + q[0] + '"><span>' + (q[1] === 'air' ? AIR : q[1] === 'bulb' ? '<svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true">' + ROOMS.thing.bulb + '</svg>' : pic(q[1], 36)) + (q[1] === 'pets' && F.pets().some(function (p) { return p.vac && X.dnum(p.vac) < 15; }) ? '<i>!</i>' : '') + '</span>' + t(q[2]) + '</button>'; }).join('') + '</div>';
   };
   var AIR = '<svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect x="10" y="4" width="20" height="32" rx="5" fill="#fff" stroke="#D9D2C6" stroke-width="1.500"/><circle cx="20" cy="13" r="5" fill="#A9CBEF"/><g fill="#C9C2B6"><rect x="14" y="22" width="12" height="2" rx="1"/><rect x="14" y="26" width="12" height="2" rx="1"/><rect x="14" y="30" width="12" height="2" rx="1"/></g></svg>';
   F.A.nTripGo = function () { F.close(); F.go('trip'); };

@@ -47,12 +47,12 @@ function saveAuth() { store.set('fer.auth', JSON.stringify(auth)); }
 function tokenValid(m) { return !!auth.token && auth.exp > Date.now() + (m || 30000); }
 function qs(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
 function parseQs(s) { var o = {}; String(s || '').split('&').forEach(function (kv) { if (!kv) return; var i = kv.indexOf('='); if (i < 0) return; o[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); }); return o; }
-F.startLogin = function (silent) {
+F.startLogin = function (silent, more) {
   var st = Math.random().toString(36).slice(2);
   store.set('fer.state', st);
   store.set('fer.back', location.search.indexOf('join=') >= 0 ? location.search : '');
   if (silent) store.set('fer.silentAt', String(Date.now()));
-  var p = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPES, include_granted_scopes: 'true', state: st };
+  var p = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: more ? SCOPES + ' ' + more : SCOPES, include_granted_scopes: 'true', state: st };
   if (auth.email) p.login_hint = auth.email;
   p.prompt = silent ? 'none' : 'select_account';
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + qs(p));

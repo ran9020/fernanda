@@ -20,7 +20,7 @@
      A widget with the old script shows the emoji line, so it says what to do */
   var _build = F.buildStatus;
   F.buildStatus = function () {
-    var o = _build.apply(this, arguments), c = conf(), st = S.priv && F.ps('steps', null); if (full || !o.widget) return o;
+    var o = _build.apply(this, arguments), c = conf(), st = S.priv && F.ps('steps', null); if (full || !o.widget) return o; if (F.widgetMore && !(c && c.ok)) F.widgetMore(o.widget, false);
     if (c && c.ok) o.widget = { at: '', date: '', name: o.widget.name, emoji: '🔄 ' + t('לפתוח את פרננדה ולהעתיק מחדש את הסקריפט לווידג׳ט ·'), tasks: { done: 0, total: 0, open: [] }, habits: [], next: null };
     else if (st) o.widget.habits = (o.widget.habits || []).filter(function (h) { return h.id !== st.habit; });
     return o;
@@ -28,8 +28,9 @@
   var card = function () {
     full = true; var w; try { w = _build.call(F).widget; } finally { full = false; }
     w.line = w.tasks.total && w.tasks.done === w.tasks.total ? t('הכול בוצע ✓') : '';
-    return w;
+    return F.widgetMore ? F.widgetMore(w, true) : w;
   };
+  F.widgetCard = card; F.widgetConf = function () { var c = conf(); return url() && c && c.ok ? url() + '?act=card&k=' + c.key : ''; };
 
   /* the private card first, and only then the shared one */
   var _write = F.writeStatus;

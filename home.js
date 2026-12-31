@@ -5,6 +5,7 @@
 (function () {
   Object.assign(window.ES || {}, {
     'משימה אחת להיום': 'Una tarea para hoy', '{n} משימות להיום': '{n} tareas para hoy', 'אין יותר משימות להיום': 'No quedan tareas para hoy', 'משהו להיום': 'algo para hoy', 'כל המשימות והתזכורות': 'Todas las tareas y recordatorios', 'כל המשימות': 'Todas las tareas',
+    'לחיצה מוסיפה, גרירה לצד משנה': 'un toque suma, deslizar cambia', 'תקלה בארגז החול': 'Problema en el arenero', 'המגירה של הארגז מלאה': 'Cajón del arenero lleno', 'חסר חול בארגז': 'Faltan piedritas', 'חיה': 'la mascota', 'חריגה של {a} מהתקציב': 'Te pasaste {a} del presupuesto', 'הדוד דלוק כבר יותר מ־4 שעות': 'El termotanque lleva más de 4 horas prendido', 'להציג פחות': 'Ver menos', 'עוד': 'Más', 'עוד {n} באותו יום': '{n} más ese día', 'שלושת הראשונים רואים מיד. השאר מחכים מתחת ל"עוד".': 'Los tres primeros se ven siempre. El resto queda en "Más".', 'מתחת ל"עוד"': 'En "Más"',
     'יום פנוי': 'Día libre', 'זהו להיום': 'Nada más por hoy', 'עוד אין כאן כלום': 'Todavía no hay nada', 'הוספה ל{d}': 'Agregar para {d}', 'לסדר את הכרטיסים': 'Ordenar las tarjetas', 'הכרטיסים בבית': 'Tarjetas de inicio', 'אפשר להוסיף': 'Para agregar', 'הרשימה של היום נשארת תמיד למעלה.': 'La lista de hoy siempre queda arriba.',
     'לחיצה מוסיפה': 'tocar suma', 'נשאר בתקציב': 'Queda del presupuesto', 'חריגה מהתקציב': 'Pasado del presupuesto', 'הוצאות החודש': 'Gastos del mes', 'צריך לקנות': 'Hay que comprar', 'הכול יש': 'Hay de todo', '{a} ועוד {n}': '{a} y {n} más', 'מה להגיד': 'Qué decir', 'לגלות': 'Descubrir', 'סגורים': 'A mano',
     'רצף: {h}': 'Racha: {h}', 'באיחור': 'Atrasado', 'תזכורת': 'Recordatorio', 'פגישה': 'Reunión', 'כל היום': 'Todo el día', '{n} פעמים ביום': '{n} veces por día', 'פתק מ{w}': 'Nota de {w}', 'של {w}': 'De {w}', 'משותף': 'Compartido', 'בוצעו ({n})': 'Hechas ({n})', 'תזכורות': 'Recordatorios', 'משימה חדשה… (מחר 18:00)': 'Tarea nueva… (mañana 18:00)',
@@ -80,7 +81,7 @@
 
   /* ---------- the room at the top ---------- */
   var WALLS = { bur: ['#F5D3DD', '#F8E6A3', '#D8E1BA', '#D2E0F2', '#F3D9C4'], sea: ['#F7DAD0', '#F6E8B6', '#CDE7DD', '#CBE1F1', '#F8E0D5'], wood: ['#F4DACB', '#F4E6B4', '#D5E3BC', '#CFE5DF', '#F2DAC4'], lilac: ['#EFD5F0', '#F9E9BA', '#D5E7D7', '#D6DCF7', '#F7DDD8'], sun: ['#F6CBD4', '#FCE1B4', '#E6E9C1', '#DCDFF2', '#F8D7C5'], lak: ['#E3D3F3', '#FBE4B5', '#E0EFB3', '#BEEBEE', '#FCDCC6'] };
-  var VI = { today: 0, tasks: 1, money: 2, shop: 3, habits: 4, pets: 0, trip: 3 };
+  var VI = { today: 0, tasks: 1, money: 2, shop: 3, habits: 4, pets: 0, trip: 3, house: 0, box: 0 };
   var P = X.P = function () { return F.pal().P; }, wall = X.wall = function (v) { return (WALLS[F.pal().k] || WALLS.bur)[VI[v] || 0]; };
   var budget = X.budget = function () {
     var bud = num(F.ps('budget', 0)), used = 0; F.allItems(F.periodOf(todayStr())).forEach(function (x) { if (!X.off(x.r)) used += x.amt; });
@@ -152,8 +153,8 @@
     return '<div class="row !row"><span class="ck bell">' + pic('bell', 26) + '</span><button class="grow" data-a="remEdit" data-id="' + esc(r.id) + '"><span class="t">' + esc(r.title) + '</span><span class="s">' + t('תזכורת') + (rn ? ' · ' + t('בזמנים אקראיים') : tm.length > 1 ? ' · ' + esc(tf('{n} פעמים ביום', { n: tm.length })) : '') + '</span></button>' + tpic(r.title) + '<b class="tm num" dir="ltr">' + esc(nx || '') + '</b></div>';
   };
   var calRow = function (x) {
-    if (x.kind === 'busy') return '<div class="row !busyrow">' + face(x.who, 26) + '<span class="grow s">' + esc(x.name + ', ' + x.title) + '</span><b class="tm num" dir="ltr">' + esc(x.time + '–' + x.end) + '</b></div>';
-    return '<div class="row !row"><span class="ck cal">' + pic('meet', 28) + '</span><button class="grow" data-a="calOpen" data-id="' + esc(x.id) + '"><span class="t">' + esc(x.title) + '</span><span class="s">' + [x.time ? '' : t('כל היום'), x.time && x.end ? '<bdi class="num">' + esc(x.time + '–' + x.end) + '</bdi>' : '', x.loc ? esc(x.loc) : ''].filter(Boolean).join(' · ') + '</span></button>' + (x.time ? '<b class="tm num">' + esc(x.time) + '</b>' : '') + '</div>';
+    if (x.kind === 'busy') return '<div class="row !busyrow">' + face(x.who, 26) + '<span class="grow"><span class="t">' + esc(x.title) + '</span><span class="s">' + esc(x.name) + '</span></span>' + (x.time ? '<b class="tm num" dir="ltr">' + esc(x.time + (x.end ? '–' + x.end : '')) + '</b>' : '<span class="s">' + t('כל היום') + '</span>') + '</div>';
+    return '<div class="row !row"' + (x.col ? ' style="box-shadow:inset ' + (ES_() ? '' : '-') + '4px 0 ' + x.col + '"' : '') + '><span class="ck cal">' + pic('meet', 28) + '</span><button class="grow" data-a="calOpen" data-id="' + esc(x.id) + '"><span class="t">' + esc(x.title) + '</span><span class="s">' + [x.time ? '' : t('כל היום'), x.time && x.end ? '<bdi class="num">' + esc(x.time + '–' + x.end) + '</bdi>' : '', x.loc ? esc(x.loc) : '', x.cn ? esc(x.cn) : ''].filter(Boolean).join(' · ') + '</span></button>' + (x.time ? '<b class="tm num">' + esc(x.time) + '</b>' : '') + '</div>';
   };
   /* everything that happens on one day: late first, then by the hour, then the rest */
   /* today shows only what is still ahead: a meeting leaves when it ends, a reminder after its last time. An open task stays, its hour passing doesn't make it done */
@@ -176,8 +177,8 @@
   /* [name, half width?, only with someone else?, draw] */
   var CARD = X.CARD = {
     habits: ['הרגלים', 0, 0, function () {
-      var hs = F.habits(); hs = hs.filter(function (h) { return h.fav; }).concat(hs.filter(function (h) { return !h.fav; })).slice(0, 6); if (!hs.length) return '';
-      return '<h2>' + t('הרגלים') + ' <small>' + t('לחיצה מוסיפה') + '</small></h2><div class="pots">' + hs.map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return '<button class="pot" data-a="habitTap" data-id="' + esc(h.id) + '" data-lp="habitOpen"><svg viewBox="0 -8 60 106" width="56" height="99" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><span class="t">' + esc(t(h.name)) + '</span><span class="s"><bdi class="num">' + esc(F.hpair(h, v)) + '</bdi></span></button>'; }).join('') + '</div>';
+      var hs = F.habits(); hs = hs.filter(function (h) { return h.fav; }).concat(hs.filter(function (h) { return !h.fav; })).slice(0, S.nTod ? 6 : 3); if (!hs.length) return '';
+      return '<h2>' + t('הרגלים') + ' <small>' + t('לחיצה מוסיפה, גרירה לצד משנה') + '</small></h2><div class="pots">' + hs.map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return '<button class="pot" data-a="habitTap" data-id="' + esc(h.id) + '" data-lp="habitOpen"><svg viewBox="0 -8 60 106" width="56" height="99" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><span class="t">' + esc(t(h.name)) + '</span><span class="s"><bdi class="num">' + esc(F.hpair(h, v)) + '</bdi></span><span class="pbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round(v / g * 100)) + '%"></i></span></button>'; }).join('') + '</div>';
     }],
     counts: ['סופרים ימים', 0, 0, function () { return F.countRow ? F.countRow() : ''; }],
     money: ['נשאר בתקציב', 1, 0, function () { var b = budget(); return mini('nGo', t(!b.bud ? 'הוצאות החודש' : b.left < 0 ? 'חריגה מהתקציב' : 'באמת נשאר'), nis(b.bud ? Math.abs(b.left) : b.used), (b.bud ? '<span class="s">' + tf('מתוך {a}', { a: nis(b.bud) }) + '</span>' : '') + '<svg viewBox="0 0 70 92" width="38" height="50" aria-hidden="true">' + ROOMS.jar(b.k).replace(/jarc/g, 'jarh') + '</svg>', { v: 'money' }); }],
@@ -193,22 +194,38 @@
     insight: ['תובנות', 0, 0, function () { var L = F.insights(); if (!L.length) return ''; var i = ((S._insI || 0) + (S._insBump || 0)) % L.length; return '<button class="card wd" data-a="insightNext">' + thing('bulb', 40) + '<span class="grow t">' + esc(String(L[i]).replace(/^[^\p{L}\d]+/u, '')) + '</span><span class="s">›</span></button>'; }],
     maybe: ['אולי נגמר?', 0, 0, function () { return maybe(); }],
     news: ['מה חדש', 0, 1, function () { var L = F.activity(); return L.length ? '<h2>' + t('מה חדש') + btn('seenAll', t('ראיתי הכול'), 'link inl') + '</h2><section class="card list">' + L.slice(0, 3).map(function (a) { return '<div class="row">' + face(a.by, 30) + '<button class="grow" data-a="openTarget" data-t="' + esc(a.target) + '"><span class="t">' + esc(a.text) + '</span><span class="s">' + esc(F.member(a.by).name + ' · ' + F.agoLabel(a.at)) + '</span></button>' + (a.target ? '<button class="rb sm" data-a="react" data-t="' + esc(a.target) + '" data-v="❤️" aria-label="❤️">❤️</button>' : '') + '</div>'; }).join('') + (L.length > 3 ? btn('inbox', tf('עוד {n}', { n: L.length - 3 }), 'addrow') : '') + '</section>' : ''; }],
+    box: ['ארגז החול', 1, 0, function () { return F.boxTile ? F.boxTile(mini) : ''; }],
+    heater: ['כמה הדוד היה דלוק', 1, 0, function () { return X.heatCard ? X.heatCard(mini) : ''; }],
     guests: ['אורחים בדרך', 0, 0, function () { return '<button class="card wd" data-a="nGuests">' + pic('home', 40) + '<span class="grow t">' + t('אורחים בדרך') + '?</span><span class="s">›</span></button>'; }]
   };
   var MAPT = { next: 'next', debt: 'debt', shared: 'shared', streak: 'streak', fer: 'fer' };
   X.cards = function () {
     var c = F.ps('cards', null); if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { c = null; } }
     if (!Array.isArray(c)) {
-      c = ['habits', 'money', 'shop', 'counts', 'insight', 'maybe', 'news']; if (X.petUrgent && X.petUrgent()) c.unshift('pets');
+      c = ['habits', 'money', 'shop', 'counts', 'insight', 'maybe', 'news']; if (S.heater) c.splice(3, 0, 'heater');
       /* cards that were put on the old board on purpose come along */
       if (F.ps('board', null)) F.board().forEach(function (b) { if (MAPT[b.t] && c.indexOf(MAPT[b.t]) < 0) c.splice(4, 0, MAPT[b.t]); });
     }
     return c.filter(function (k) { return CARD[k]; });
   };
   var okCard = function (k) { return !(CARD[k][2] && F.solo()); };
+  /* Today opens with little: what needs attention, the next few lines of the day and the first three cards. The rest waits under "more" */
+  var TOP = 3, FEW = 4;
+  X.alerts = function () {
+    var A = [], b = S.catBox && S.catBox.box, B = budget();
+    if (b && X.boxOn && X.boxOn()) { if (b.error) A.push(['nBoxGo', 'litter', t('תקלה בארגז החול')]); else if (b.wasteFull) A.push(['nBoxGo', 'litter', t('המגירה של הארגז מלאה')]); else if (b.litterLow) A.push(['nBoxGo', 'litter', t('חסר חול בארגז')]); }
+    F.pets && F.pets().forEach(function (p) { var n = p.vac ? dnum(p.vac) : 99; if (n < 15) A.push(['nPet1', p.id, esc(tf('חיסון ל{n}', { n: p.n || t('חיה') })) + ', ' + (n < 0 ? t('באיחור') : X.ndays(n)), p.id]); });
+    if (B.bud && B.left < 0 && X.cards().slice(0, TOP).indexOf('money') < 0) A.push(['nGo', 'rent', esc(tf('חריגה של {a} מהתקציב', { a: nis(-B.left) })), 'money']);
+    if (S.heater && S.heater.on && S.heater.unsure) A.push(['nHeat', 'bell', t('הדוד דלוק כבר יותר מ־4 שעות')]);
+    return A.length ? '<section class="card list alerts">' + A.map(function (a) { return '<button class="row full" data-a="' + a[0] + '" data-v="' + (a[3] || '') + '">' + pic(a[1], 32) + '<span class="grow t">' + a[2] + '</span><span class="s">›</span></button>'; }).join('') + '</section>' : '';
+  };
   var cardsHtml = function () {
-    var h = '', open = 0, buf = []; var flush = function () { if (buf.length) h += '<div class="two' + (buf.length % 2 ? ' odd' : '') + '">' + buf.join('') + '</div>'; buf = []; };
-    X.cards().filter(okCard).forEach(function (k) { var x = ''; try { x = CARD[k][3](); } catch (e) { console.warn(k, e); } if (!x) return; if (CARD[k][1]) buf.push(x); else { flush(); h += x; } }); flush(); return h;
+    var L = X.cards().filter(okCard).map(function (k) { var x = ''; try { x = CARD[k][3](); } catch (e) { console.warn(k, e); } return x && [k, x]; }).filter(Boolean), R = L.slice(TOP);
+    return stack(L.slice(0, TOP)) + (R.length ? '<button class="more fold" data-a="nTodMore" aria-expanded="' + !!S.nTod + '"><span>' + t(S.nTod ? 'להציג פחות' : 'עוד') + (S.nTod ? '' : ': <small>' + R.map(function (q) { return t(CARD[q[0]][0]); }).join(', ') + '</small>') + '</span><b>' + (S.nTod ? '▴' : '▾') + '</b></button>' : '') + (S.nTod ? stack(R) : '') + (S.nTod || !R.length ? btn('nArrange', t('לסדר את הכרטיסים'), 'link mid') : '');
+  };
+  var stack = function (L) {
+    var h = '', buf = []; var flush = function () { if (buf.length) h += '<div class="two' + (buf.length % 2 ? ' odd' : '') + '">' + buf.join('') + '</div>'; buf = []; };
+    L.forEach(function (q) { var k = q[0], x = q[1]; if (CARD[k][1]) buf.push(x); else { flush(); h += x; } }); flush(); return h;
   };
   var maybe = function () { var x = F.smartSuggest ? F.smartSuggest()[0] : null; return x ? '<div class="card wd">' + pic('dairy', 40) + '<span class="grow"><span class="t">' + esc(tf('נגמר? {n}', { n: x.n })) + '</span><span class="s">' + esc(tf('לפני {d} ימים, בדרך כלל כל {e}', { d: x.since, e: x.every })) + '</span></span>' + btn('smartAdd', t('להוסיף'), 'pill', { v: x.n }) + '<button class="xx" data-a="smartSnoozeAll" aria-label="' + t('לא עכשיו') + '">✕</button></div>' : ''; };
 
@@ -219,21 +236,20 @@
     var left = F.todayTasks().filter(function (x) { return !x.done; }).length, es = ES_(), M = es ? ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] : ['בינואר', 'בפברואר', 'במרץ', 'באפריל', 'במאי', 'ביוני', 'ביולי', 'באוגוסט', 'בספטמבר', 'באוקטובר', 'בנובמבר', 'בדצמבר'];
     var nm = es ? ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][now.getDay()] : now.getDay() === 6 ? 'שבת' : 'יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'][now.getDay()];
     h = top_(nm, 0, now.getDate() + (es ? ' de ' : ' ') + M[now.getMonth()] + ' · ' + (left ? left === 1 ? t('משימה אחת להיום') : tf('{n} משימות להיום', { n: left }) : t('אין יותר משימות להיום'))) + room('today') + '<div class="cols"><div>';
-    if (F.noteCard) h += F.noteCard(); if (X.weekCard) h += X.weekCard();
+    if (F.noteCard) h += F.noteCard(); if (X.weekCard) h += X.weekCard(); h += X.alerts();
     h += '<div class="days">'; for (i = 0; i < 7; i++) { var d = addDays(td, i), n = F.dayItems(d).filter(function (x) { return x.kind !== 'busy' && x.kind !== 'r' && !(x.kind === 'cal' && gone(d, x.time, x.end)); }).length; h += '<button data-a="calSel" data-d="' + d + '" class="' + (sel === d ? 'on' : '') + '" aria-pressed="' + (sel === d) + '"><span>' + (i ? DOW(wday(d)) : t('היום')) + '</span><b class="num">' + Number(d.slice(8)) + '</b><i class="' + (n ? 'dot' : '') + '"></i></button>'; } h += '</div>';
-    var L = dayRows(sel);
-    h += '<section class="card list">' + (L.length ? L.join('') : emptyBox(sel === td ? L.hid ? t('זהו להיום') : t('יום פנוי') : t('עוד אין כאן כלום'))) + btn('nAddDay', '+ ' + esc(tf('הוספה ל{d}', { d: ES_() ? F.dueLabel(sel).toLowerCase() : F.dueLabel(sel) })), 'addrow', { d: sel }) + '</section>';
+    var L = dayRows(sel), cut = L.length > FEW + 1 && S.nDayAll !== sel;
+    h += '<section class="card list">' + (L.length ? (cut ? L.slice(0, FEW) : L).join('') + (cut ? btn('nDayMore', esc(tf('עוד {n} באותו יום', { n: L.length - FEW })) + ' ▾', 'addrow', { d: sel }) : '') : emptyBox(sel === td ? L.hid ? t('זהו להיום') : t('יום פנוי') : t('עוד אין כאן כלום'))) + '<div class="dfoot">' + btn('nAddDay', '+ ' + esc(tf('הוספה ל{d}', { d: ES_() ? F.dueLabel(sel).toLowerCase() : F.dueLabel(sel) })), 'addrow', { d: sel }) + (S.cal && X.calChips ? btn('nCals', t('יומנים'), 'addrow') : '') + '</div></section>';
     if (S.calErr === 'api') h += '<p class="lab">' + t('צריך להפעיל את Google Calendar API בפרויקט בגוגל קלאוד, ואז לרענן.') + '</p>';
-    h += '<button class="more" data-a="nGo" data-v="tasks"><span>' + t('כל המשימות והתזכורות') + '</span><b>' + F.allTasks().filter(function (x) { return !x.done; }).length + ' ›</b></button>';
     if (!/calendar/.test(String(F.auth().scopes || ''))) h += '<button class="more m2" data-a="calConnect"><span>' + t('לחבר את היומן של גוגל') + '</span><b>›</b></button>';
-    return h + '</div><div>' + cardsHtml() + btn('nArrange', t('לסדר את הכרטיסים'), 'link mid') + '</div></div>';
+    return h + '</div><div>' + cardsHtml() + '</div></div>';
   };
 
   /* ---------- all tasks ---------- */
   V.tasks = function () {
     var me = F.me(), td = todayStr(), f = S.nT || 'all', solo = F.solo(), all = F.allTasks(), st = S.taskStatus === 'done', others = F.others();
     var L = all.filter(function (x) { return solo || f === 'all' || (f === 'me' ? x.kind === 'g' || x.owner === me : f === 'both' ? x.owner === 'all' : x.owner === f); });
-    var h = top_(t('הבית')) + room('tasks') + X.places() + '<h2>' + t('משימות') + '</h2>';
+    var h = top_(t('הבית')) + room('tasks') + X.houseCards() + X.places() + '<h2>' + t('משימות') + '</h2>';
     if (!solo) h += '<div class="chips scroll">' + chip('nTf', f === 'all', t('הכול'), { v: 'all' }) + chip('nTf', f === 'me', t('שלי'), { v: 'me' }) + others.map(function (o) { return chip('nTf', f === o.email, esc(tf('של {w}', { w: o.name })), { v: o.email }); }).join('') + chip('nTf', f === 'both', t('משותף'), { v: 'both' }) + '</div>';
     h += '<form class="inp" data-f="quickTask"' + (solo ? ' style="margin-top:18px"' : '') + '><input name="q" placeholder="' + t('משימה חדשה… (מחר 18:00)') + '" aria-label="' + t('משימה') + '" autocomplete="off" enterkeyhint="done"><button aria-label="' + t('הוספה') + '">+</button></form><div class="gcols">';
     var g = function (n, l, day) { return l.length ? '<div><h2>' + n + '</h2><section class="card list">' + l.map(function (x) { return trow(x, day); }).join('') + '</section></div>' : ''; };
@@ -402,7 +418,7 @@
     if (S.ready && S.shared && !S._artSaved) { S._artSaved = 1; if (F.ss('art', null) == null && F.homeArt().length) { var a = F.homeArt(), old = /^(dog|cats|chi)/.test(String(store.get('fer.icon') || '')); if (old) F.setSet(S.shared, 'art', a).catch(function () {}); } }
     var r = _r.apply(this, arguments), nx = !S.needSetup;
     document.documentElement.classList.toggle('nx-on', nx); document.documentElement.classList.toggle('leo', nx && has('leo'));
-    if (nx) { filt(); var m = document.querySelector('meta[name=theme-color]'); if (m && S.ready) m.setAttribute('content', wall(V[S.view] ? S.view : 'today')); [].forEach.call(document.querySelectorAll('.tabbar [data-tab]'), function (b) { var k = b.getAttribute('data-tab'), on = k === S.view || (k === 'tasks' && ['pets', 'trip'].indexOf(S.view) >= 0); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+    if (nx) { filt(); var m = document.querySelector('meta[name=theme-color]'); if (m && S.ready) m.setAttribute('content', wall(V[S.view] ? S.view : 'today')); [].forEach.call(document.querySelectorAll('.tabbar [data-tab]'), function (b) { var k = b.getAttribute('data-tab'), on = k === S.view || (k === 'tasks' && ['pets', 'trip', 'house', 'box'].indexOf(S.view) >= 0); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
     return r;
   };
 
@@ -415,11 +431,12 @@
   var arrange = function () {
     var on = X.cards(), off = Object.keys(CARD).filter(function (k) { return on.indexOf(k) < 0; }); S.form = { kind: 'nArr' };
     var row = function (k, b) { return '<div class="row"><span class="grow t">' + t(CARD[k][0]) + '</span>' + b + '</div>'; }, L = on.filter(okCard), O = off.filter(okCard);
-    F.sheet(X.head(t('הכרטיסים בבית')) + N('<div class="!nx"><section class="card list">' + L.map(function (k, i) { return row(k, (i ? '<button class="xx" data-a="nCup" data-v="' + k + '" aria-label="' + t('קודם יותר') + '">↑</button>' : '') + '<button class="xx" data-a="nCt" data-v="' + k + '" aria-label="' + t('להוריד') + '">−</button>'); }).join('') + '</section>' + (O.length ? '<h2>' + t('אפשר להוסיף') + '</h2><section class="card list">' + O.map(function (k) { return row(k, '<button class="xx" data-a="nCt" data-v="' + k + '" aria-label="' + t('הוספה') + '">+</button>'); }).join('') + '</section>' : '') + '<p class="lab">' + t('הרשימה של היום נשארת תמיד למעלה.') + '</p></div>'));
+    F.sheet(X.head(t('הכרטיסים בבית')) + N('<div class="!nx"><p class="lab">' + t('שלושת הראשונים רואים מיד. השאר מחכים מתחת ל"עוד".') + '</p><section class="card list">' + L.map(function (k, i) { return (i === TOP ? '<p class="lab cutl">' + t('מתחת ל"עוד"') + '</p>' : '') + row(k, (i ? '<button class="xx" data-a="nCup" data-v="' + k + '" aria-label="' + t('קודם יותר') + '">↑</button>' : '') + '<button class="xx" data-a="nCt" data-v="' + k + '" aria-label="' + t('להוריד') + '">−</button>'); }).join('') + '</section>' + (O.length ? '<h2>' + t('אפשר להוסיף') + '</h2><section class="card list">' + O.map(function (k) { return row(k, '<button class="xx" data-a="nCt" data-v="' + k + '" aria-label="' + t('הוספה') + '">+</button>'); }).join('') + '</section>' : '') + '<p class="lab">' + t('הרשימה של היום נשארת תמיד למעלה.') + '</p></div>'));
   };
   var saveCards = function (c) { var s = $('sheet').querySelector('.sheet'), y = s ? s.scrollTop : 0; F.run(F.setSet(S.priv, 'cards', c)).catch(function () {}); F.render(); arrange(); s = $('sheet').querySelector('.sheet'); if (s) s.scrollTop = y; };
   Object.assign(F.A, {
     nGo: function (el) { var v = at(el, 'v'); F.close(); if (v === 'shop') S.shopView = 'list'; S.nQ = ''; F.go(v); },
+    nTodMore: function () { S.nTod = !S.nTod; F.render(); }, nDayMore: function (el) { S.nDayAll = at(el, 'd'); F.render(); }, nPet1: function (el) { S.nPet = at(el, 'v'); F.go('pets'); },
     nAddDay: function (el) { F.taskForm(null, { due: at(el, 'd') }); },
     nTf: function (el) { S.nT = at(el, 'v'); S.tasksTab = S.nT === 'both' ? 'shared' : 'all'; F.render(); }, nDone: function () { S.taskStatus = S.taskStatus === 'done' ? 'open' : 'done'; F.render(); },
     nMf: function (el) { var v = at(el, 'v'); S.nM = S.nM === v ? 'all' : v; S.nCat = ''; F.render(); }, nEv: function (el) { var v = at(el, 'v'); S.nEv = S.nEv === v ? '' : v; F.render(); }, nCat: function (el) { var v = at(el, 'v'); S.nCat = S.nCat === v ? '' : v; F.render(); }, nMore: function () { S.nMore = !S.nMore; F.render(); },
