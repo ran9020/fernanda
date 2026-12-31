@@ -332,3 +332,28 @@ html body #sheet [data-a=remDay]{border:0!important;background:var(--soft)!impor
 .sup details.sect>summary{background:var(--card)!important;border-radius:22px;min-height:52px}
 /* the updating window shows the icon the person picked */
 .updating .face:has(.aic){background:none!important;border:0!important;box-shadow:none!important;overflow:visible}.updating .aic{display:block;width:86px;height:86px;border-radius:22px;object-fit:cover}
+/* five tabs and a floating + */
+@media (max-width:959px){html.nx-on .tabbar{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:0 6px}html.nx-on .tabbar .plus{position:absolute;inset-inline-end:2px;bottom:calc(100% + 12px);width:60px!important;height:60px!important;transform:none!important}html.nx-on .tabbar .plus:active{transform:scale(.92)!important}html.nx-on #app{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}}
+@media (min-width:960px){html.nx-on .tabbar{grid-template-rows:repeat(6,minmax(0,84px))!important}}
+/* places in the house tab */
+.nx .n-places{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 2px;margin:16px 0 4px}.nx .n-places button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:500;line-height:1.2;text-align:center}.nx .n-places button>span{position:relative;width:52px;height:52px;border-radius:18px;background:var(--card);display:grid;place-items:center}
+/* targets */
+.nx .n-tgr{display:flex;justify-content:space-between;align-items:center;min-height:26px}.nx .n-tgt{font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.nx .n-tgb{position:relative;display:flex;height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:7px 0 6px}.nx .n-tgb i{display:block;height:100%}.nx .n-tgb u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.nx .n-tgc{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;text-align:start}.nx .n-tgc+.n-tgc{border-top:1px solid var(--soft)}.nx .n-cl{display:flex;justify-content:space-between;align-items:center;gap:8px}.nx .n-tgsum{border-top:1px solid var(--soft);padding:12px 0 4px}
+.nx .n-tgg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}.nx .n-tgx{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:4px 0 10px}.nx .n-tgx i{display:inline-block;width:14px;height:3px;border-radius:3px;vertical-align:middle;margin-inline-end:5px}.nx .n-tgx .n-ds{background:none!important;border-top:3px dotted var(--muted);height:0}
+.nx .n-tgl{border-top:1px solid var(--soft);margin-bottom:12px}.nx .n-tgl>*{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0;text-align:start;border-bottom:1px solid var(--soft)}.nx .n-tgl small{display:block;font-size:13px;color:var(--muted)}
+.nx .n-tgin{display:flex;align-items:center;gap:10px;margin-top:6px}.nx .n-tgin .n-fld{font-size:26px;font-weight:700;text-align:center;color:var(--ink)}.nx .n-tgin b{font-size:22px;color:var(--ink)}
+/* habit window: minus under each cup */
+.hcell{display:flex;flex-direction:column;gap:6px;min-width:0}.hcell .htile{width:100%;flex:1}#sheet .hminus{height:44px;border-radius:16px;background:var(--soft);font-size:22px;font-weight:700;color:var(--ink)}#sheet .hminus:disabled{opacity:.35}
+/* dates and hours: in the middle of the box, day before month */
+input[type=date],input[type=time]{direction:ltr;display:flex!important;align-items:center;justify-content:center;text-align:center;line-height:normal}
+input::-webkit-date-and-time-value{text-align:center;margin:auto;min-height:1.3em;line-height:1.3}
+#sheet .nx>.n-hero:first-child,#sheet .nx>.n-list:first-child{margin-top:12px}.nx .n-lab+.n-list{margin-top:10px}
+.nx .n-places i{position:absolute;top:-4px;inset-inline-end:-4px;width:20px;height:20px;border-radius:50%;background:var(--bur);color:#fff;font:700 13px/20px inherit;font-style:normal;text-align:center}@media(max-width:374px){.nx .n-places button{font-size:12px}}@media(min-width:960px){.nx .n-places{grid-template-columns:repeat(9,minmax(0,1fr))}}
+
+.nx .n-tga .n-fld{width:104px;flex:none;text-align:center;font-weight:700;color:var(--ink);padding:10px 6px}.nx .n-tga .n-fld::placeholder{font-weight:400;color:var(--mut,#8a7f75)}.nx .n-tga .n-grow{min-width:0}
+
+.nx .n-snz{margin-top:14px}.nx .n-snz .n-chips{flex-wrap:wrap;margin-top:10px}.nx .n-snz .n-now{color:var(--ink);margin-top:4px}.nx .n-snz .n-own{margin-top:12px}.nx .n-own.hide{display:none}.nx .n-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.nx .n-two>*{min-width:0;width:100%}
+
+.nx .n-pws{display:grid;gap:10px;margin:16px 0 14px}.nx .n-pws button{background:var(--card);border-radius:20px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0;border:2px solid transparent}.nx .n-pws button.n-on{border-color:var(--lead,var(--bur))}.nx .n-pws .n-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx .n-pws b{font-size:20px;color:var(--ink)}.nx .n-pickc{padding:12px 0}.nx .n-pickc .n-chips{margin-top:8px}

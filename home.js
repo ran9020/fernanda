@@ -27,7 +27,7 @@
   var data = function (o) { return Object.keys(o || {}).map(function (k) { return ' data-' + k + '="' + esc(o[k]) + '"'; }).join(''); };
   var btn = function (a, txt, cls, o) { return '<button data-a="' + a + '" class="' + (cls || '') + '"' + data(o) + '>' + txt + '</button>'; };
   var chip = function (a, on, txt, o) { return '<button data-a="' + a + '" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '"' + data(o) + '>' + txt + '</button>'; };
-  var UI = { find: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-5H9v5H4z"/>', plant: '<path d="M12 13V8M12 9Q6 9 5 4q7 0 7 5zM12 11q6 0 7-5-7 0-7 5zM6 13h12l-1.500 7h-9z"/>', coin: '<path d="M7 7h10q3 2 3 6v4q0 3-3 3H7q-3 0-3-3v-4q0-4 3-6zM7 4h10v3H7zM8 14h8"/>', bag: '<path d="M5 8h14l1.500 12h-17zM8.500 10V8q0-4 3.500-4t3.500 4v2"/>' };
+  var UI = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', find: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-5H9v5H4z"/>', plant: '<path d="M12 13V8M12 9Q6 9 5 4q7 0 7 5zM12 11q6 0 7-5-7 0-7 5zM6 13h12l-1.500 7h-9z"/>', coin: '<path d="M7 7h10q3 2 3 6v4q0 3-3 3H7q-3 0-3-3v-4q0-4 3-6zM7 4h10v3H7zM8 14h8"/>', bag: '<path d="M5 8h14l1.500 12h-17zM8.500 10V8q0-4 3.500-4t3.500 4v2"/>' };
   var ui = function (n) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + UI[n] + '</svg>'; };
   var use = function (i, x, y, w, h) { return '<use href="#' + i + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; };
   var thing = function (k, n) { return '<svg class="pic" viewBox="0 0 100 100" width="' + n + '" height="' + n + '" aria-hidden="true">' + ROOMS.thing[k] + '</svg>'; };
@@ -47,7 +47,7 @@
   IC.freezer = '<path d="M20 4v32M6 12l28 16M34 12L6 28" stroke="#8FB4E3" stroke-width="3.200" stroke-linecap="round"/><path d="M15 7l5 4 5-4M15 33l5-4 5 4M6 18l5-3-1-6M34 22l-5 3 1 6M34 18l-5-3 1-6M6 22l5 3-1 6" stroke="#C3D7F0" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   CP.delivery = 'delivery'; CP.freezer = 'freezer';
   var cpic = X.cpic = function (id, list, n) {
-    var c = catOf(list || F.CATS, id), k = CP[c[0]], ov = (F.catOv ? F.catOv() : {})[c[0]];
+    var c = catOf(list || F.CATS, id), k = CP[c[0]] || (/פרח|flor/i.test(c[2]) ? 'plant' : ''), ov = (F.catOv ? F.catOv() : {})[c[0]];
     return k && !(ov && ov[0]) ? pic(k, n) : '<span class="emo" style="width:' + (n || 34) + 'px;font-size:' + Math.round((n || 34) * .72) + 'px">' + esc(c[1]) + '</span>';
   };
 
@@ -84,10 +84,11 @@
   var P = X.P = function () { return F.pal().P; }, wall = X.wall = function (v) { return (WALLS[F.pal().k] || WALLS.bur)[VI[v] || 0]; };
   var budget = X.budget = function () {
     var bud = num(F.ps('budget', 0)), used = 0; F.allItems(F.periodOf(todayStr())).forEach(function (x) { if (!X.off(x.r)) used += x.amt; });
-    return { bud: bud, used: used, left: bud - used, k: bud ? Math.max(0, 1 - used / bud) : .5 };
+    var soon = X.tgSoon ? X.tgSoon() : 0;   /* fixed expenses still to come this month */
+    return { bud: bud, used: used, left: bud - used - soon, k: bud ? Math.max(0, 1 - (used + soon) / bud) : .5 };
   };
   /* expenses of a trip that is kept out of the monthly budget */
-  X.off = function (e) { var l = S.shared ? F.ss('offEvents', []) : []; return !!e.event && Array.isArray(l) && l.indexOf(e.event) >= 0; };
+  X.off = function (e) { var l = S.shared ? F.ss('offEvents', []) : []; return X.noTg && X.noTg(e) || !!e.event && Array.isArray(l) && l.indexOf(e.event) >= 0; };
   var R = function (x, y, w, h, f, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + f + '"/>'; };
   var sh = function (x, y, r) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="5" fill="#2B211E" opacity=".10"/>'; };
   var svg226 = function (s) { return '<svg viewBox="0 0 390 226" width="390" height="226" style="overflow:visible;display:block" aria-hidden="true">' + s + '</svg>'; };
@@ -129,7 +130,7 @@
   var _top = F.topbar;
   var top_ = X.top = function (title, back, line) {
     var h = '', a;
-    if (back) h = btn('nGo', '‹', 'rb', { v: 'today' }).replace('<button', '<button aria-label="' + t('חזרה') + '"');
+    if (back) h = btn('nGo', '‹', 'rb', { v: back === 1 ? 'tasks' : back }).replace('<button', '<button aria-label="' + t('חזרה') + '"');
     else { a = _top(''); a = a.slice(a.indexOf('<button class="avatar"')); h = a.slice(0, a.indexOf('</button>') + 9).replace(/class="/g, 'class="!').replace('"!avatar"', '"!avatar"').replace('!sdot busy', '!sdot !busy'); }
     return '<header>' + h + '<h1>' + title + '</h1><button class="rb" data-a="gSearch" aria-label="' + t('חיפוש') + '">' + ui('find') + '</button></header><div class="!ptr" id="ptr">' + t('משחררים לרענון…') + '</div>' + (line == null ? '' : '<p class="line">' + line + '</p>');
   };
@@ -141,7 +142,7 @@
     if (x.due && (late || showDay)) sub.push('<span' + (late ? ' class="late"' : '') + '>' + esc(F.dueLabel(x.due)) + '</span>');
     if (x.repeat) sub.push(esc(t({ day: 'כל יום', week: 'כל שבוע', week2: 'כל שבועיים', month: 'כל חודש', month2: 'כל חודשיים', month3: 'כל 3 חודשים' }[x.repeat] || x.repeat)));
     if (x.kind === 's' && x.createdBy && x.createdBy !== F.me() && x.owner === F.me()) sub.push(esc(tf('מאת {who}', { who: F.member(x.createdBy).name })));
-    if (x.files && x.files.length) sub.push('📎'); if (cm) sub.push(esc(cm.trim()));
+    var sz = X.snzSub ? X.snzSub(x) : ''; if (sz) sub.push(sz); if (x.files && x.files.length) sub.push('📎'); if (cm) sub.push(esc(cm.trim()));
     var id = data({ k: x.kind, id: x.id });
     return '<div class="row !row' + (x.done ? ' done' : '') + '"><button class="ck" data-a="taskToggle"' + id + ' aria-label="' + t(x.done ? 'לא בוצע' : 'בוצע') + ': ' + esc(x.title) + '">' + (x.done ? '✓' : '') + '</button><button class="grow" data-a="taskEdit"' + id + '><span class="t">' + esc(x.title) + '</span>' + (sub.length ? '<span class="s">' + sub.join(' · ') + '</span>' : '') + '</button>' + tpic(x.title) + (x.time ? '<b class="tm num">' + esc(x.time) + '</b>' : '') +
       (x.kind === 's' && x.owner !== F.me() && !F.solo() ? x.owner === 'all' ? '<span class="ws two2">' + F.members().slice(0, 3).map(function (m) { return F.face(m.email, 24).replace(/class="/g, 'class="!'); }).join('') + '</span>' : face(x.owner, 26) : '') + '</div>';
@@ -175,7 +176,7 @@
       return '<h2>' + t('הרגלים') + ' <small>' + t('לחיצה מוסיפה') + '</small></h2><div class="pots">' + hs.map(function (h) { var v = F.hval(h.id), g = num(h.goal) || 1; return '<button class="pot" data-a="habitTap" data-id="' + esc(h.id) + '" data-lp="habitOpen"><svg viewBox="0 -8 60 106" width="56" height="99" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><span class="t">' + esc(t(h.name)) + '</span><span class="s"><bdi class="num">' + esc(F.hpair(h, v)) + '</bdi></span></button>'; }).join('') + '</div>';
     }],
     counts: ['סופרים ימים', 0, 0, function () { return F.countRow ? F.countRow() : ''; }],
-    money: ['נשאר בתקציב', 1, 0, function () { var b = budget(); return mini('nGo', t(!b.bud ? 'הוצאות החודש' : b.left < 0 ? 'חריגה מהתקציב' : 'נשאר בתקציב'), nis(b.bud ? Math.abs(b.left) : b.used), (b.bud ? '<span class="s">' + tf('מתוך {a}', { a: nis(b.bud) }) + '</span>' : '') + '<svg viewBox="0 0 70 92" width="38" height="50" aria-hidden="true">' + ROOMS.jar(b.k).replace(/jarc/g, 'jarh') + '</svg>', { v: 'money' }); }],
+    money: ['נשאר בתקציב', 1, 0, function () { var b = budget(); return mini('nGo', t(!b.bud ? 'הוצאות החודש' : b.left < 0 ? 'חריגה מהתקציב' : 'באמת נשאר'), nis(b.bud ? Math.abs(b.left) : b.used), (b.bud ? '<span class="s">' + tf('מתוך {a}', { a: nis(b.bud) }) + '</span>' : '') + '<svg viewBox="0 0 70 92" width="38" height="50" aria-hidden="true">' + ROOMS.jar(b.k).replace(/jarc/g, 'jarh') + '</svg>', { v: 'money' }); }],
     shop: ['צריך לקנות', 1, 0, function () { if (!S.shared) return ''; var o = F.shopItems().filter(function (s) { return !s.done; }), n = o.length, nm = o.slice(0, n > 3 ? 2 : 3).map(function (s) { return esc(s.name); }).join(', '); return mini('nGo', t('צריך לקנות'), n ? '<span class="nms">' + (n > 3 ? tf('{a} ועוד {n}', { a: nm, n: n - 2 }) : nm) + '</span>' : t('הכול יש'), '<svg width="52" height="47" aria-hidden="true">' + use(bag(), 0, 0, 52, 47) + '</svg>', { v: 'shop' }); }],
     pets: ['החיות', 1, 0, function () { return F.petCard ? F.petCard(mini) : ''; }],
     house: ['הבית החכם', 1, 0, function () { return mini('nHouse', t('הבית החכם'), t('מה להגיד'), thing('bulb', 44)); }],
@@ -194,7 +195,7 @@
   X.cards = function () {
     var c = F.ps('cards', null); if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { c = null; } }
     if (!Array.isArray(c)) {
-      c = ['habits', 'counts', 'money', 'shop', 'pets', 'house', 'trip', 'insight', 'maybe', 'news', 'guests'];
+      c = ['habits', 'money', 'shop', 'counts', 'insight', 'maybe', 'news']; if (X.petUrgent && X.petUrgent()) c.unshift('pets');
       /* cards that were put on the old board on purpose come along */
       if (F.ps('board', null)) F.board().forEach(function (b) { if (MAPT[b.t] && c.indexOf(MAPT[b.t]) < 0) c.splice(4, 0, MAPT[b.t]); });
     }
@@ -214,7 +215,7 @@
     var left = F.todayTasks().filter(function (x) { return !x.done; }).length, es = ES_(), M = es ? ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] : ['בינואר', 'בפברואר', 'במרץ', 'באפריל', 'במאי', 'ביוני', 'ביולי', 'באוגוסט', 'בספטמבר', 'באוקטובר', 'בנובמבר', 'בדצמבר'];
     var nm = es ? ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][now.getDay()] : now.getDay() === 6 ? 'שבת' : 'יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'][now.getDay()];
     h = top_(nm, 0, now.getDate() + (es ? ' de ' : ' ') + M[now.getMonth()] + ' · ' + (left ? left === 1 ? t('משימה אחת להיום') : tf('{n} משימות להיום', { n: left }) : t('אין יותר משימות להיום'))) + room('today') + '<div class="cols"><div>';
-    if (F.noteCard) h += F.noteCard();
+    if (F.noteCard) h += F.noteCard(); if (X.weekCard) h += X.weekCard();
     h += '<div class="days">'; for (i = 0; i < 7; i++) { var d = addDays(td, i), n = F.dayItems(d).filter(function (x) { return x.kind !== 'busy' && x.kind !== 'r'; }).length; h += '<button data-a="calSel" data-d="' + d + '" class="' + (sel === d ? 'on' : '') + '" aria-pressed="' + (sel === d) + '"><span>' + (i ? DOW(wday(d)) : t('היום')) + '</span><b class="num">' + Number(d.slice(8)) + '</b><i class="' + (n ? 'dot' : '') + '"></i></button>'; } h += '</div>';
     var L = dayRows(sel);
     h += '<section class="card list">' + (L.length ? L.join('') : emptyBox(sel === td ? t('יום פנוי') : t('עוד אין כאן כלום'))) + btn('nAddDay', '+ ' + esc(tf('הוספה ל{d}', { d: ES_() ? F.dueLabel(sel).toLowerCase() : F.dueLabel(sel) })), 'addrow', { d: sel }) + '</section>';
@@ -228,7 +229,7 @@
   V.tasks = function () {
     var me = F.me(), td = todayStr(), f = S.nT || 'all', solo = F.solo(), all = F.allTasks(), st = S.taskStatus === 'done', others = F.others();
     var L = all.filter(function (x) { return solo || f === 'all' || (f === 'me' ? x.kind === 'g' || x.owner === me : f === 'both' ? x.owner === 'all' : x.owner === f); });
-    var h = top_(t('כל המשימות'), 1) + room('tasks');
+    var h = top_(t('הבית')) + room('tasks') + X.places() + '<h2>' + t('משימות') + '</h2>';
     if (!solo) h += '<div class="chips scroll">' + chip('nTf', f === 'all', t('הכול'), { v: 'all' }) + chip('nTf', f === 'me', t('שלי'), { v: 'me' }) + others.map(function (o) { return chip('nTf', f === o.email, esc(tf('של {w}', { w: o.name })), { v: o.email }); }).join('') + chip('nTf', f === 'both', t('משותף'), { v: 'both' }) + '</div>';
     h += '<form class="inp" data-f="quickTask"' + (solo ? ' style="margin-top:18px"' : '') + '><input name="q" placeholder="' + t('משימה חדשה… (מחר 18:00)') + '" aria-label="' + t('משימה') + '" autocomplete="off" enterkeyhint="done"><button aria-label="' + t('הוספה') + '">+</button></form><div class="gcols">';
     var g = function (n, l, day) { return l.length ? '<div><h2>' + n + '</h2><section class="card list">' + l.map(function (x) { return trow(x, day); }).join('') + '</section></div>' : ''; };
@@ -240,7 +241,7 @@
     var D = L.filter(function (x) { return x.done; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; });
     if (D.length) h += btn('nDone', tf('בוצעו ({n})', { n: D.length }) + (st ? ' ▴' : ' ▾'), 'link') + (st ? '<section class="card list">' + D.slice(0, 80).map(function (x) { return trow(x, 1); }).join('') + '</section>' : '');
     if (S.tasksErr) h += '<section class="card" style="margin-top:12px">' + (S.tasksErr === 'api' ? t('צריך להפעיל את Google Tasks API בפרויקט בגוגל קלאוד, ואז לרענן.') : esc(S.tasksErr)) + '</section>';
-    return h + btn('taskNew', '+ ' + t('משימה'), 'big') + (X.filtCard && (f === 'all' || f === 'both') ? X.filtCard() : '');
+    return h + btn('taskNew', '+ ' + t('משימה'), 'big');
   };
 
   /* ---------- money. One filter for the whole screen: categories, total and list always agree ---------- */
@@ -256,43 +257,38 @@
   var amtOf = function (x) { return whole() ? x.full : x.mine; };
   V.money = function () {
     var key = per(), cur = F.periodOf(todayStr()), solo = F.solo(), me = F.me(), f = S.nM || 'all', all = items(key), b0 = num(F.ps('budget', 0)), h = top_(t('כסף')) + room('money');
-    var used = 0, offs = {}, inc = 0; F.allItems(key).forEach(function (x) { if (X.off(x.r)) offs[x.r.event] = (offs[x.r.event] || 0) + x.amt; else used += x.amt; });
+    var used = 0, offs = {}, inc = 0; F.allItems(key).forEach(function (x) { if (X.off(x.r)) { var on = X.noTg(x.r) ? x.r.desc || t('הוצאה') : x.r.event; offs[on] = (offs[on] || 0) + x.amt; } else used += x.amt; });
     var rg = F.periodRange(key); if (S.priv) S.priv.live('money').forEach(function (m) { if (m.kind === 'income' && m.date >= rg[0] && m.date <= rg[1]) inc += num(m.amountILS || m.amount); });
     h += '<div class="mnav"><button class="xx" data-a="allP" data-n="-1" aria-label="' + t('חודש קודם') + '">‹</button><b>' + esc(F.periodLabel(key)) + '</b><button class="xx" data-a="allP" data-n="1" aria-label="' + t('חודש הבא') + '"' + (key >= cur ? ' disabled' : '') + '>›</button></div><div class="cols"><div>';
-    var left = b0 - used, dl = Math.max(1, dnum(rg[1]) + 1);
-    h += '<section class="card hero"><span class="s">' + t(!b0 ? 'הוצאות החודש' : left < 0 ? 'חריגה מהתקציב' : 'נשאר בתקציב') + '</span><b class="huge">' + nis(b0 ? Math.abs(left) : used) + '</b>' + (b0 ? '<div class="bar' + (left < 0 ? ' over' : '') + '"><i style="width:' + Math.min(100, used / b0 * 100) + '%"></i></div>' : '') +
-      '<p class="s">' + (b0 ? tf('הוצאות: {a} מתוך {b}', { a: nis(used), b: nis(b0) }) + (key === cur && left > 0 ? ' · ' + tf('בערך {a} ליום', { a: nis(Math.floor(left / dl)) }) : '') : '<button class="link" data-a="budgetSet" style="min-height:32px">' + t('להגדיר תקציב חודשי') + '</button>') + '</p>' + (inc ? '<p class="s">' + tf('הכנסות: {a}', { a: nis(inc) }) + '</p>' : '') +
-      Object.keys(offs).map(function (n) { return '<p class="s">' + tf('לא נכנס לתקציב: {n}', { n: esc(n) + ', ' + nis(offs[n]) }) + '</p>'; }).join('') + btn('expAny', '+ ' + t('הוצאה'), 'big flat') + '</section>';
+    h += X.tgHero(key, used, b0, offs, inc);
     if (!solo && F.members().length > 1) {
       var D = F.debts(), sd = num(F.ss('settleDay', 1)) || 1;
       h += (D.length ? D : [null]).map(function (d) { return '<section class="card us">' + (d ? face(d.from === me ? d.to : d.from, 40) : '<span class="ws two2">' + F.members().slice(0, 3).map(function (m) { return F.face(m.email, 34).replace(/class="/g, 'class="!'); }).join('') + '</span>') + '<span class="grow"><span class="s">' + (!d ? t('ביניכם') : esc(d.to === me ? tf('מגיע לך מ{w}', { w: F.member(d.from).name }) : d.from === me ? tf('מגיע ל{w} ממך', { w: F.member(d.to).name }) : tf('{a} ← {b}', { a: F.member(d.from).name, b: F.member(d.to).name }))) + '</span><b>' + (d ? nis(d.amount) : t('סגורים')) + '</b></span>' + (d ? '<button class="pill" data-a="settle" data-from="' + esc(d.from) + '" data-to="' + esc(d.to) + '" data-amt="' + d.amount + '">' + t('לסגור') + '</button>' : '') + '</section>'; }).join('') + (D.length ? '<p class="lab">' + tf('יום בחודש שבו סוגרים חשבון: {d}', { d: sd }) + '</p>' : '');
     }
     if (!solo && S.shared) h += '<h2>' + t('של מי ההוצאות') + '</h2><div class="chips">' + chip('nMf', f === 'all', t('הכול'), { v: 'all' }) + chip('nMf', f === 'me', t('רק שלי'), { v: 'me' }) + chip('nMf', f === 'both', t('משותף'), { v: 'both' }) + chip('nMf', f === 'p:' + me, t('שילמתי'), { v: 'p:' + me }) + F.others().map(function (o) { return chip('nMf', f === 'p:' + o.email, esc(tf('שולם ע״י {w}', { w: o.name })), { v: 'p:' + o.email }); }).join('') + '</div>';
-    var ev = {}; all.forEach(function (x) { if (x.r.event) ev[x.r.event] = 1; }); if (S.nEv && !ev[S.nEv]) S.nEv = '';
-    if (Object.keys(ev).length) h += '<h2>' + t('לפי אירוע') + '</h2><div class="chips scroll">' + Object.keys(ev).map(function (n) { return chip('nEv', S.nEv === n, esc(n), { v: n }); }).join('') + '</div>';
-    if (S.nEv) all = all.filter(function (x) { return x.r.event === S.nEv; });
+    S.nEv = '';
     var by = {}, tot = 0, my = 0, fix = 0; all.forEach(function (x) { if (x.inc) return; var a = amtOf(x), c = F.catIds(x.r.category); F.catAdd(by, x.r.category, a); tot += a; my += x.mine; if (c.indexOf('rent') >= 0 || c.indexOf('bills') >= 0) fix += a; });
     if (f !== 'all' || S.nEv) { var sb = f === 'both' ? num(F.ss('budget', 0)) : 0; h += '<p class="line sum">' + [tf('סך הכול {a}', { a: nis(tot) }), whole() && Math.abs(tot - my) > .5 ? tf('החלק שלך {a}', { a: nis(my) }) : '', f === 'both' && fix ? tf('בלי שכירות וחשבונות {a}', { a: nis(tot - fix) }) : ''].filter(Boolean).join(' · ') + '</p>' + (sb ? '<p class="s sumb">' + t('תקציב משותף') + ': ' + tf('מתוך {a}', { a: nis(sb) }) + '</p><div class="bar' + (tot > sb ? ' over' : '') + '"><i style="width:' + Math.min(100, tot / sb * 100) + '%"></i></div>' : ''); }
-    var ks = Object.keys(by).filter(function (k) { return by[k] > .004; }).sort(function (a, b) { return by[b] - by[a]; }), mx = by[ks[0]] || 1, cb = f === 'all' && !S.nEv ? F.ps('catBudgets', {}) || {} : {};
-    Object.keys(cb).forEach(function (k) { if (ks.indexOf(k) < 0) { ks.push(k); by[k] = 0; } });
+    var ks = Object.keys(by).filter(function (k) { return by[k] > .004; }).sort(function (a, b) { return by[b] - by[a]; }), mx = by[ks[0]] || 1, cb = {};
     if (S.nCat && ks.indexOf(S.nCat) < 0) S.nCat = '';
-    if (ks.length) h += '<h2>' + t('הוצאות לפי קטגוריה') + '</h2><section class="card cats">' + ks.slice(0, S.nMore ? 40 : 5).map(function (k) { var B = num(cb[k]), ov = B && by[k] > B; return '<button data-a="nCat" data-v="' + esc(k) + '" class="cat' + (S.nCat === k ? ' on' : '') + '" aria-pressed="' + (S.nCat === k) + '">' + cpic(k, F.CATS, 32) + '<span class="grow"><span class="cl"><span>' + esc(t(catOf(F.CATS, k)[2])) + '</span><b>' + nis(by[k]) + '<small> ' + (B ? tf('מתוך {a}', { a: nis(B) }) : tot ? Math.round(by[k] / tot * 100) + '%' : '') + '</small></b></span><span class="bar thin' + (ov ? ' over' : '') + '"><i style="width:' + Math.min(100, by[k] / (B || mx) * 100) + '%"></i></span></span></button>'; }).join('') + (ks.length > 5 ? btn('nMore', S.nMore ? t('פחות') : tf('עוד {n}', { n: ks.length - 5 }), 'addrow') : '') + '</section>';
-    h += '</div><div><h2>' + (S.nCat ? esc(t(catOf(F.CATS, S.nCat)[2])) + btn('nCat', t('הצגת הכול'), 'link inl', { v: S.nCat }) : t('כל ההוצאות') + (all.length ? btn(S.selMode ? 'selEnd' : 'selStart', t(S.selMode ? 'ביטול' : 'בחירה'), 'link inl') : '')) + '</h2>';
+    if (f === 'all') h += X.tgCats(key);
+    else if (ks.length) h += '<h2>' + t('הוצאות לפי קטגוריה') + '</h2><section class="card cats">' + ks.slice(0, S.nMore ? 40 : 5).map(function (k) { var B = num(cb[k]), ov = B && by[k] > B; return '<button data-a="nCat" data-v="' + esc(k) + '" class="cat' + (S.nCat === k ? ' on' : '') + '" aria-pressed="' + (S.nCat === k) + '">' + cpic(k, F.CATS, 32) + '<span class="grow"><span class="cl"><span>' + esc(t(catOf(F.CATS, k)[2])) + '</span><b>' + nis(by[k]) + '<small> ' + (B ? tf('מתוך {a}', { a: nis(B) }) : tot ? Math.round(by[k] / tot * 100) + '%' : '') + '</small></b></span><span class="bar thin' + (ov ? ' over' : '') + '"><i style="width:' + Math.min(100, by[k] / (B || mx) * 100) + '%"></i></span></span></button>'; }).join('') + (ks.length > 5 ? btn('nMore', S.nMore ? t('פחות') : tf('עוד {n}', { n: ks.length - 5 }), 'addrow') : '') + '</section>';
+    h += X.tgShops(all, amtOf) + '</div><div><h2>' + (S.nCat ? esc(t(catOf(F.CATS, S.nCat)[2])) + btn('nCat', t('הצגת הכול'), 'link inl', { v: S.nCat }) : t('כל ההוצאות') + (all.length ? btn(S.selMode ? 'selEnd' : 'selStart', t(S.selMode ? 'ביטול' : 'בחירה'), 'link inl') : '')) + '</h2>';
     var L = all.filter(function (x) { return !S.nCat || !x.inc && F.catIds(x.r.category).indexOf(S.nCat) >= 0; }).concat(!S.nCat && !S.nEv && (f === 'all' || f === 'both') && S.shared && !solo ? S.shared.live('settlements').filter(function (s) { return s.date >= rg[0] && s.date <= rg[1]; }).map(function (s) { return { st: 1, r: s }; }) : []).sort(function (a, b) { return a.r.date < b.r.date ? 1 : a.r.date > b.r.date ? -1 : String(b.r.createdAt || b.r.updatedAt || '').localeCompare(String(a.r.createdAt || a.r.updatedAt || '')); });
     if (L.length > 4) h += '<div class="inp sm"><input id="nq" placeholder="' + t('חיפוש: שם, סכום, קטגוריה') + '" aria-label="' + t('חיפוש') + '" autocomplete="off" value="' + esc(S.nQ || '') + '"></div>';
     h += '<section class="card list" id="nl">' + (L.length ? L.map(function (x, i) { return (i && L[i - 1].r.date === x.r.date ? '' : '<p class="dayh">' + esc(dname(x.r.date)) + '</p>') + mrow(x); }).join('') : '<div class="empty"><p>' + t('אין כאן כלום') + '</p></div>') + '</section>';
     var ln = function (a, k, n, s, r) { return '<button class="row full" data-a="' + a + '">' + pic(k, 32) + '<span class="grow"><span class="t">' + n + '</span>' + (s ? '<span class="s">' + s + '</span>' : '') + '</span><span class="s">' + (r == null ? '' : r) + ' ›</span></button>'; };
-    h += '<h2>' + t('עוד בכסף') + '</h2><section class="card list">' + ln('nTrend', 'star', t('חצי שנה אחורה'), t('לפי אמצעי תשלום, והשוואה לחודש שעבר')) + ln('nSum', 'receipt', t('סיכום חודשי')) + ln('nRec', 'rent', t('הוצאות והכנסות קבועות'), '', F.recDefs('priv').length + (S.shared && !solo ? F.recDefs('shared').length : 0)) + ln('catBudgets', 'super', t('תקציב לפי קטגוריה'), '', Object.keys(F.ps('catBudgets', {}) || {}).length) +
+    h += '<h2>' + t('עוד בכסף') + '</h2><section class="card list">' + ln('nRep', 'star', t('איך עמדתי ביעדים'), t('סיכום חודש, והצעה לחודש הבא')) + ln('nTrend', 'money', t('חצי שנה אחורה'), t('לפי אמצעי תשלום, והשוואה לחודש שעבר')) + ln('nSum', 'receipt', t('סיכום חודשי')) + ln('nSubs', 'fun', t('מנויים'), t('כמה הם עולים בשנה')) + ln('nRec', 'rent', t('הוצאות והכנסות קבועות'), '', F.recDefs('priv').length + (S.shared && !solo ? F.recDefs('shared').length : 0)) +
       '<label class="row full">' + pic('file', 32) + '<span class="grow"><span class="t">' + t('ייבוא מהבנק או מהאשראי') + '</span><span class="s">' + t('אקסל, CSV או PDF') + '</span></span><span class="s">›</span><input type="file" id="bankFile" hidden></label>' + (S.shared && !solo ? '<label class="row full">' + pic('file', 32) + '<span class="grow t">' + t('לייבא כמשותף') + '</span><span class="s">›</span><input type="file" id="sharedFile" hidden></label>' : '') + '</section>';
-    return h + '</div></div>';
+    return h + X.moneySet(ln) + '</div></div>';
   };
-  var mrow = function (x) {
+  var mrow = X.mrow = function (x) {
     var e = x.r, w;
     if (x.st) return '<div class="row">' + face(e.from, 32) + '<span class="grow"><span class="t">' + t('סגירת חשבון') + '</span><span class="s">' + esc(F.mname(e.from) + (ES_() ? ' → ' : ' ← ') + F.mname(e.to) + (e.note ? ' · ' + e.note : '')) + '</span></span><b>' + nis2(num(e.amount)) + '</b><button class="xx" data-a="settleDel" data-id="' + esc(e.id) + '" aria-label="' + t('מחיקה') + '">✕</button></div>';
     var sub = [], list = x.inc ? F.INCOME : F.CATS, two = !x.p && e.paid && Object.keys(e.paid).length > 1;
     if (!x.p) { w = two ? t('שניכם שילמתם') : e.paidBy === F.me() ? t('שילמתי') : tf('שולם ע״י {w}', { w: F.member(e.paidBy).name }); sub.push(esc(w)); if (Math.abs(x.full - x.mine) > .01) sub.push(whole() ? tf('החלק שלך {a}', { a: nis2(x.mine) }) : tf('מתוך {a}', { a: nis2(x.full) })); }
     if (e.currency && e.currency !== 'ILS') sub.push('<bdi>' + money(num(e.amount), e.currency) + '</bdi>');
-    var ml = F.methodLabel ? F.methodLabel(e.method) : ''; if (e.recId) sub.push(t('קבועה')); if (e.event && !S.nEv) sub.push(esc(e.event)); if (!x.p) { var bd = F.badge('exp:' + e.id).trim(); if (bd) sub.push(esc(bd)); }
+    var ml = F.methodLabel ? F.methodLabel(e.method) : ''; if (e.recId) sub.push(t('קבועה')); if (e.event) sub.push(esc(e.event)); if (X.noTg(e)) sub.push(t('לא ביעד')); if (!x.p) { var bd = F.badge('exp:' + e.id).trim(); if (bd) sub.push(esc(bd)); }
     var nm = e.desc || t(catOf(list, e.category)[2]);
     return '<button class="row full !row" data-a="' + (x.p ? 'moneyEdit' : 'expEdit') + '" data-id="' + esc(e.id) + '" data-q="' + esc((nm + ' ' + F.catIds(e.category).map(function (k) { return t(catOf(list, k)[2]); }).join(' ') + ' ' + x.full + ' ' + x.mine + ' ' + (e.note || '') + ' ' + ml).toLowerCase()) + '">' + cpic(e.category, list, 34) + '<span class="grow"><span class="t">' + esc(nm) + '</span>' + (sub.length ? '<span class="s">' + sub.join(' · ') + '</span>' : '') + '</span><b><bdi' + (x.inc ? ' class="inc"' : '') + '>' + (x.inc ? '+' : '') + nis2(amtOf(x)) + '</bdi></b></button>';
   };
@@ -402,13 +398,13 @@
     if (S.ready && S.shared && !S._artSaved) { S._artSaved = 1; if (F.ss('art', null) == null && F.homeArt().length) { var a = F.homeArt(), old = /^(dog|cats|chi)/.test(String(store.get('fer.icon') || '')); if (old) F.setSet(S.shared, 'art', a).catch(function () {}); } }
     var r = _r.apply(this, arguments), nx = !S.needSetup;
     document.documentElement.classList.toggle('nx-on', nx); document.documentElement.classList.toggle('leo', nx && has('leo'));
-    if (nx) { filt(); var m = document.querySelector('meta[name=theme-color]'); if (m && S.ready) m.setAttribute('content', wall(V[S.view] ? S.view : 'today')); [].forEach.call(document.querySelectorAll('.tabbar [data-tab]'), function (b) { var k = b.getAttribute('data-tab'), on = k === S.view || (k === 'today' && ['tasks', 'pets', 'trip'].indexOf(S.view) >= 0); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+    if (nx) { filt(); var m = document.querySelector('meta[name=theme-color]'); if (m && S.ready) m.setAttribute('content', wall(V[S.view] ? S.view : 'today')); [].forEach.call(document.querySelectorAll('.tabbar [data-tab]'), function (b) { var k = b.getAttribute('data-tab'), on = k === S.view || (k === 'tasks' && ['pets', 'trip'].indexOf(S.view) >= 0); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
     return r;
   };
 
   /* tab bar: today, habits, +, money, shopping */
   var bar = $('tabbar');
-  if (bar) bar.innerHTML = [['today', 'home', 'היום'], ['habits', 'plant', 'הרגלים'], ['add'], ['money', 'coin', 'כסף'], ['shop', 'bag', 'קניות']].map(function (b) { return b[1] ? '<button data-a="' + (b[0] === 'habits' ? 'habits' : 'tab') + '" data-tab="' + b[0] + '" data-v6="1"><span class="i">' + ui(b[1]) + '</span><span data-i18n>' + b[2] + '</span></button>' : '<button data-a="tab" data-tab="add" class="plus" data-v6="1" aria-label="+"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'; }).join('');
+  if (bar) bar.innerHTML = [['today', 'sun', 'היום'], ['tasks', 'home', 'הבית'], ['habits', 'plant', 'הרגלים'], ['money', 'coin', 'כסף'], ['shop', 'bag', 'קניות'], ['add']].map(function (b) { return b[1] ? '<button data-a="' + (b[0] === 'habits' ? 'habits' : 'tab') + '" data-tab="' + b[0] + '" data-v6="1"><span class="i">' + ui(b[1]) + '</span><span data-i18n>' + b[2] + '</span></button>' : '<button data-a="tab" data-tab="add" class="plus" data-v6="1" aria-label="+"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'; }).join('');
 
   /* ---------- actions ---------- */
   var at = function (el, k) { return el.getAttribute('data-' + k); };

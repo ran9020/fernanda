@@ -201,7 +201,7 @@
       var x = b.querySelector('.tbadge'); if (!n) { if (x) x.remove(); return; }
       if (!x) { x = document.createElement('b'); x.className = 'tbadge'; b.appendChild(x); } x.textContent = n > 99 ? '99+' : n;
     };
-    try { set('tasks', F.todayTasks ? F.todayTasks().filter(function (y) { return !y.done; }).length : 0); set('shop', S.shared ? F.shopItems().filter(function (i) { return !i.done; }).length : 0); } catch (e) {}
+    set('tasks', 0); set('shop', 0);   /* no counters on the tabs */
   };
 
   /* ======================= home: "later today", calendar & activity as tiles ======================= */
@@ -271,7 +271,7 @@
     add('notif', mk('pushDiag', '🩺 ' + t('משהו לא עובד?'), ''));
     return { groups: groups, profile: profile ? profile.outerHTML : '', foot: [].map.call(box.querySelectorAll('.btn, .hint'), function (b) { return b.outerHTML; }).filter(function (x) { return /logout|purge|GIPHY/.test(x); }).join('') };
   };
-  var GSUM = { me: 'פרופיל · שפה · שיתוף', home: 'הלוח · הרגלים', money: 'תקציב · חודש · קבועות', cats: 'הוצאות · הכנסות · קניות · חנויות', shop: 'מוצרים קבועים', notif: 'פוש · תזכורות · בדיקה', conn: 'טלגרם · יומן · ווידג׳טים', data: 'ייבוא · גיבוי · גיליונות' };
+  var GSUM = { me: 'פרופיל · שפה · שיתוף', home: 'הכרטיסים במסך היום', money: 'תקציב · חודש · קבועות', cats: 'הוצאות · הכנסות · קניות · חנויות', shop: 'מוצרים קבועים', notif: 'פוש · תזכורות · בדיקה', conn: 'טלגרם · יומן · ווידג׳טים', data: 'ייבוא · גיבוי · גיליונות' };
   F.settings = function () {
     var R = F.setRows(), pg = S.setPage, q = String(S.setQ || '').trim().toLowerCase();
     var h = '<div class="ios">';
@@ -287,7 +287,7 @@
         h += '<div class="card">' + (hits.join('') || '<div class="empty">' + t('לא מצאתי.') + '</div>') + '</div>';
       } else {
         h += R.profile;
-        var blocks = [['me', 'home'], ['money', 'cats', 'shop'], ['notif', 'conn', 'data']];
+        var blocks = [['me', 'home'], ['notif', 'conn', 'data']];
         blocks.forEach(function (bl) {
           h += '<div class="grp">' + bl.filter(function (k) { return R.groups[k]; }).map(function (k) { var g2 = GROUPS.filter(function (x) { return x[0] === k; })[0]; return '<button class="irow" data-a="setPage" data-v="' + k + '"><span class="ic" style="background:' + g2[3] + '">' + g2[1] + '</span><span class="grow">' + t(g2[2]) + '<span class="sum">' + t(GSUM[k]) + '</span></span><span class="muted">›</span></button>'; }).join('') + '</div>';
         });
