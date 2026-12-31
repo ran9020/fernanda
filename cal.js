@@ -3,6 +3,7 @@
 
 (function () {
   Object.assign(window.ES || {}, {
+    'אילו יומנים במסך הבית': 'Qué calendarios van en el inicio', 'מה שדלוק כאן מופיע במסך הבית של פרננדה. שם לוחצים על השם כדי להציג או להסתיר את הפגישות. הבחירה היא רק שלך.': 'Lo que está prendido acá aparece en el inicio de Fernanda. Ahí tocan el nombre para mostrar u ocultar sus reuniones. Cada uno elige lo suyo.',
     'יומנים': 'Calendarios', 'שלי': 'Mío', 'איזה יומנים רואים': 'Qué calendarios se ven', 'היומן שלי': 'Mi calendario', 'עוד יומנים בגוגל שלי': 'Otros calendarios de mi Google', 'הבית': 'La casa',
     'להביא את הרשימה מגוגל': 'Traer la lista de Google', 'גוגל יבקש אישור אחד נוסף, רק לראות אילו יומנים יש לך. צריך לסמן את התיבה.': 'Google va a pedir un permiso más, solo para ver qué calendarios tenés. Hay que marcar la casilla.',
     'אין עוד יומנים בחשבון הזה': 'No hay más calendarios en esta cuenta', 'רואים גם שמות של פגישות': 'Se ven los nombres de las reuniones', 'רואים רק שעות': 'Solo se ven los horarios', 'אין פגישות בימים הקרובים': 'Sin reuniones estos días',
@@ -16,6 +17,8 @@
   var list = function () { var v = S.priv ? F.ps('calList', []) : []; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } } return Array.isArray(v) ? v.filter(function (c) { return c && c.id; }) : []; };
   /* mine is on until it is turned off. Everything else waits to be chosen */
   var on = F.calShown = function (k) { var o = obj('calOn'); return k in o ? !!o[k] : k === 'me'; };
+  /* two steps: the window chooses which names sit on the home page, and a tap on a name there shows or hides its meetings */
+  var home = function (k) { return obj('calHide')[k] ? false : k === 'me' || k.slice(0, 2) === 'p:' || k in obj('calOn'); };
   var added = function () { return list().filter(function (c) { return on(c.id); }); };
   var col = function (c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#8FBACD'; };
   var ppl = function () { return F.solo() ? [] : F.others(); };
@@ -51,9 +54,9 @@
   /* ---------- the row above the day ---------- */
   X.calChips = function () {
     /* everyone at home, and every calendar that was ever chosen: turning one off here doesn't take its name away */
-    if (!S.cal) return ''; var P = ppl(), o = obj('calOn'), A = list().filter(function (c) { return c.id in o && !P.some(function (m) { return m.email === c.id; }); }); if (!P.length && !A.length) return '';
+    if (!S.cal) return ''; var P = ppl().filter(function (m) { return home('p:' + m.email); }), A = list().filter(function (c) { return home(c.id) && !P.some(function (m) { return m.email === c.id; }); }); if (!P.length && !A.length && (on('me') || !home('me'))) return '';
     var ch = function (k, n, c) { return X.chip('nCalT', on(k), (c ? '<i class="cdot" style="background:' + c + '"></i>' : '') + esc(n), { v: k }); };
-    return '<div class="cals"><div class="chips scroll">' + ch('me', t('שלי')) + P.map(function (m) { return ch('p:' + m.email, m.name); }).join('') + A.map(function (c) { return ch(c.id, c.n, col(c.c)); }).join('') + '</div>' + X.btn('nCals', t('יומנים'), 'link inl') + '</div>';
+    return '<div class="cals"><div class="chips scroll">' + (home('me') ? ch('me', t('שלי')) : '') + P.map(function (m) { return ch('p:' + m.email, m.name); }).join('') + A.map(function (c) { return ch(c.id, c.n, col(c.c)); }).join('') + '</div>' + X.btn('nCals', t('יומנים'), 'link inl') + '</div>';
   };
   var set = function (k, v) { var o = Object.assign({}, obj('calOn')); o[k] = v ? 1 : 0; var p = F.setSet(S.priv, 'calOn', o); p.catch(F.handleErr); F.render(); if (v && k !== 'me') pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
   F.A.nCalT = function (el) { var k = at(el, 'v'); set(k, !on(k)); };
@@ -65,7 +68,7 @@
       S._calGot = 1; return F.setSet(S.priv, 'calList', L);
     });
   };
-  var tg = function (k, name, sub, dot) { return '<div class="row">' + (dot || '') + '<span class="grow"><span class="t">' + name + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</span><button class="!toggle' + (on(k) ? ' !on' : '') + '" role="switch" aria-checked="' + on(k) + '" aria-label="' + name + '" data-a="nCalS" data-v="' + esc(k) + '"></button></div>'; };
+  var tg = function (k, name, sub, dot) { return '<div class="row">' + (dot || '') + '<span class="grow"><span class="t">' + name + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</span><button class="!toggle' + (home(k) ? ' !on' : '') + '" role="switch" aria-checked="' + home(k) + '" aria-label="' + name + '" data-a="nCalS" data-v="' + esc(k) + '"></button></div>'; };
   var draw = function () {
     var L = list(), P = ppl(), el = document.querySelector('#sheet .sheet'), y = el ? el.scrollTop : 0, h; S.form = { kind: 'nCals' };
     h = '<section class="card list">' + tg('me', t('היומן שלי')) + '</section>';
@@ -79,12 +82,12 @@
     if (L.length) h += '<section class="card list">' + L.map(function (c) { return tg(c.id, esc(c.n), S.calBad && S.calBad[c.id] ? t('לא הצלחתי לקרוא את היומן הזה') : '', '<i class="cdot b" style="background:' + col(c.c) + '"></i>'); }).join('') + '</section>' + X.btn('nCalGet', t('לרענן את הרשימה'), 'link mid');
     else if (S._calGot) h += '<p class="lab">' + t('אין עוד יומנים בחשבון הזה') + '</p>';
     else h += X.btn('nCalGet', t('להביא את הרשימה מגוגל'), 'big') + (may() ? '' : '<p class="lab">' + t('גוגל יבקש אישור אחד נוסף, רק לראות אילו יומנים יש לך. צריך לסמן את התיבה.') + '</p>');
-    F.sheet(X.head(t('איזה יומנים רואים')) + X.N('<div class="!nx">' + h + '<p class="lab">' + t('הבחירה כאן היא רק שלך.') + '</p></div>'));
+    F.sheet(X.head(t('אילו יומנים במסך הבית')) + X.N('<div class="!nx">' + h + '<p class="lab">' + t('מה שדלוק כאן מופיע במסך הבית של פרננדה. שם לוחצים על השם כדי להציג או להסתיר את הפגישות. הבחירה היא רק שלך.') + '</p></div>'));
     el = document.querySelector('#sheet .sheet'); if (el) el.scrollTop = y;
   };
   F.A.nCals = draw;
   F.A.nCalTry = function () { S.calGot = {}; draw(); pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
-  F.A.nCalS = function (el) { var k = at(el, 'v'); set(k, !on(k)); draw(); };
+  F.A.nCalS = function (el) { var k = at(el, 'v'), v = !home(k), o = Object.assign({}, obj('calHide')); if (v) delete o[k]; else o[k] = 1; F.setSet(S.priv, 'calHide', o).catch(F.handleErr); set(k, v); draw(); };
   F.A.nCalMine = function () { var v = !F.ps('shareBusyTitles', false) || F.ps('shareBusy', true) === false, p = F.setSet(S.priv, 'shareBusyTitles', v); if (v && F.ps('shareBusy', true) === false) p = p.then(function () { return F.setSet(S.priv, 'shareBusy', true); }); p.then(function () { return F.writeStatus(); }).catch(F.handleErr); draw(); };
   F.A.nCalGet = function () {
     if (!may()) { store.set('fer.calPick', '1'); F.startLogin(false, SC); return; }
