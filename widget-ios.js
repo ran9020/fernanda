@@ -45,11 +45,11 @@ module.exports = async function (conf) {
     return { w: w, h: H, i: draw(w, H, x => { x.drawImageInRect(k >= 1 ? a : e, new Rect(0, 0, w, H)); if (top) { x.drawImageInRect(top, new Rect(0, H - lv, w, lv)); x.setFillColor(c('#5FA9CC')); x.fillRect(new Rect(1, H - lv, w - 2, 1.5)); } }) };
   };
   const bar = (s, k, w) => { const i = draw(w, 6, x => { const r = (ww, col) => { const p = new Path(); p.addRoundedRect(new Rect(rtl ? w - ww : 0, 0, ww, 6), 3, 3); x.addPath(p); x.setFillColor(col); x.fillPath(); }; r(w, c(L.muted, .2)); if (k > 0) r(Math.max(6, w * Math.min(1, k)), c(L.lead)); }); mid(s, r => { const m = r.addImage(i); m.imageSize = new Size(w, 6); }); };
-  const card = (s, pad) => { const b = s.addStack(); b.layoutVertically(); b.backgroundColor = c(L.card); b.cornerRadius = 18; b.setPadding(pad || 10, 12, pad || 10, 12); return b; };
+  const card = (s, pad, side) => { const b = s.addStack(); b.layoutVertically(); b.backgroundColor = c(L.card); b.cornerRadius = 18; b.setPadding(pad || 10, side == null ? 12 : side, pad || 10, side == null ? 12 : side); return b; };
   const pot = async (s, h, H, w, plain) => {
-    const b = plain ? s : card(s, 8), m = await habPic(h, H); if (!plain) b.size = new Size(w, 0);
+    const b = plain ? s : card(s, 8, 1), m = await habPic(h, H); if (!plain) b.size = new Size(w, 0);
     b.addSpacer(); mid(b, r => { if (m) { const i = r.addImage(m.i); i.imageSize = new Size(m.w, m.h); } else txt(r, h.e || '•', H * .5); }); b.addSpacer(5);
-    mid(b, r => txt(r, h.n, plain ? 16 : 12.5, c(L.ink), true)); mid(b, r => txt(r, h.s || h.v + '/' + h.g, plain ? 13 : 11, c(L.muted))); b.addSpacer(4); bar(b, h.g ? h.v / h.g : 0, Math.max(40, w - 34)); b.addSpacer();
+    mid(b, r => txt(r, h.n, plain ? 16 : 12.5, c(L.ink), true)); mid(b, r => txt(r, h.s || h.v + '/' + h.g, plain ? 13 : 11, c(L.muted)).minimumScaleFactor = .55); b.addSpacer(4); bar(b, h.g ? h.v / h.g : 0, Math.max(40, w - 34)); b.addSpacer();
   };
   const line = (s, r, n) => row(s, [x => { const i = x.addImage(SFSymbol.named(r.k === 'cal' ? 'calendar' : r.k === 'rem' ? 'bell.fill' : 'circle').image); i.imageSize = new Size(n, n); i.tintColor = c(r.k === 'cal' ? L.lead : L.muted); }, x => txt(x, r.t || T('משימה', 'Tarea'), n), 0].concat(r.at ? [x => txt(x, r.at, n - 1, c(L.lead), true)] : []), 6);
   const list = (s, max, n) => {
@@ -64,7 +64,7 @@ module.exports = async function (conf) {
   const head = (s, n) => row(s, [x => txt(x, DN[now.getDay()], n, c(L.ink), true), x => txt(x, now.getDate() + '.' + (now.getMonth() + 1), n - 3, c(L.muted)), 0].concat(old ? [x => txt(x, T('בלי רשת', 'sin red'), 10, c(L.muted))] : []), 6);
 
   /* ---------- the three sizes. Widgets are a little narrower or wider on each iPhone ---------- */
-  const W = Math.floor(Math.min(364, Device.screenSize().width * .845));
+  const sw = Device.screenSize().width, W = { 375: 321, 390: 338, 393: 338, 402: 349, 414: 348, 428: 364, 430: 364 }[sw] || Math.floor(Math.min(376, sw * .845));
   const w = new ListWidget(); w.backgroundColor = c(L.bg); w.url = conf.app; w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
   const isShop = /קניות|compras|shop/i.test(ask), isDay = /היום|hoy|today/i.test(ask), isHab = /הרגלים|h[aá]bitos|habits/i.test(ask), one = ask && habits.filter(h => String(h.n).trim() === ask)[0];
   if (d.bad) { w.setPadding(14, 14, 14, 14); row(w, [x => txt(x, 'Fernanda', 16, c(L.lead), true), 0]); w.addSpacer(6); txt(w, T('לא הצלחתי לקרוא: ', 'No pude leer: ') + d.bad, 12, c(L.muted), false, 4); }

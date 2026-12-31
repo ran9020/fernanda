@@ -662,7 +662,10 @@ F.permCheck = function () {
   var miss = F.missingAll(), push = F.pushState ? F.pushState() : 'on', pushNeed = push === 'off' || push === 'ios-home';
   if (!miss.length && !pushNeed) return;
   var snooze = Number(store.get('fer.permSnooze') || 0); if (snooze > Date.now()) return;
+  /* in Safari on an iPhone notifications can't be turned on, so this is said once and not again */
+  if (!miss.length && push === 'ios-home') { if (store.get('fer.iosHome') === '1') return; }
   if (document.querySelector('#sheet .sheet') || document.getElementById('ovl')) return;
+  if (push === 'ios-home') store.set('fer.iosHome', '1');
   var h = '<div class="sheet-h"><span class="h-font">' + t('כמה אישורים, פעם אחת 🙏') + '</span></div>';
   h += '<p style="font-size:14px">' + t('כדי שהכול יעבוד, פרננדה צריכה אישור לדברים האלה:') + '</p><div class="card">';
   if (miss.length) h += miss.map(function (m) { return '<div class="row"><span>' + m[1] + '</span><span class="grow">' + t(m[2]) + '</span><span class="pill peach">' + t('חסר') + '</span></div>'; }).join('');
