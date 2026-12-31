@@ -10,9 +10,11 @@ F.toast = function (msg, ms, undo) {
   clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hide'); }, ms || 2200);
 };
 F.sheet = function (html, onMount) {
-  var s = $('sheet');
+  /* the same window drawn again (a switch was tapped) stays in place: no second entrance, same scroll */
+  var s = $('sheet'), was = s.classList.contains('hide') ? null : s.querySelector('.sheet'), hd = function () { var h = s.querySelector('.sheet-h .h-font'); return h ? h.textContent : ''; }, n0 = was ? hd() : '', y0 = was ? was.scrollTop : 0;
   s.innerHTML = '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog"><div class="grab-zone"><div class="grab"></div></div>' + html + '</div></div>';
   s.classList.remove('hide'); document.body.style.overflow = 'hidden';
+  if (n0 && n0 === hd()) { s.firstChild.classList.add('still'); s.querySelector('.sheet').scrollTop = y0; }
   swipeToClose(s.querySelector('.sheet'));
   if (onMount) onMount(s.querySelector('.sheet'));
   F.applyLang();
