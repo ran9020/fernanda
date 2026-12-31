@@ -27,9 +27,11 @@
     if (!F.guideAuto || busyG || !force && Date.now() - atG < 6e5) return Promise.resolve(); busyG = 1; atG = Date.now(); var g;
     return F.guideAuto().then(function () { g = F.guideGot(); return F.guideRead(); }).then(function (S_) {
       if (!S_) { atG = 0; return; }
+      return F.homeRead().catch(function (e) { console.warn('home', e); return (gdoc() || {}).all || null; }).then(function (all) {
       var sec = function (id) { return S_.filter(function (s) { return s[0] === id; })[0] || [0, 0, 0, 0, []]; }, rows = function (id) { return (sec(id)[4] || []).filter(function (r) { return r && r[1]; }).map(function (r) { return { say: strip(r[0]), what: strip(r[1]) }; }); };
-      var v = rows('voice'), n = sec('voice')[5], wall = rows('smart').filter(function (r) { return /switch/i.test(r.say.en || ''); }), o = { u: g.url, say: v, rem: rows('room').filter(function (r) { return /^(on|off)$/i.test(r.say.en || r.say); }), tip: (n ? [{ say: strip(n[0]), what: strip(n[1]) }] : []).concat(wall) };
+      var v = rows('voice'), n = sec('voice')[5], wall = rows('smart').filter(function (r) { return /switch/i.test(r.say.en || ''); }), o = { u: g.url, say: v, rem: rows('room').filter(function (r) { return /^(on|off)$/i.test(r.say.en || r.say); }), tip: (n ? [{ say: strip(n[0]), what: strip(n[1]) }] : []).concat(wall), all: all };
       var was = JSON.stringify(gdoc()); gd = o; store.set(GK, JSON.stringify(o)); if (was !== JSON.stringify(o) && S.view === 'house') F.render();
+      });
     }).catch(function (e) { console.warn('guide', e); }).then(function () { busyG = 0; });
   };
   var ownText = function () { var v = X.book() ? F.getSet(X.book(), 'ownHome', '') : ''; return typeof v === 'string' ? v : ''; };
@@ -42,7 +44,7 @@
     G.forEach(function (q) { var n = x(q.n); q.k = /שלט|control/i.test(n) ? 'rem' : /שעה|hora/i.test(n) ? 'day' : /טוב לדעת|saber/i.test(n) ? 'tip' : 'say'; }); return G.filter(function (q) { return q.L.length; });
   };
   /* a file that was loaded in the past is used until the home has its own text */
-  var filed = function () { return ownText() ? null : F.house(); };
+  var filed = function () { var q = gdoc(); return q && q.all || (ownText() ? null : F.house()); };
   F.hasHouse = function () { return !!(ownText() || F.house() || gdoc()); };
   var low = function (v) { return String((v && (v.en || v.he)) || v || '').trim().toLowerCase(); };
 
@@ -86,7 +88,7 @@
   };
   var side = function (n, L) { return '<div class="rside"><b>' + n + '</b>' + (L || []).map(function (a) { return '<p><small>' + t({ p: 'לחיצה', d: 'כפולה', h: 'החזקה' }[a[0]] || '') + '</small>' + T(a[1]) + '</p>'; }).join('') + '</div>'; };
   var parts = function () {
-    var d = filed() || {}, q = gdoc() || { rem: [], tip: [] }, O = own(), of = function (k) { return O.filter(function (g) { return g.k === k; }).map(function (g) { return '<h4>' + T(g.n) + '</h4><div class="grows">' + g.L.map(phrase).join('') + '</div>'; }).join(''); }, w = pal(), P = X.P(), R = [], add = function (id, n, bg, a, body) { R.push({ id: id, n: n, h: '<section class="gs" id="g-' + id + '" style="background:' + bg + '">' + art(X.mix(bg, '#2B211E', .93), ARTS[a](P)) + '<div class="gtx"><h2>' + t(n) + '</h2>' + body + '</div></section>' }); };
+    var d = filed() || {}, q = gdoc() || { rem: [], tip: [] }, O = own(), of = function (k) { return O.filter(function (g) { return g.k === k; }).map(function (g) { return '<h4>' + T(g.n) + '</h4><div class="grows">' + g.L.map(phrase).join('') + '</div>'; }).join(''); }, w = pal(), P = X.P(), R = [], add = function (id, n, bg, a, body) { var old = R.filter(function (r) { return r.id === id; })[0]; if (old) { old.h = old.h.replace(/<\/div><\/section>$/, function (m) { return body + m; }); return; } R.push({ id: id, n: n, h: '<section class="gs" id="g-' + id + '" style="background:' + bg + '">' + art(X.mix(bg, '#2B211E', .93), ARTS[a](P)) + '<div class="gtx"><h2>' + t(n) + '</h2>' + body + '</div></section>' }); };
     if (groups().length) add('say', 'מה להגיד', w.today, 'say', '<p>' + t('מתחילים ב־Hey Google ואז אומרים אחד מאלה.') + '</p><input type="search" class="fld" id="gq" placeholder="' + t('לחפש: קפה, לילה, bye…') + '" aria-label="' + t('לחפש: קפה, לילה, bye…') + '" autocomplete="off"><div id="gl">' + sayList('') + '</div>');
     var r_ = of('rem') || (!(d.remotes || []).length && q.rem.length ? '<h4>' + t('השלט בחדר האורחים') + '</h4><div class="grows">' + q.rem.map(phrase).join('') + '</div>' : ''); if (r_) add('rem', 'השלטים', w.habits, 'rem', r_);
     if ((d.remotes || []).length) add('rem', 'השלטים', w.habits, 'rem', '<div class="grows">' + d.remotes.map(function (r) { return '<div><h3>' + T(r.name) + '</h3><div class="rsides">' + side('On', r.on) + side('Off', r.off) + '</div></div>'; }).join('') + '</div>');
@@ -124,6 +126,8 @@
     F.sheet(X.head(t('רק שלנו')) + N('<div class="!nx"><p class="lab">' + t('הטקסט הזה פרטי: רק מי שבבית הזה רואה אותו, והוא לא מופיע במדריך לאורחים. מה שכתוב במדריך נכנס לעמוד לבד.') + '</p><textarea class="fld gown" id="gown" dir="auto" rows="14" aria-label="' + t('רק שלנו') + '" placeholder="# ' + t('מה להגיד') + '&#10;Movie time = …">' + esc(ownText() || asText(F.house())) + '</textarea><p class="lab">' + t('כל שורה: מה אומרים = מה קורה. שורה שמתחילה ב־# היא כותרת. אפשר גם ספרדית, אחרי הסימן |') + '</p>' + btn('nOwnSave', t('שמירה'), 'big') + '</div>'));
   };
   F.A.nOwnSave = function (el) { var v = $('gown').value.trim(); el.disabled = true; F.setSet(X.book(), 'ownHome', v).then(function () { F.close(); F.render(); F.toast(t('נשמר ✓')); }).catch(function (e) { el.disabled = false; if (e && e.auth) F.handleErr(e); else F.toast(t('לא נשמר. נסו שוב.')); }); };
+  /* opened from the link with the home's own code: connect it and show the page */
+  if (F.homeWaits && F.homeWaits()) var hw = setInterval(function () { if (!S.ready || S.syncing || !X.book() || busyG) return; clearInterval(hw); F.guidePull(1).then(function () { if (!F.homeWaits()) F.go('house'); }); }, 700);
   F.A.nHouse = F.A.houseOpen = function () { F.close(); F.go('house'); };
   F.A.nGpart = function (el) { var e = $('g-' + el.getAttribute('data-v')); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
   document.addEventListener('input', function (e) { if (e.target.id === 'gq') { var l = $('gl'); if (l) l.innerHTML = N(sayList(e.target.value)); } });

@@ -12,7 +12,7 @@
     'שם הרשת': 'Nombre de la red', 'סיסמת ה־Wi-Fi': 'Contraseña del Wi-Fi', 'טלפונים': 'Teléfonos', 'על הבית': 'Sobre la casa', 'מה שנשאר ריק לא מופיע לאורחים. מספיק לכתוב בשפה אחת, אבל אז כולם רואים אותה.': 'Lo que queda vacío no les aparece a las visitas. Alcanza con un idioma, pero entonces todos ven ese.', 'עוד שפות': 'Más idiomas',
     'חניה ותחבורה': 'Estacionamiento y transporte', 'כשהמגירה של ארגז החול מלאה': 'Cuando se llena el cajón del arenero', 'מגבות ומצעים': 'Toallas y sábanas', 'מים רותחים': 'Agua hirviendo', 'כמה זמן לחכות למים חמים': 'Cuánto esperar el agua caliente', 'מזגן': 'Aire acondicionado', 'טלוויזיה': 'Tele', 'כביסה': 'Lavarropas', 'זבל ומיחזור': 'Basura y reciclaje', 'לפני שעוזבים': 'Antes de irse',
     'סיסמה לאורחים': 'Contraseña para las visitas', 'להציע סיסמה חדשה': 'Proponer una nueva', 'אחרי שינוי צריך לשלוח לאורחים את הקישור החדש. הקישור הקודם כבר לא יראה את הפרטים.': 'Si la cambian, hay que mandar el link nuevo. El anterior ya no muestra los datos.', 'הסיסמה צריכה לפחות 12 תווים, ולא רק מספרים': 'La contraseña necesita 12 caracteres o más, y no solo números',
-    'שומר…': 'Guardando…', 'נשמר. האורחים כבר רואים את זה ✓': 'Guardado. Las visitas ya lo ven ✓', 'לא נשמר. בדקו את החיבור ונסו שוב.': 'No se guardó. Revisen la conexión y prueben de nuevo.', 'גוגל לא הרשה לפתוח את הפרטים לאורחים. נסו שוב.': 'Google no permitió abrir los datos a las visitas. Prueben de nuevo.', 'להתנתק מהמדריך': 'Desconectar la guía', 'להתנתק? המדריך נשאר באוויר, רק העריכה מכאן נסגרת.': '¿Desconectar? La guía sigue en línea, solo se cierra la edición desde acá.'
+    'כל האוטומציות של הבית מחוברות ✓': 'Todas las automatizaciones de la casa están conectadas ✓', 'הקוד של הבית לא מתאים': 'El código de la casa no coincide', 'שומר…': 'Guardando…', 'נשמר. האורחים כבר רואים את זה ✓': 'Guardado. Las visitas ya lo ven ✓', 'לא נשמר. בדקו את החיבור ונסו שוב.': 'No se guardó. Revisen la conexión y prueben de nuevo.', 'גוגל לא הרשה לפתוח את הפרטים לאורחים. נסו שוב.': 'Google no permitió abrir los datos a las visitas. Prueben de nuevo.', 'להתנתק מהמדריך': 'Desconectar la guía', 'להתנתק? המדריך נשאר באוויר, רק העריכה מכאן נסגרת.': '¿Desconectar? La guía sigue en línea, solo se cierra la edición desde acá.'
   });
   var X = F.X, N = X.N, btn = X.btn, book = X.book, SH = 'https://sheets.googleapis.com/v4/spreadsheets', DR = 'https://www.googleapis.com/drive/v3/files/';
   /* rows about the home that can be filled here: ['house/Laundry', 'כביסה']. Ran, 31.12: not in Fernanda for now, so empty. Answers already saved are kept */
@@ -86,6 +86,18 @@
     if (got() || !book() || F.getSet(book(), 'guestGuide', null)) return Promise.resolve(); var u = F.getSet(book(), 'guideUrl', '');
     return /^https:\/\/[^#]+#\S*k=/.test(u || '') ? connect(u).then(function (g) { if (g.id) g.pub = 1; return F.setSet(book(), 'guestGuide', g); }) : Promise.resolve();
   };
+  /* everything about the home, for the people who live here: a second file next to the guide, locked with a code of its own. The guests' link doesn't open it.
+     The code arrives once in a link (#home=…), is tried, and is then kept in the home's shared settings */
+  var HC = 'fer.hcode', store = F.store || { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  var clean = function (c) { return String(c || '').toLowerCase().replace(/[^a-z2-7]/g, ''); };
+  (function () { var m = (location.hash || '').match(/^#home=([\w-]+)$/); if (!m) return; store.set(HC, clean(m[1])); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} })();
+  F.homeRead = function () {
+    var g = got(), b = book(), wait = clean(store.get(HC)), have = b ? clean(F.getSet(b, 'homeCode', '')) : ''; if (!g || !b || !(wait || have)) return Promise.resolve(null);
+    var open = function (c) { return fetch(new URL('home.json', g.url).href, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('home'); return r.json(); }).then(function (o) { return crypto.subtle.digest('SHA-256', te.encode(c)).then(function (h) { return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['decrypt']); }).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(o.v) }, k, un(o.d)); }); }).then(function (d) { return JSON.parse(new TextDecoder().decode(d)); }); };
+    if (!wait || wait === have) { if (wait) store.set(HC, null); return open(have); }
+    return open(wait).then(function (d) { return F.setSet(b, 'homeCode', wait).then(function () { store.set(HC, null); F.toast(t('כל האוטומציות של הבית מחוברות ✓'), 4000); return d; }); }, function (e) { if (e && e.name === 'OperationError') { store.set(HC, null); F.toast(t('הקוד של הבית לא מתאים'), 4000); } if (have) return open(have); throw e; });
+  };
+  F.homeWaits = function () { return !!store.get(HC); };
   /* the words of the guide itself, for the smart home page. They are read as data, nothing in them is run */
   F.guideRead = function () {
     var g = got(); if (!g) return Promise.resolve(null);
