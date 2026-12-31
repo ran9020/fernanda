@@ -6,8 +6,9 @@
     'יומנים': 'Calendarios', 'שלי': 'Mío', 'איזה יומנים רואים': 'Qué calendarios se ven', 'היומן שלי': 'Mi calendario', 'עוד יומנים בגוגל שלי': 'Otros calendarios de mi Google', 'הבית': 'La casa',
     'להביא את הרשימה מגוגל': 'Traer la lista de Google', 'גוגל יבקש אישור אחד נוסף, רק לראות אילו יומנים יש לך. צריך לסמן את התיבה.': 'Google va a pedir un permiso más, solo para ver qué calendarios tenés. Hay que marcar la casilla.',
     'אין עוד יומנים בחשבון הזה': 'No hay más calendarios en esta cuenta', 'רואים גם שמות של פגישות': 'Se ven los nombres de las reuniones', 'רואים רק שעות': 'Solo se ven los horarios', 'אין פגישות בימים הקרובים': 'Sin reuniones estos días',
-    'כדי לראות מה יש ל{n} ולא רק "תפוס", {n} צריך להדליק בטלפון שלו: הגדרות, חיבורים, "לשתף גם את שמות הפגישות".': 'Para ver qué tiene {n} y no solo "ocupado", {n} tiene que activar en su teléfono: Ajustes, Conexiones, "Compartir también los nombres".',
-    '{n} רואה את השמות של הפגישות שלי': '{n} ve los nombres de mis reuniones', 'כולם בבית רואים את השמות של הפגישות שלי': 'En casa ven los nombres de mis reuniones', 'הבחירה כאן היא רק שלך.': 'Esta elección es solo tuya.', 'לא הצלחתי לקרוא את היומן הזה': 'No pude leer este calendario', 'לרענן את הרשימה': 'Actualizar la lista', 'כל היום': 'Todo el día'
+    '{n} רואה את השמות של הפגישות שלי': '{n} ve los nombres de mis reuniones', 'כולם בבית רואים את השמות של הפגישות שלי': 'En casa ven los nombres de mis reuniones', 'הבחירה כאן היא רק שלך.': 'Esta elección es solo tuya.', 'לא הצלחתי לקרוא את היומן הזה': 'No pude leer este calendario', 'לרענן את הרשימה': 'Actualizar la lista', 'כל היום': 'Todo el día',
+    'ישר מגוגל, עם השמות': 'Directo de Google, con los nombres', 'בודק בגוגל…': 'Buscando en Google…', 'לבדוק שוב': 'Probar de nuevo',
+    'היומן של {n} לא נפתח דרך הגוגל שלך ({me}). ב־Google Calendar, {n} משתף את היומן עם הכתובת הזאת ובוחר "לראות את כל פרטי האירוע".': 'El calendario de {n} no se abre con tu Google ({me}). En Google Calendar, {n} lo comparte con esa dirección y elige "Ver todos los detalles del evento".'
   });
   var X = F.X, at = function (el, k) { return el.getAttribute('data-' + k); };
   var API = 'https://www.googleapis.com/calendar/v3', SC = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
@@ -22,20 +23,23 @@
 
   /* ---------- reading. Added calendars are kept apart from mine, so they are never shared with the others by mistake ---------- */
   var pull = function () {
-    var L = added(); if (!L.length) S.calX = []; if (!L.length || !/calendar/.test(String(F.auth().scopes || ''))) return Promise.resolve();
-    var from = new Date(todayStr() + 'T00:00:00'), to = new Date(from.getTime() + 8 * 864e5); S.calBad = {};
+    /* the people at home: if Google already shares their calendar with me, it is read straight from there, names included. No list and no extra permission */
+    var L = added().concat(ppl().filter(function (m) { return on('p:' + m.email) && !on(m.email); }).map(function (m) { return { id: m.email, n: m.name, who: m.email }; })); if (!L.length) S.calX = []; if (!L.length || !/calendar/.test(String(F.auth().scopes || ''))) return Promise.resolve();
+    var from = new Date(todayStr() + 'T00:00:00'), to = new Date(from.getTime() + 8 * 864e5); var bad = {}, got = {};
     return Promise.all(L.map(function (c) {
       return F.gfetch(API + '/calendars/' + encodeURIComponent(c.id) + '/events?singleEvents=true&orderBy=startTime&maxResults=60&timeMin=' + encodeURIComponent(from.toISOString()) + '&timeMax=' + encodeURIComponent(to.toISOString()))
-        .then(function (j) { return (j.items || []).filter(function (e) { return e.status !== 'cancelled'; }).map(function (e) { return Object.assign({}, e, { _c: c }); }); }, function (e) { if (e && e.auth) throw e; S.calBad[c.id] = 1; return []; });
-    })).then(function (A) { S.calX = [].concat.apply([], A); });
+        .then(function (j) { var I = j.items || [];
+          if (c.who) { got[c.who] = /reader|writer|owner/.test(j.accessRole || '') && j.accessRole !== 'freeBusyReader' || I.some(function (e) { return e.summary; }) ? 1 : 0; if (!got[c.who]) return []; }
+          return I.filter(function (e) { return e.status !== 'cancelled'; }).map(function (e) { return Object.assign({}, e, { _c: c }); }); }, function (e) { if (e && e.auth) throw e; if (c.who) got[c.who] = e && e.status ? 0 : (S.calGot || {})[c.who]; else bad[c.id] = 1; return e && !e.status ? (S.calX || []).filter(function (x) { return x._c.id === c.id; }) : []; });
+    })).then(function (A) { S.calX = [].concat.apply([], A); S.calBad = bad; S.calGot = got; });
   };
   var load0 = F.calLoad;
   F.calLoad = function () { return load0.apply(this, arguments).then(function (r) { return pull().then(function () { return r; }); }); };
-  var item = function (e) { var x = F.calItem(e); x.mine = false; x.cn = e._c.n; x.col = col(e._c.c); return x; };
+  var item = function (e) { var x = F.calItem(e); x.mine = false; x.cn = e._c.n; if (e._c.who) x.who = e._c.who; else x.col = col(e._c.c); return x; };
   F.calDay = function (d) {
-    var me = on('me') ? (S.cal || []).map(F.calItem) : [], uid = {}, ex, busy; me.forEach(function (x) { if (x.raw.iCalUID) uid[x.raw.iCalUID + x.raw.start.dateTime] = 1; });
-    ex = (S.calX || []).filter(function (e) { return on(e._c.id) && !(e.iCalUID && uid[e.iCalUID + (e.start || {}).dateTime]); }).map(item);
-    busy = F.otherBusy(d).filter(function (x) { return on('p:' + x.who) && !on(x.who); });   /* a calendar that Google shares with me already says more */
+    var me = on('me') ? (S.cal || []).map(F.calItem) : [], uid = {}, ex, busy; me.forEach(function (x) { if (x.raw.iCalUID) uid[x.raw.iCalUID + (x.raw.start.dateTime || x.raw.start.date)] = 1; });
+    ex = (S.calX || []).filter(function (e) { return (e._c.who ? on('p:' + e._c.who) && !on(e._c.who) : on(e._c.id)) && !(e.iCalUID && uid[e.iCalUID + ((e.start || {}).dateTime || (e.start || {}).date)]); }).map(item);
+    busy = F.otherBusy(d).filter(function (x) { return on('p:' + x.who) && !on(x.who) && !(S.calGot || {})[x.who]; });   /* a calendar that Google shares with me already says more */
     return me.concat(ex).filter(function (x) { return x.due === d; }).concat(busy);
   };
   var open0 = F.calOpen;
@@ -49,7 +53,7 @@
     if (!S.cal) return ''; var P = ppl(), A = added();
     return '<div class="cals"><div class="chips scroll">' + (P.length || A.length ? X.chip('nCalT', on('me'), t('שלי'), { v: 'me' }) + P.map(function (m) { return X.chip('nCalT', on('p:' + m.email), esc(m.name), { v: 'p:' + m.email }); }).join('') + A.map(function (c) { return X.chip('nCalT', 1, '<i class="cdot" style="background:' + col(c.c) + '"></i>' + esc(c.n), { v: c.id }); }).join('') : '') + '</div>' + X.btn('nCals', t('יומנים'), 'link inl') + '</div>';
   };
-  var set = function (k, v) { var o = Object.assign({}, obj('calOn')); o[k] = v ? 1 : 0; var p = F.setSet(S.priv, 'calOn', o); p.catch(F.handleErr); F.render(); if (v && k !== 'me' && !/^p:/.test(k)) pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
+  var set = function (k, v) { var o = Object.assign({}, obj('calOn')); o[k] = v ? 1 : 0; var p = F.setSet(S.priv, 'calOn', o); p.catch(F.handleErr); F.render(); if (v && k !== 'me') pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
   F.A.nCalT = function (el) { var k = at(el, 'v'); set(k, !on(k)); };
 
   /* ---------- the window with all of them ---------- */
@@ -65,7 +69,9 @@
     h = '<section class="card list">' + tg('me', t('היומן שלי')) + '</section>';
     if (P.length) h += '<h2>' + t('הבית') + '</h2><section class="card list">' + P.map(function (m) {
       var row = S.shared.find('status', m.email), b = row && Array.isArray(row.busy) ? row.busy : [], named = b.some(function (x) { return x.t; });
-      return tg('p:' + m.email, esc(m.name), !b.length ? t('אין פגישות בימים הקרובים') : named ? t('רואים גם שמות של פגישות') : t('רואים רק שעות'), '<span class="!nx-f">' + F.face(m.email, 30).replace(/class="/g, 'class="!') + '</span>') + (b.length && !named ? '<p class="lab in4">' + esc(tf('כדי לראות מה יש ל{n} ולא רק "תפוס", {n} צריך להדליק בטלפון שלו: הגדרות, חיבורים, "לשתף גם את שמות הפגישות".', { n: m.name })) + '</p>' : '');
+      var g = (S.calGot || {})[m.email], me = on('p:' + m.email), cal = /calendar/.test(String(F.auth().scopes || ''));
+      return tg('p:' + m.email, esc(m.name), me && g ? t('ישר מגוגל, עם השמות') : me && g == null && cal ? t('בודק בגוגל…') : !b.length ? t('אין פגישות בימים הקרובים') : named ? t('רואים גם שמות של פגישות') : t('רואים רק שעות'), '<span class="!nx-f">' + F.face(m.email, 30).replace(/class="/g, 'class="!') + '</span>') +
+        (me && g === 0 ? '<p class="lab in4">' + esc(tf('היומן של {n} לא נפתח דרך הגוגל שלך ({me}). ב־Google Calendar, {n} משתף את היומן עם הכתובת הזאת ובוחר "לראות את כל פרטי האירוע".', { n: m.name, me: F.me() })) + '</p>' + X.btn('nCalTry', t('לבדוק שוב'), 'link inl') : '');
     }).join('') + '<div class="row"><span class="grow t">' + (P.length === 1 ? esc(tf('{n} רואה את השמות של הפגישות שלי', { n: P[0].name })) : t('כולם בבית רואים את השמות של הפגישות שלי')) + '</span><button class="!toggle' + (F.ps('shareBusyTitles', false) && F.ps('shareBusy', true) !== false ? ' !on' : '') + '" role="switch" aria-checked="' + !!F.ps('shareBusyTitles', false) + '" data-a="nCalMine"></button></div></section>';
     h += '<h2>' + t('עוד יומנים בגוגל שלי') + '</h2>';
     if (L.length) h += '<section class="card list">' + L.map(function (c) { return tg(c.id, esc(c.n), S.calBad && S.calBad[c.id] ? t('לא הצלחתי לקרוא את היומן הזה') : '', '<i class="cdot b" style="background:' + col(c.c) + '"></i>'); }).join('') + '</section>' + X.btn('nCalGet', t('לרענן את הרשימה'), 'link mid');
@@ -75,6 +81,7 @@
     el = document.querySelector('#sheet .sheet'); if (el) el.scrollTop = y;
   };
   F.A.nCals = draw;
+  F.A.nCalTry = function () { S.calGot = {}; draw(); pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
   F.A.nCalS = function (el) { var k = at(el, 'v'); set(k, !on(k)); draw(); };
   F.A.nCalMine = function () { var v = !F.ps('shareBusyTitles', false) || F.ps('shareBusy', true) === false, p = F.setSet(S.priv, 'shareBusyTitles', v); if (v && F.ps('shareBusy', true) === false) p = p.then(function () { return F.setSet(S.priv, 'shareBusy', true); }); p.then(function () { return F.writeStatus(); }).catch(F.handleErr); draw(); };
   F.A.nCalGet = function () {
