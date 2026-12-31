@@ -3,6 +3,7 @@
 
 (function () {
   Object.assign(window.ES || {}, {
+    'פגישות': 'Reuniones', 'מה מוצג בקטן': 'Qué muestra el chico', 'היום שלי': 'Mi día', 'מה מוצג בבינוני ובגדול': 'Qué muestran el mediano y el grande', 'הרגלים, לפי הסדר שלוחצים. בבינוני רואים שניים, בגדול שלושה.': 'Hábitos, en el orden en que los toquen. En el mediano se ven dos, en el grande tres.', 'נשמר לבד. באייפון זה מתעדכן תוך כמה דקות, בלי להעתיק שוב את הסקריפט.': 'Se guarda solo. En el iPhone se actualiza en unos minutos, sin copiar el script de nuevo.',
     'ווידג׳ט לאייפון': 'Widget para iPhone', 'ככה הוא ייראה, עם הנתונים שלך': 'Así se va a ver, con tus datos', 'קטן': 'Chico', 'בינוני': 'Mediano', 'גדול': 'Grande', 'להעתיק את הסקריפט': 'Copiar el script',
     'מתקינים מה־App Store את Scriptable (חינם).': 'Instalá Scriptable del App Store (gratis).', 'כאן מעתיקים את הסקריפט. ב־Scriptable לוחצים + ומדביקים.': 'Copiá el script acá. En Scriptable tocá + y pegalo.', 'במסך הבית מוסיפים ווידג׳ט של Scriptable, לחיצה ארוכה עליו, עריכה, ובוחרים את הסקריפט.': 'En la pantalla de inicio agregá un widget de Scriptable, mantenelo apretado, editar, y elegí el script.',
     'מעתיקים פעם אחת. אחר כך העיצוב מתעדכן לבד.': 'Se copia una sola vez. Después el diseño se actualiza solo.', 'ווידג׳ט ישן צריך להחליף פעם אחת בסקריפט החדש.': 'El widget viejo hay que reemplazarlo una vez con el script nuevo.',
@@ -14,14 +15,23 @@
   var rgb = function (h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map(function (i) { return parseInt(m[1].slice(i, i + 2), 16); }) : null; };
   var near = function (h) { var a = rgb(h), b = 0, z = 1e9; if (a) POT.forEach(function (p, i) { var q = rgb(p), s = 0; q.forEach(function (v, j) { s += (v - a[j]) * (v - a[j]); }); if (s < z) { z = s; b = i; } }); return b; };
 
+  /* what each person chose to see on the iPhone: s = the small one, h = habits in order, off = kinds that are hidden */
+  var conf0 = function () { return Object.assign({}, S.priv ? F.ps('wid', null) : null); };
   /* the names of the shopping list and of calendar events go only to the private card (full), never to the shared sheet */
   F.widgetMore = function (w, full) {
     try {
       var P = X.P(), td = todayStr(), hide = !!F.ps('hideTitles', false), R = [];
+      var C = conf0(), off = C.off || {}, all = {}, seen = {}, shown, was = w.habits.slice(); was.forEach(function (o) { all[o.id] = o; });
+      /* a habit that isn't on the home page can be chosen too, but only for the private card */
+      if (full) F.habits().forEach(function (h) { if (all[h.id]) return; var v = F.hval(h.id); all[h.id] = { id: h.id, e: h.emoji, n: t(h.name), v: v, g: num(h.goal) || 1, s: F.hpair(h, v) + (F.isMl(h) ? ' ' + F.hunit(h) : '') }; });
+      shown = C.h ? C.h.map(function (id) { return all[id]; }).filter(Boolean) : was;
+      w.habits = shown.concat(all[C.s] || [], was).filter(function (o) { return seen[o.id] ? 0 : seen[o.id] = 1; });
       w.habits.forEach(function (o) { var h = S.priv.find('habits', o.id); if (!h) return; o.p = F.habCup(h) || 'plant'; if (o.p === 'plant') o.pc = near(h.color); });
       F.todayTasks().forEach(function (x) { if (!x.done) R.push({ t: String(x.kind === 'g' && hide ? '' : x.title).slice(0, 60), at: x.time || '', k: '', o: x.due < td ? '0' : x.time ? '2' + x.time : '3' }); });
       if (F.reminders) F.reminders().forEach(function (r) { if (r.private && !full || !r.time || !F.remToday(r, td) || F.rndOf && F.rndOf(r)) return; F.remTimes(r).filter(function (q) { return q >= nowHM(); }).slice(0, 1).forEach(function (q) { R.push({ t: String(r.title).slice(0, 60), at: q, e: q, k: 'rem', o: '2' + q }); }); });
       if (full && F.calDay && S.cal) F.calDay(td).forEach(function (x) { if (x.kind === 'busy' || X.gone(td, x.time, x.end)) return; R.push({ t: String(hide ? t('פגישה') : x.title).slice(0, 60), at: x.time || '', e: x.end || '', k: 'cal', o: x.time ? '2' + x.time : '1' }); });
+      R = R.filter(function (r) { return !off[r.k || 'task']; });
+      w.tasks.pick = { s: C.s || '', n: C.h || C.s ? shown.length : null, nl: off.task && off.cal && off.rem ? 1 : 0, ns: off.shop ? 1 : 0 };
       R.sort(function (a, b) { return a.o < b.o ? -1 : a.o > b.o ? 1 : 0; }); R = R.slice(0, 8); R.forEach(function (r) { delete r.o; });
       w.tasks.rows = R; w.tasks.day = td;
       w.tasks.look = { bg: P.bg, card: P.card, ink: P.ink, lead: P.lead, muted: P.muted, wall: X.wall('today'), hab: X.wall('habits'), shop: X.wall('shop'), room: X.has('soda') || X.has('cupr') ? 'a' : X.has('leo') ? 'b' : 'c' };
@@ -80,9 +90,21 @@
   var fill = function () {
     [['small', ''], ['small', t('קניות')], ['medium', ''], ['large', '']].forEach(function (q, i) { F.widgetPreview(q[0], q[1]).then(function (h) { var e = $('wp' + i); if (e) e.innerHTML = X.N(h); }).catch(function (e) { console.warn(e); var b = $('wp0'); if (b) b.textContent = t('התצוגה המקדימה לא נטענה'); }); });
   };
+  var mine = function () { return F.habits().map(function (h) { return { id: h.id, n: t(h.name) }; }); }, first = function (C) { var L = F.habits(); return (C.h || L.filter(function (h) { return h.fav; }).slice(0, 3).map(function (h) { return h.id; })).filter(function (id) { return L.some(function (h) { return h.id === id; }); }); };
+  var small = function (C, H) { return C.s === 'day' || C.s === 'shop' || H.some(function (o) { return o.id === C.s; }) ? C.s : first(C)[0] || 'day'; };
+  var choose = function () {
+    var C = conf0(), H = mine(), off = C.off || {}, sel = first(C), sm = small(C, H);
+    return '<h2>' + t('מה מוצג בקטן') + '</h2><div class="chips wrap">' + H.map(function (o) { return X.chip('nWs', sm === o.id, esc(o.n), { v: o.id }); }).join('') + X.chip('nWs', sm === 'day', t('היום שלי'), { v: 'day' }) + X.chip('nWs', sm === 'shop', t('קניות'), { v: 'shop' }) + '</div>' +
+      '<h2>' + t('מה מוצג בבינוני ובגדול') + '</h2><div class="chips wrap">' + [['task', 'משימות'], ['cal', 'פגישות'], ['rem', 'תזכורות'], ['shop', 'קניות']].map(function (q) { return X.chip('nWo', !off[q[0]], t(q[1]), { v: q[0] }); }).join('') + '</div>' +
+      (H.length ? '<p class="lab">' + t('הרגלים, לפי הסדר שלוחצים. בבינוני רואים שניים, בגדול שלושה.') + '</p><div class="chips wrap">' + H.map(function (o) { var i = sel.indexOf(o.id); return X.chip('nWh', i >= 0, (i >= 0 ? '<b class="num">' + (i + 1) + '</b> ' : '') + esc(o.n), { v: o.id }); }).join('') + '</div>' : '');
+  };
+  var saveW = function (C) { F.setSet(S.priv, 'wid', C).then(function () { return F.writeStatus(); }).catch(F.handleErr); var e = $('wch'); if (e) e.innerHTML = X.N(choose()); fill(); };
+  F.A.nWs = function (el) { var C = conf0(); C.s = el.getAttribute('data-v'); saveW(C); };
+  F.A.nWo = function (el) { var C = conf0(), k = el.getAttribute('data-v'); C.off = Object.assign({}, C.off); if (C.off[k]) delete C.off[k]; else C.off[k] = 1; saveW(C); };
+  F.A.nWh = function (el) { var C = conf0(), k = el.getAttribute('data-v'), L = first(C), i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else L.push(k); C.h = L; saveW(C); };
   F.widgetSheet = function () {
     S.form = null; var step = function (n, s) { return '<div class="row"><b class="num wstep">' + n + '</b><span class="grow">' + s + '</span></div>'; }, on = !!F.workerUrl();
-    F.sheet(X.head(t('ווידג׳ט לאייפון')) + X.N('<div class="!nx"><p class="lab">' + t('ככה הוא ייראה, עם הנתונים שלך') + '</p><div class="wps"><div id="wp0"></div><div id="wp1"></div><div id="wp2"></div><div id="wp3"></div></div>' +
+    F.sheet(X.head(t('ווידג׳ט לאייפון')) + X.N('<div class="!nx"><p class="lab">' + t('ככה הוא ייראה, עם הנתונים שלך') + '</p><div class="wps"><div id="wp0"></div><div id="wp1"></div><div id="wp2"></div><div id="wp3"></div></div><div id="wch">' + choose() + '</div><p class="lab">' + t('נשמר לבד. באייפון זה מתעדכן תוך כמה דקות, בלי להעתיק שוב את הסקריפט.') + '</p>' +
       '<section class="card list">' + step(1, t('מתקינים מה־App Store את Scriptable (חינם).')) + step(2, t('כאן מעתיקים את הסקריפט. ב־Scriptable לוחצים + ומדביקים.')) + step(3, t('במסך הבית מוסיפים ווידג׳ט של Scriptable, לחיצה ארוכה עליו, עריכה, ובוחרים את הסקריפט.')) + '</section>' +
       (on ? X.btn('copyScriptable', t('להעתיק את הסקריפט'), 'big') : '<p class="lab">' + t('קודם צריך לחבר את הסקריפט של גוגל.') + '</p>') +
       ['מעתיקים פעם אחת. אחר כך העיצוב מתעדכן לבד.', 'ווידג׳ט ישן צריך להחליף פעם אחת בסקריפט החדש.', 'רוצה ווידג׳ט אחר? בעריכה שלו, בשדה Parameter, כותבים: היום, קניות, הרגלים, או שם של הרגל.', 'בווידג׳ט אי אפשר לגרור. לחיצה עליו פותחת את פרננדה בספארי, והוא מתרענן בערך כל רבע שעה, מתי שהאייפון מחליט.'].map(function (s) { return '<p class="lab">' + t(s) + '</p>'; }).join('') +

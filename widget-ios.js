@@ -20,6 +20,7 @@ module.exports = async function (conf) {
   const c = (h, a) => new Color(h, a == null ? 1 : a), now = new Date(), p2 = n => ('0' + n).slice(-2), day = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()), hm = p2(now.getHours()) + ':' + p2(now.getMinutes());
   const stale = !!K.day && K.day !== day;   /* yesterday's amounts are not today's */
   const habits = (d.habits || []).map(h => stale ? Object.assign({}, h, { v: 0, s: '0/' + String(h.s || '').split('/').pop() }) : h);
+  const pick = K.pick || {}, shown = pick.n == null ? habits : habits.slice(0, pick.n), noList = !!pick.nl && shown.length > 0;   /* chosen in Fernanda */
   const rows = stale ? [] : (K.rows || (K.open || []).map(t => ({ t: t }))).filter(r => !(r.e && r.e < hm));
 
   /* ---------- helpers. Hebrew rows are built from right to left ---------- */
@@ -66,7 +67,7 @@ module.exports = async function (conf) {
   /* ---------- the three sizes. Widgets are a little narrower or wider on each iPhone ---------- */
   const sw = Device.screenSize().width, W = { 375: 321, 390: 338, 393: 338, 402: 349, 414: 348, 428: 364, 430: 364 }[sw] || Math.floor(Math.min(376, sw * .845));
   const w = new ListWidget(); w.backgroundColor = c(L.bg); w.url = conf.app; w.refreshAfterDate = new Date(Date.now() + 15 * 60e3);
-  const isShop = /קניות|compras|shop/i.test(ask), isDay = /היום|hoy|today/i.test(ask), isHab = /הרגלים|h[aá]bitos|habits/i.test(ask), one = ask && habits.filter(h => String(h.n).trim() === ask)[0];
+  const isShop = ask ? /קניות|compras|shop/i.test(ask) : pick.s === 'shop', isDay = ask ? /היום|hoy|today/i.test(ask) : pick.s === 'day', isHab = ask ? /הרגלים|h[aá]bitos|habits/i.test(ask) : noList, one = ask ? habits.filter(h => String(h.n).trim() === ask)[0] : habits.filter(h => h.id === pick.s)[0];
   if (d.bad) { w.setPadding(14, 14, 14, 14); row(w, [x => txt(x, 'Fernanda', 16, c(L.lead), true), 0]); w.addSpacer(6); txt(w, T('לא הצלחתי לקרוא: ', 'No pude leer: ') + d.bad, 12, c(L.muted), false, 4); }
   else if (fam === 'small') {
     w.setPadding(12, 12, 12, 12);
@@ -75,19 +76,19 @@ module.exports = async function (conf) {
     else { w.backgroundColor = c(L.hab); w.addSpacer(); await pot(w, one || habits[0], 82, 128, true); w.addSpacer(); }
   } else if (fam === 'medium') {
     w.setPadding(10, 10, 10, 10);
-    if (isHab && habits.length) { const n = Math.min(4, habits.length), r = w.addStack(); r.layoutHorizontally(); w.backgroundColor = c(L.hab); const O = habits.slice(0, n); if (rtl) O.reverse(); for (let i = 0; i < n; i++) { if (i) r.addSpacer(7); await pot(r, O[i], 64, Math.floor((W - 20 - 7 * (n - 1)) / n)); } }
+    if (isHab && habits.length) { const A = shown.length ? shown : habits, n = Math.min(4, A.length), r = w.addStack(); r.layoutHorizontally(); w.backgroundColor = c(L.hab); const O = A.slice(0, n); if (rtl) O.reverse(); for (let i = 0; i < n; i++) { if (i) r.addSpacer(7); await pot(r, O[i], 64, Math.floor((W - 20 - 7 * (n - 1)) / n)); } }
     else {
-      const r = w.addStack(), n = Math.min(2, habits.length); r.layoutHorizontally(); w.backgroundColor = c(L.wall);
-      const left = s => { const b = card(s, 11); b.size = new Size(W - 20 - n * 77, 0); head(b, 16); b.addSpacer(8); list(b, rows.length > 3 ? 2 : 3, 13); b.addSpacer(); if (!stale) shopLine(b, 12, n > 1); };
-      const H = async s => { const O = habits.slice(0, n); if (rtl) O.reverse(); for (let i = 0; i < n; i++) { if (i) s.addSpacer(7); await pot(s, O[i], 62, 70); } };
+      const r = w.addStack(), n = Math.min(2, shown.length); r.layoutHorizontally(); w.backgroundColor = c(L.wall);
+      const left = s => { const b = card(s, 11); b.size = new Size(W - 20 - n * 77, 0); head(b, 16); b.addSpacer(8); list(b, rows.length > 3 ? 2 : 3, 13); b.addSpacer(); if (!stale && !pick.ns) shopLine(b, 12, n > 1); };
+      const H = async s => { const O = shown.slice(0, n); if (rtl) O.reverse(); for (let i = 0; i < n; i++) { if (i) s.addSpacer(7); await pot(s, O[i], 62, 70); } };
       if (rtl) { await H(r); if (n) r.addSpacer(7); left(r); } else { left(r); if (n) r.addSpacer(7); await H(r); }
     }
   } else {
     w.setPadding(0, 0, 10, 0);
     const top = w.addStack(), room = await img('room-' + L.room); top.layoutHorizontally(); top.backgroundColor = c(L.wall); top.setPadding(10, 0, 0, 0); top.addSpacer(); if (room) { const i = top.addImage(room), h = Math.min(74, (W - 20) * room.size.height / room.size.width); i.imageSize = new Size(Math.round(h * room.size.width / room.size.height), Math.round(h)); } else top.addSpacer(20); top.addSpacer(); w.addSpacer(8);
     const wrap = async f => { const r = w.addStack(); r.layoutHorizontally(); r.setPadding(0, 10, 0, 10); await f(r); };
-    await wrap(async r => { const b = card(r, 10); head(b, 16); b.addSpacer(7); list(b, habits.length ? 2 : 6, 14); b.addSpacer(8); if (!stale) shopLine(b, 13); }); w.addSpacer(8);
-    if (habits.length) await wrap(async r => { const O = habits.slice(0, 3); if (rtl) O.reverse(); for (let i = 0; i < O.length; i++) { if (i) r.addSpacer(8); await pot(r, O[i], 46, Math.floor((W - 20 - 8 * (O.length - 1)) / O.length)); } }); else w.addSpacer();
+    await wrap(async r => { const b = card(r, 10); head(b, 16); if (!noList) { b.addSpacer(7); list(b, shown.length ? pick.ns ? 3 : 2 : 6, 14); } if (!stale && !pick.ns) { b.addSpacer(8); shopLine(b, 13); } }); w.addSpacer(8);
+    if (shown.length) await wrap(async r => { const O = shown.slice(0, 3); if (rtl) O.reverse(); for (let i = 0; i < O.length; i++) { if (i) r.addSpacer(8); await pot(r, O[i], noList ? 84 : 46, Math.floor((W - 20 - 8 * (O.length - 1)) / O.length)); } }); else w.addSpacer();
   }
   if (conf.data) return w;
   if (config.runsInWidget) Script.setWidget(w); else if (fam === 'large') await w.presentLarge(); else await w.presentMedium();
