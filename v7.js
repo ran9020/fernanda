@@ -30,7 +30,7 @@
   var X = function (v) { return '<bdi>' + esc(x(v)) + '</bdi>'; };
 
   /* ---------- the tile ---------- */
-  F.TILES.house = { e: '🏠', n: 'הבית החכם', d: 'כפתורים ומה להגיד', def: 's', cat: 'together', ok: function () { return !!F.house(); } };
+  F.TILES.house = { e: '🏠', n: 'הבית החכם', d: 'כפתורים ומה להגיד', def: 's', cat: 'together', ok: function () { return F.hasHouse ? F.hasHouse() : !!F.house(); } };
   var _tile = F.tileHtml;
   F.tileHtml = function (b, i, edit) {
     var h = _tile.apply(this, arguments); if (b.t !== 'house') return h;

@@ -8,13 +8,43 @@
     'יותר מ־4 שעות ברצף. אולי פספסתי את הכיבוי, כדאי להציץ.': 'Más de 4 horas seguidas. Quizás no vi que se apagó, conviene mirar.', 'הספירה לפי מה שגוגל רואה, החל מ־{d}. אם הדוד התנתק מהרשת, הזמן הזה לא נספר נכון.': 'Se cuenta según lo que ve Google, desde el {d}. Si el termotanque pierde la red, ese tiempo no se cuenta bien.', 'שבוע אחרון': 'Última semana',
     'פספסתי היום כיבוי אחד, אז ייתכן שהזמן האמיתי ארוך יותר.': 'Hoy no vi un apagado, así que el tiempo real puede ser mayor.',
     'מה להגיד': 'Qué decir', 'השלטים': 'Los controles', 'לפי השעה': 'Según la hora', 'טוב לדעת': 'Bueno saber', 'מתחילים ב־Hey Google ואז אומרים אחד מאלה.': 'Empiecen con Hey Google y digan una de estas.', 'לחפש: קפה, לילה, bye…': 'Buscar: café, noche, bye…', 'לא מצאתי.': 'No encontré nada.',
-    'לחיצה': 'Un toque', 'כפולה': 'Doble', 'החזקה': 'Mantener', 'המשפטים שהוספנו': 'Frases que agregamos', 'להוסיף משפט': 'Agregar una frase', 'לערוך את המשפטים': 'Editar las frases', 'לטעון מדריך מקובץ': 'Cargar una guía desde un archivo', 'להחליף את המדריך מקובץ': 'Reemplazar la guía desde un archivo', 'עוד אין כאן כלום. אפשר לכתוב את המשפטים של הבית, או לטעון מדריך מוכן.': 'Todavía no hay nada. Pueden escribir las frases de la casa o cargar una guía lista.',
+    'לחיצה': 'Un toque', 'כפולה': 'Doble', 'החזקה': 'Mantener', 'המשפטים שהוספנו': 'Frases que agregamos', 'להוסיף משפט': 'Agregar una frase', 'לערוך את המשפטים': 'Editar las frases', 'לטעון מדריך מקובץ': 'Cargar una guía desde un archivo', 'להחליף את המדריך מקובץ': 'Reemplazar la guía desde un archivo',
+    'מהמדריך לאורחים': 'De la guía para visitas', 'השלט בחדר האורחים': 'El control del cuarto de huéspedes', 'רק שלנו': 'Solo nuestro', 'לערוך מה שרק אנחנו רואים': 'Editar lo que solo vemos nosotros', 'להוסיף משהו שרק אנחנו רואים': 'Agregar algo que solo vemos nosotros',
+    'הטקסט הזה פרטי: רק מי שבבית הזה רואה אותו, והוא לא מופיע במדריך לאורחים. מה שכתוב במדריך נכנס לעמוד לבד.': 'Este texto es privado: solo lo ve la gente de esta casa y no aparece en la guía para visitas. Lo que dice la guía entra solo a esta página.',
+    'כל שורה: מה אומרים = מה קורה. שורה שמתחילה ב־# היא כותרת. אפשר גם ספרדית, אחרי הסימן |': 'Cada línea: qué se dice = qué pasa. Una línea que empieza con # es un título. Para otro idioma, usen el signo |', 'נשמר ✓': 'Guardado ✓', 'לא נשמר. נסו שוב.': 'No se guardó. Prueben de nuevo.', 'לחבר את המדריך לאורחים': 'Conectar la guía para visitas', 'עוד אין כאן כלום. מחברים את המדריך לאורחים פעם אחת, והעמוד מתמלא לבד.': 'Todavía no hay nada. Conecten la guía para visitas una vez y la página se llena sola.',
     'המדריך לאורחים': 'La guía para visitas', 'לפתוח את המדריך לאורחים': 'Abrir la guía para visitas', 'או גם': 'También', 'מה הבית יודע לעשות, ואיך מבקשים': 'Qué sabe hacer la casa y cómo pedirlo'
   });
   var X = F.X, N = X.N, btn = X.btn, LG = function () { return F.lang === 'es' ? 'es' : 'he'; };
   var x = function (v) { return v == null ? '' : typeof v === 'string' ? v : v[LG()] || v.he || v.en || ''; }, T = function (v) { return '<bdi>' + esc(x(v)) + '</bdi>'; };
   var says = function () { var v = F.getSet(X.book(), 'says', []); if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } } return Array.isArray(v) ? v : []; };
   var guide = function () { var u = X.book() ? F.getSet(X.book(), 'guideUrl', '') : ''; return /^https:\/\//.test(u || '') ? u : ''; };
+
+  /* ---------- where the words come from: the text this home keeps for itself (shared, private), then the guest guide, read by itself ---------- */
+  var strip = function (v) { return Array.isArray(v) ? { he: plain(v[0]), en: plain(v[1]), es: plain(v[2]) } : plain(v); }, plain = function (s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, ''); };
+  var GK = 'fer.gdoc', gd = null, busyG = 0, atG = 0;
+  var gdoc = function () { var g = F.guideGot && F.guideGot(); if (!g) return null; if (!gd) { try { gd = JSON.parse(store.get(GK) || 'null'); } catch (e) {} } return gd && gd.u === g.url ? gd : null; };
+  F.guidePull = function (force) {
+    if (!F.guideAuto || busyG || !force && Date.now() - atG < 6e5) return Promise.resolve(); busyG = 1; atG = Date.now(); var g;
+    return F.guideAuto().then(function () { g = F.guideGot(); return F.guideRead(); }).then(function (S_) {
+      if (!S_) { atG = 0; return; }
+      var sec = function (id) { return S_.filter(function (s) { return s[0] === id; })[0] || [0, 0, 0, 0, []]; }, rows = function (id) { return (sec(id)[4] || []).filter(function (r) { return r && r[1]; }).map(function (r) { return { say: strip(r[0]), what: strip(r[1]) }; }); };
+      var v = rows('voice'), n = sec('voice')[5], wall = rows('smart').filter(function (r) { return /switch/i.test(r.say.en || ''); }), o = { u: g.url, say: v, rem: rows('room').filter(function (r) { return /^(on|off)$/i.test(r.say.en || r.say); }), tip: (n ? [{ say: strip(n[0]), what: strip(n[1]) }] : []).concat(wall) };
+      var was = JSON.stringify(gdoc()); gd = o; store.set(GK, JSON.stringify(o)); if (was !== JSON.stringify(o) && S.view === 'house') F.render();
+    }).catch(function (e) { console.warn('guide', e); }).then(function () { busyG = 0; });
+  };
+  var ownText = function () { var v = X.book() ? F.getSet(X.book(), 'ownHome', '') : ''; return typeof v === 'string' ? v : ''; };
+  var two = function (s) { var p = String(s).split('|'); return p.length > 1 ? { he: p[0].trim(), es: p.slice(1).join('|').trim() } : p[0].trim(); };
+  var own = function () {
+    var G = [], g = null; ownText().split(/\r?\n/).forEach(function (l) {
+      l = l.trim(); if (!l) return; if (l[0] === '#') { G.push(g = { n: two(l.replace(/^#+\s*/, '')), L: [] }); return; } if (!g) G.push(g = { n: t('רק שלנו'), L: [] });
+      var i = l.indexOf('='), a = (i < 0 ? '' : l.slice(0, i)).trim(), k = a.split(' / '); g.L.push({ say: i < 0 ? '' : two(k[0]), also: k.slice(1).join(' · '), what: two(i < 0 ? l : l.slice(i + 1)) });
+    });
+    G.forEach(function (q) { var n = x(q.n); q.k = /שלט|control/i.test(n) ? 'rem' : /שעה|hora/i.test(n) ? 'day' : /טוב לדעת|saber/i.test(n) ? 'tip' : 'say'; }); return G.filter(function (q) { return q.L.length; });
+  };
+  /* a file that was loaded in the past is used until the home has its own text */
+  var filed = function () { return ownText() ? null : F.house(); };
+  F.hasHouse = function () { return !!(ownText() || F.house() || gdoc()); };
+  var low = function (v) { return String((v && (v.en || v.he)) || v || '').trim().toLowerCase(); };
 
   /* ---------- drawings, one for each part ---------- */
   var pal = function () { var w = {}; ['today', 'tasks', 'money', 'shop', 'habits'].forEach(function (k) { w[k] = X.wall(k); }); return w; };
@@ -43,8 +73,12 @@
   };
 
   /* ---------- the parts ---------- */
-  var phrase = function (a) { return '<div><h3>' + T(a.say) + '</h3>' + (a.also ? '<small>' + t('או גם') + ': ' + T(a.also) + '</small>' : '') + (x(a.what) ? '<p>' + esc(x(a.what)) + '</p>' : '') + '</div>'; };
-  var groups = function () { var d = F.house(), G = (d && d.say || []).map(function (g) { return { n: g.name, L: g.items || [] }; }), S_ = says(); if (S_.length) G.push({ n: t('המשפטים שהוספנו'), L: S_.map(function (r) { return { say: r[0], what: r[1] }; }) }); return G; };
+  var phrase = function (a) { return '<div>' + (x(a.say) ? '<h3>' + T(a.say) + '</h3>' : '') + (a.also ? '<small>' + t('או גם') + ': ' + T(a.also) + '</small>' : '') + (x(a.what) ? '<p>' + esc(x(a.what)) + '</p>' : '') + '</div>'; };
+  var groups = function () {
+    var d = filed(), G = own().filter(function (g) { return g.k === 'say'; }).concat((d && d.say || []).map(function (g) { return { n: g.name, L: g.items || [] }; })), S_ = says(), q = gdoc(), have = {};
+    G.forEach(function (g) { g.L.forEach(function (a) { [a.say].concat(String(x(a.also) || '').split(' · ')).forEach(function (s) { have[low(s)] = 1; }); }); });
+    if (q) { q = q.say.filter(function (a) { return !have[low(a.say)]; }); if (q.length) G.push({ n: t('מהמדריך לאורחים'), L: q }); }
+    if (S_.length) G.push({ n: t('המשפטים שהוספנו'), L: S_.map(function (r) { return { say: r[0], what: r[1] }; }) }); return G; };
   var sayList = function (q) {
     q = String(q || '').trim().toLowerCase();
     var h = groups().map(function (g) { var L = g.L.filter(function (a) { return !q || [x(g.n), x(a.say), x(a.also), x(a.what)].join(' ').toLowerCase().indexOf(q) >= 0; }); return L.length ? '<h4>' + T(g.n) + '</h4><div class="grows">' + L.map(phrase).join('') + '</div>' : ''; }).join('');
@@ -52,25 +86,44 @@
   };
   var side = function (n, L) { return '<div class="rside"><b>' + n + '</b>' + (L || []).map(function (a) { return '<p><small>' + t({ p: 'לחיצה', d: 'כפולה', h: 'החזקה' }[a[0]] || '') + '</small>' + T(a[1]) + '</p>'; }).join('') + '</div>'; };
   var parts = function () {
-    var d = F.house() || {}, w = pal(), P = X.P(), R = [], add = function (id, n, bg, a, body) { R.push({ id: id, n: n, h: '<section class="gs" id="g-' + id + '" style="background:' + bg + '">' + art(X.mix(bg, '#2B211E', .93), ARTS[a](P)) + '<div class="gtx"><h2>' + t(n) + '</h2>' + body + '</div></section>' }); };
+    var d = filed() || {}, q = gdoc() || { rem: [], tip: [] }, O = own(), of = function (k) { return O.filter(function (g) { return g.k === k; }).map(function (g) { return '<h4>' + T(g.n) + '</h4><div class="grows">' + g.L.map(phrase).join('') + '</div>'; }).join(''); }, w = pal(), P = X.P(), R = [], add = function (id, n, bg, a, body) { R.push({ id: id, n: n, h: '<section class="gs" id="g-' + id + '" style="background:' + bg + '">' + art(X.mix(bg, '#2B211E', .93), ARTS[a](P)) + '<div class="gtx"><h2>' + t(n) + '</h2>' + body + '</div></section>' }); };
     if (groups().length) add('say', 'מה להגיד', w.today, 'say', '<p>' + t('מתחילים ב־Hey Google ואז אומרים אחד מאלה.') + '</p><input type="search" class="fld" id="gq" placeholder="' + t('לחפש: קפה, לילה, bye…') + '" aria-label="' + t('לחפש: קפה, לילה, bye…') + '" autocomplete="off"><div id="gl">' + sayList('') + '</div>');
+    var r_ = of('rem') || (!(d.remotes || []).length && q.rem.length ? '<h4>' + t('השלט בחדר האורחים') + '</h4><div class="grows">' + q.rem.map(phrase).join('') + '</div>' : ''); if (r_) add('rem', 'השלטים', w.habits, 'rem', r_);
     if ((d.remotes || []).length) add('rem', 'השלטים', w.habits, 'rem', '<div class="grows">' + d.remotes.map(function (r) { return '<div><h3>' + T(r.name) + '</h3><div class="rsides">' + side('On', r.on) + side('Off', r.off) + '</div></div>'; }).join('') + '</div>');
+    if (of('day')) add('day', 'לפי השעה', w.tasks, 'day', of('day'));
     if (d.day && d.day.parts) add('day', 'לפי השעה', w.tasks, 'day', '<p>' + T(d.day.title) + '. ' + esc(x(d.day.note)) + '</p><div class="grows">' + d.day.parts.map(function (p) { return '<div><h3>' + T(p.n) + '</h3><small>' + esc(x(p.when)) + '</small><p>' + esc(x(p.what)) + '</p></div>'; }).join('') + '</div>' + (d.day.after ? '<p>' + esc(x(d.day.after)) + '</p>' : ''));
+    var tp = of('tip') + (q.tip.length && !(d.notes || []).length ? '<h4>' + t('מהמדריך לאורחים') + '</h4><div class="grows">' + q.tip.map(phrase).join('') + '</div>' : ''); if (tp) add('tip', 'טוב לדעת', w.money, 'tip', tp);
     if ((d.notes || []).length) add('tip', 'טוב לדעת', w.money, 'tip', '<div class="grows">' + d.notes.map(function (n) { return '<div><h3>' + T(n.title) + '</h3>' + n.items.map(function (i) { return '<p>' + esc(x(i)) + '</p>'; }).join('') + '</div>'; }).join('') + '</div>');
     return R;
   };
   F.V2.house = function () {
+    if (F.guidePull) F.guidePull();
     var P = X.P(), R = parts(), g = guide(), room = lamp(52, 64, 88) + '<rect x="128" y="146" width="138" height="9" rx="4" fill="#5b4335"/><path d="M140 155v40M254 155v40" stroke="#5b4335" stroke-width="6"/>' + speaker(146, 106) + X.use('plant', 214, 96, 36, 50) + '<g transform="translate(292 70)">' + remote(0, 0, P.shop[1]) + '</g>';
     var h = X.top(t('הבית החכם'), 1) + X.scene('house', room) + '</div><p class="line">' + t('מה הבית יודע לעשות, ואיך מבקשים') + '</p>';
     if (R.length > 1) h += '<div class="chips scroll gnav">' + R.map(function (p) { return btn('nGpart', t(p.n), 'chip', { v: p.id }); }).join('') + '</div>';
     if (S.heater) h += '<button class="card wd heatw" data-a="nHeat">' + tank(S.heater.on, 44) + '<span class="grow"><span class="t">' + t('הדוד היום') + '</span><span class="s">' + t(S.heater.on ? 'דלוק עכשיו' : 'כבוי עכשיו') + '</span></span><b>' + esc(dur(mins())) + '</b></button>';
-    if (!R.length) h += '<section class="card" style="margin-top:14px">' + X.empty(t('עוד אין כאן כלום. אפשר לכתוב את המשפטים של הבית, או לטעון מדריך מוכן.'), 'plant') + '</section>';
-    h += '<div class="gpage">' + R.map(function (p) { return p.h; }).join('') + '</div>' + btn('nSays', t(says().length ? 'לערוך את המשפטים' : 'להוסיף משפט'), 'big lite');
+    if (!R.length) h += '<section class="card" style="margin-top:14px">' + X.empty(t('עוד אין כאן כלום. מחברים את המדריך לאורחים פעם אחת, והעמוד מתמלא לבד.'), 'plant') + '</section>';
+    h += '<div class="gpage">' + R.map(function (p) { return p.h; }).join('') + '</div>';
     if (g) h += '<a class="more" target="_blank" rel="noopener" href="' + esc(g) + '"><span>' + t('המדריך לאורחים') + '</span><b>›</b></a>';
-    if (X.book() && (F.house() || g || F.guideOn())) h += btn('nGuide', t('לערוך את מדריך האורחים'), 'big lite');
-    if (S.shared) h += '<label class="link mid gfile">' + t(F.house() ? 'להחליף את המדריך מקובץ' : 'לטעון מדריך מקובץ') + '<input type="file" id="gfile" accept=".json,application/json"></label>';
+    if (X.book()) h += btn('nGuide', t(F.guideOn() ? 'לערוך את מדריך האורחים' : 'לחבר את המדריך לאורחים'), 'big lite') + btn('nSays', t(says().length ? 'לערוך את המשפטים' : 'להוסיף משפט'), 'link mid');
+    if (X.book()) h += btn('nOwn', t(ownText() ? 'לערוך מה שרק אנחנו רואים' : 'להוסיף משהו שרק אנחנו רואים'), 'link mid');
+    if (S.shared && !ownText()) h += '<label class="link mid gfile">' + t(F.house() ? 'להחליף את המדריך מקובץ' : 'לטעון מדריך מקובץ') + '<input type="file" id="gfile" accept=".json,application/json"></label>';
     return h;
   };
+  /* a file loaded in the past opens as text, so the first save loses nothing */
+  var asText = function (d) {
+    if (!d) return ''; var B = function (v) { return String(!v || typeof v === 'string' ? v || '' : v.es && v.es !== v.he ? v.he + ' | ' + v.es : v.he).replace(/\s*\n\s*/g, ' '); }, o = [], K = { p: ['לחיצה', 'un toque'], d: ['כפולה', 'doble'], h: ['החזקה', 'mantener'] }, pair = function (v, k) { return v && typeof v === 'object' ? v[k] || v.he : v || ''; };
+    (d.say || []).forEach(function (g) { o.push('# ' + B(g.name)); (g.items || []).forEach(function (a) { o.push(pair(a.say, 'he') + (a.also ? ' / ' + pair(a.also, 'he').split(' · ').join(' / ') : '') + ' = ' + B(a.what)); }); o.push(''); });
+    (d.remotes || []).forEach(function (r) { o.push('# שלט: ' + pair(r.name, 'he') + ' | Control: ' + pair(r.name, 'es')); ['on', 'off'].forEach(function (k) { (r[k] || []).forEach(function (a) { var c = k === 'on' ? 'On' : 'Off', q = K[a[0]] || [a[0], a[0]]; o.push(c + ', ' + q[0] + ' | ' + c + ', ' + q[1] + ' = ' + B(a[1])); }); }); o.push(''); });
+    if (d.day && d.day.parts) { o.push('# לפי השעה | Según la hora'); d.day.parts.forEach(function (q) { o.push(B(q.n) + ' = ' + pair(q.when, 'he') + '. ' + pair(q.what, 'he') + ' | ' + pair(q.when, 'es') + '. ' + pair(q.what, 'es')); }); if (d.day.after) o.push(B(d.day.after)); o.push(''); }
+    if ((d.notes || []).length) { o.push('# טוב לדעת | Bueno saber'); d.notes.forEach(function (n) { (n.items || []).forEach(function (i) { o.push(B(i)); }); }); }
+    return o.join('\n').trim();
+  };
+  F.A.nOwn = function () {
+    S.form = { kind: 'nOwn' };
+    F.sheet(X.head(t('רק שלנו')) + N('<div class="!nx"><p class="lab">' + t('הטקסט הזה פרטי: רק מי שבבית הזה רואה אותו, והוא לא מופיע במדריך לאורחים. מה שכתוב במדריך נכנס לעמוד לבד.') + '</p><textarea class="fld gown" id="gown" dir="auto" rows="14" aria-label="' + t('רק שלנו') + '" placeholder="# ' + t('מה להגיד') + '&#10;Movie time = …">' + esc(ownText() || asText(F.house())) + '</textarea><p class="lab">' + t('כל שורה: מה אומרים = מה קורה. שורה שמתחילה ב־# היא כותרת. אפשר גם ספרדית, אחרי הסימן |') + '</p>' + btn('nOwnSave', t('שמירה'), 'big') + '</div>'));
+  };
+  F.A.nOwnSave = function (el) { var v = $('gown').value.trim(); el.disabled = true; F.setSet(X.book(), 'ownHome', v).then(function () { F.close(); F.render(); F.toast(t('נשמר ✓')); }).catch(function (e) { el.disabled = false; if (e && e.auth) F.handleErr(e); else F.toast(t('לא נשמר. נסו שוב.')); }); };
   F.A.nHouse = F.A.houseOpen = function () { F.close(); F.go('house'); };
   F.A.nGpart = function (el) { var e = $('g-' + el.getAttribute('data-v')); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
   document.addEventListener('input', function (e) { if (e.target.id === 'gq') { var l = $('gl'); if (l) l.innerHTML = N(sayList(e.target.value)); } });

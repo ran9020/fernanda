@@ -75,13 +75,26 @@
     F.sheet(X.head(t('מדריך האורחים')) + N('<div class="!nx">' + h + '<p class="lab" id="gmsg" role="status" style="min-height:1.5em;font-weight:700"></p></div>'));
   };
   var msg = function (s) { var e = $('gmsg'); if (e) { e.textContent = s; if (s) e.scrollIntoView({ block: 'nearest' }); } }, busy = function (el, on) { if (el) el.disabled = on; };
-  F.guideOn = function () { return !!got(); };
+  F.guideOn = function () { return !!got(); }; F.guideGot = got;
   F.A.nGuide = function () {
     draw(); var g = got(); if (!g || !g.id || g.pid === g.id) return;
     /* once the page itself knows the sheet, the link gets shorter */
     page(g.url).then(function (b) { if (b.id !== g.id) return; g.pid = b.id; return F.setSet(book(), 'guestGuide', g).then(function () { return F.setSet(book(), 'guideUrl', link(g)); }).then(function () { var e = $('glink'); if (e) { e.textContent = link(g); e.parentNode.querySelector('a').href = link(g); } }); }).catch(function () {});
   };
-  F.A.nGuideIn = function (el) { busy(el, true); msg(t('מחבר…')); connect(val('u')).then(function (g) { if (g.id) g.pub = 1; return F.setSet(book(), 'guestGuide', g); }).then(function () { draw(); F.toast(t('המדריך מחובר ✓')); }).catch(function (e) { busy(el, false); if (e && e.auth) { F.handleErr(e); return; } msg(t('הקישור לא נפתח. כדאי להעתיק אותו שוב, עד הסוף.')); }); };
+  /* the link already saved for the guests connects the guide by itself, once. Whoever disconnected stays disconnected */
+  F.guideAuto = function () {
+    if (got() || !book() || F.getSet(book(), 'guestGuide', null)) return Promise.resolve(); var u = F.getSet(book(), 'guideUrl', '');
+    return /^https:\/\/[^#]+#\S*k=/.test(u || '') ? connect(u).then(function (g) { if (g.id) g.pub = 1; return F.setSet(book(), 'guestGuide', g); }) : Promise.resolve();
+  };
+  /* the words of the guide itself, for the smart home page. They are read as data, nothing in them is run */
+  F.guideRead = function () {
+    var g = got(); if (!g) return Promise.resolve(null);
+    return page(g.url).then(function (b) { return crypto.subtle.importKey('raw', un(g.k), 'AES-GCM', false, ['decrypt']).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(b.v) }, k, un(b.d)); }); }).then(function (d) {
+      var s = new TextDecoder().decode(d), i = s.indexOf('const S=['), j = s.indexOf('const TEL', i); if (i < 0 || j < 0) throw new Error('shape');
+      return JSON.parse(s.slice(i + 8, j).trim().replace(/;$/, '').replace(/\.map\(\(\[a,b\]\)=>\[\[a,a,a\],b\]\)/g, ''));
+    });
+  };
+  F.A.nGuideIn = function (el) { busy(el, true); msg(t('מחבר…')); connect(val('u')).then(function (g) { if (g.id) g.pub = 1; return F.setSet(book(), 'guestGuide', g); }).then(function () { if (F.guidePull) F.guidePull(1); draw(); F.toast(t('המדריך מחובר ✓')); }).catch(function (e) { busy(el, false); if (e && e.auth) { F.handleErr(e); return; } msg(t('הקישור לא נפתח. כדאי להעתיק אותו שוב, עד הסוף.')); }); };
   F.A.nGuideCopy = function (el) { var s = $('glink').textContent; navigator.clipboard.writeText(s).then(function () { el.textContent = t('הועתק ✓'); setTimeout(function () { el.textContent = t('להעתיק'); }, 2000); }, function () { getSelection().selectAllChildren($('glink')); }); };
   F.A.nGuidePw = function () { document.querySelector('#sheet [name=pw]').value = newPw(); };
   F.A.nGuideOut = function () { if (confirm(t('להתנתק? המדריך נשאר באוויר, רק העריכה מכאן נסגרת.'))) F.setSet(book(), 'guestGuide', {}).then(draw, F.handleErr); };
