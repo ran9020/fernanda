@@ -50,8 +50,10 @@
 
   /* ---------- the row above the day ---------- */
   X.calChips = function () {
-    if (!S.cal) return ''; var P = ppl(), A = added();
-    return '<div class="cals"><div class="chips scroll">' + (P.length || A.length ? X.chip('nCalT', on('me'), t('שלי'), { v: 'me' }) + P.map(function (m) { return X.chip('nCalT', on('p:' + m.email), esc(m.name), { v: 'p:' + m.email }); }).join('') + A.map(function (c) { return X.chip('nCalT', 1, '<i class="cdot" style="background:' + col(c.c) + '"></i>' + esc(c.n), { v: c.id }); }).join('') : '') + '</div>' + X.btn('nCals', t('יומנים'), 'link inl') + '</div>';
+    /* everyone at home, and every calendar that was ever chosen: turning one off here doesn't take its name away */
+    if (!S.cal) return ''; var P = ppl(), o = obj('calOn'), A = list().filter(function (c) { return c.id in o && !P.some(function (m) { return m.email === c.id; }); }); if (!P.length && !A.length) return '';
+    var ch = function (k, n, c) { return X.chip('nCalT', on(k), (c ? '<i class="cdot" style="background:' + c + '"></i>' : '') + esc(n), { v: k }); };
+    return '<div class="cals"><div class="chips scroll">' + ch('me', t('שלי')) + P.map(function (m) { return ch('p:' + m.email, m.name); }).join('') + A.map(function (c) { return ch(c.id, c.n, col(c.c)); }).join('') + '</div>' + X.btn('nCals', t('יומנים'), 'link inl') + '</div>';
   };
   var set = function (k, v) { var o = Object.assign({}, obj('calOn')); o[k] = v ? 1 : 0; var p = F.setSet(S.priv, 'calOn', o); p.catch(F.handleErr); F.render(); if (v && k !== 'me') pull().then(function () { F.render(); if (S.form && S.form.kind === 'nCals') draw(); }).catch(F.handleErr); };
   F.A.nCalT = function (el) { var k = at(el, 'v'); set(k, !on(k)); };
