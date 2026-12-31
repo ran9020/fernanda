@@ -396,3 +396,5 @@ input::-webkit-date-and-time-value{text-align:center;margin:auto;min-height:1.3e
 .nx .n-gown{height:auto;min-height:300px;line-height:1.5;font-size:16px;padding:14px 16px;resize:vertical;color:var(--ink);white-space:pre-wrap}
 
 .scrim.still,.scrim.still .sheet{animation:none}
+
+.nx .n-gat{text-align:center;margin:12px 0 0}
