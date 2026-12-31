@@ -67,6 +67,7 @@
     if (!R.length) h += '<section class="card" style="margin-top:14px">' + X.empty(t('עוד אין כאן כלום. אפשר לכתוב את המשפטים של הבית, או לטעון מדריך מוכן.'), 'plant') + '</section>';
     h += '<div class="gpage">' + R.map(function (p) { return p.h; }).join('') + '</div>' + btn('nSays', t(says().length ? 'לערוך את המשפטים' : 'להוסיף משפט'), 'big lite');
     if (g) h += '<a class="more" target="_blank" rel="noopener" href="' + esc(g) + '"><span>' + t('המדריך לאורחים') + '</span><b>›</b></a>';
+    if (X.book() && (F.house() || g || F.guideOn())) h += btn('nGuide', t('לערוך את מדריך האורחים'), 'big lite');
     if (S.shared) h += '<label class="link mid gfile">' + t(F.house() ? 'להחליף את המדריך מקובץ' : 'לטעון מדריך מקובץ') + '<input type="file" id="gfile" accept=".json,application/json"></label>';
     return h;
   };
