@@ -389,3 +389,6 @@ input::-webkit-date-and-time-value{text-align:center;margin:auto;min-height:1.3e
 @media(min-width:960px){.nx .n-places{grid-template-columns:repeat(var(--n),minmax(0,1fr))!important}}
 /* next to the month calendar the week strip says the same thing twice */
 @media(min-width:960px){.nx.v-habits>.n-mnav,.nx.v-habits .n-cols .n-days{display:none}.nx.v-habits .n-cols{margin-top:18px}.nx.v-habits .n-cols>div>h2:first-of-type,.nx.v-habits .n-top2{margin-top:0!important}}
+
+/* one bottle */
+.hhero .hbq{font-size:17px;line-height:1.25;display:block}.hhero .hbl{font-weight:800;font-size:26px;line-height:1.15;margin:6px 0 4px;min-height:60px;display:flex;align-items:center}#sheet .hfill{min-height:44px;margin-top:8px;padding:8px 18px;border-radius:99px;background:var(--card);color:var(--bur);font-weight:700;font-size:15px}

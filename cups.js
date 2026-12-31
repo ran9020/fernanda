@@ -2,7 +2,8 @@
 'use strict';
 
 (function () {
-  Object.assign(window.ES || {}, { 'ציור': 'Dibujo', 'לבחור מהבית': 'De casa', 'כוס ירוקה': 'Taza verde', 'כוס זכוכית': 'Vaso de vidrio', 'בקבוק ירוק': 'Botella verde', 'בקבוק צהוב': 'Botella amarilla', 'כוס קפה': 'Taza de café', 'ספל מנומר': 'Taza leopardo', 'האימוג׳י': 'El emoji', 'מלא!': '¡Lleno!', 'עציץ': 'Planta', 'מה מתמלא': 'Qué se llena', 'גוררים כדי לשנות': 'Arrastrá para cambiar', 'כמה היום': 'Cuánto hoy', 'עודכן: {n}': 'Actualizado: {n}' });
+  Object.assign(window.ES || {}, { 'ציור': 'Dibujo', 'לבחור מהבית': 'De casa', 'כוס ירוקה': 'Taza verde', 'כוס זכוכית': 'Vaso de vidrio', 'בקבוק ירוק': 'Botella verde', 'בקבוק צהוב': 'Botella amarilla', 'כוס קפה': 'Taza de café', 'ספל מנומר': 'Taza leopardo', 'האימוג׳י': 'El emoji', 'מלא!': '¡Lleno!', 'עציץ': 'Planta', 'מה מתמלא': 'Qué se llena', 'גוררים כדי לשנות': 'Arrastrá para cambiar', 'כמה היום': 'Cuánto hoy', 'עודכן: {n}': 'Actualizado: {n}',
+    'כמה נשאר בבקבוק?': '¿Cuánto queda en la botella?', 'מורידים את הקו עד לגובה המים שרואים מלמעלה.': 'Bajá la línea hasta donde ves el agua desde arriba.', 'מלא': 'Llena', 'כמעט מלא': 'Casi llena', 'שלושה רבעים': 'Tres cuartos', 'קצת יותר מחצי': 'Un poco más de la mitad', 'חצי': 'La mitad', 'קצת פחות מחצי': 'Un poco menos de la mitad', 'רבע': 'Un cuarto', 'כמעט ריק': 'Casi vacía', 'ריק': 'Vacía', 'מילאתי את הבקבוק': 'Llené la botella', 'שתית {n}': 'Tomaste {n}', 'תוקן': 'Corregido', 'הבקבוק התמלא, בלי לשנות כמה שתית': 'Botella recargada, sin cambiar lo que tomaste' });
   var X = F.X, box = $('sheet'); if (!X || !box) return;
 
   /* the everyday glass: smooth rim, arched facets, thick base */
@@ -41,7 +42,10 @@
   };
   var pic0 = F.habPic, nid = 0;
   F.habPic = function (h, k) {
-    var c = F.habCup(h), C = CUP[c]; if (!c) return pic0.apply(this, arguments);
+    var c = F.habCup(h); return c ? paint(c, k) : pic0.apply(this, arguments);
+  };
+  var paint = function (c, k) {
+    var C = CUP[c];
     k = Math.max(0, Math.min(1, k || 0)); var s = Math.min(58 / C[0], 102 / C[1]), w = C[0] * s, H = C[1] * s, x = 30 - w / 2, y = 97 - H, id = 'cf' + (++nid), lv = 97 - H * k;
     var d = c === 'coffee' ? '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" viewBox="0 0 40 40">' + IC.coffee + '</svg>' : c === 'tumb' ? '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" viewBox="0 0 100 137">' + GLASS + '</svg>' : '<use href="#' + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '"/>';
     return '<ellipse cx="30" cy="96.500" rx="' + (w * .5).toFixed(1) + '" ry="2.500" fill="#2B211E" opacity=".12"/><g opacity=".26">' + d + '</g>' + (k > 0 ? '<clipPath id="' + id + '"><rect x="-10" y="' + lv.toFixed(1) + '" width="80" height="120"/></clipPath><g clip-path="url(#' + id + ')">' + d + '</g>' + (k < 1 ? '<path d="M' + (x + 1).toFixed(1) + ' ' + lv.toFixed(1) + 'h' + (w - 2).toFixed(1) + '" stroke="#5FA9CC" stroke-width="1.600" stroke-linecap="round"/>' : '') : '');
@@ -75,6 +79,54 @@
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     });
     var kt; sl.addEventListener('keydown', function (e) { var k = { ArrowUp: 1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key]; if (!k) return; e.preventDefault(); v = r2(Math.max(0, Math.min(mx, v + k * st))); show(); clearTimeout(kt); kt = setTimeout(function () { if (sl.isConnected) save(); }, 700); });
+    show();
+  };
+
+  /* ---------- one bottle: it can't be seen through, so the person marks how high the water is, seen from above. What went down is added to the day.
+     botLv = { habit: { bottle: { f: how full, p: how full before the last sip, t: when } } } ---------- */
+  var lvAll = function () { return F.getSet(S.priv, 'botLv', {}) || {}; };
+  var lvGet = function (h, i) { var a = (lvAll()[h.id] || {})[i]; return a && a.f >= 0 && a.f <= 1 ? a : { f: 1, p: 1, t: 0 }; };
+  var lvSet = function (h, i, o) { var m = Object.assign({}, lvAll()), a = Object.assign({}, m[h.id] || {}); a[i] = o; m[h.id] = a; F.setSet(S.priv, 'botLv', m).catch(function () {}); };
+  var lvName = function (f) { return t(f >= 1 ? 'מלא' : f > .82 ? 'כמעט מלא' : f > .67 ? 'שלושה רבעים' : f > .52 ? 'קצת יותר מחצי' : f > .48 ? 'חצי' : f > .32 ? 'קצת פחות מחצי' : f > .17 ? 'רבע' : f > 0 ? 'כמעט ריק' : 'ריק'); };
+  var FIX = 3 * 60000;   /* right after a sip, moving back up corrects it; later it means the bottle was filled */
+  var again = function (h) { var sh = box.querySelector('.hsheet'), y = sh ? sh.scrollTop : 0; if (!sh) return; F.habitSheet(h); sh = box.querySelector('.sheet'); if (sh) sh.scrollTop = y; };
+  var bottles = function (h, after) {
+    if (!wet(h)) return; var seen = {}, L = [];
+    (h.quick || []).forEach(function (q) { var k = pick(q), id = (q.n || k || 'b') + '|' + num(q.v); if (num(q.v) > 0 && (/^bot/.test(k) || /בקבוק|botella|bottle/i.test(q.n || '')) && !seen[id]) { seen[id] = 1; L.push([q, /^bot/.test(k) ? k : 'botr', id]); } });
+    L.slice(0, 2).reverse().forEach(function (b) {
+      var e = document.createElement('div'); e.className = 'hhero hbot'; e.style.setProperty('--c', '#A9D3E6');
+      e.innerHTML = '<div class="hdrag"><svg viewBox="0 -8 60 106" width="92" height="163" aria-hidden="true"></svg><i class="hknob"></i></div><div class="grow"><b class="hbq">' + t('כמה נשאר בבקבוק?') + '</b>' + (L.length > 1 && b[0].n ? '<div class="hg">' + esc(t(b[0].n)) + '</div>' : '') + '<div class="hbl" aria-live="polite"></div><div class="hslide" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-label="' + t('כמה נשאר בבקבוק?') + '"><div class="hbar"><i></i></div><b class="hthumb"></b></div><div class="hnote">' + t('מורידים את הקו עד לגובה המים שרואים מלמעלה.') + '</div><button type="button" class="hfill">' + t('מילאתי את הבקבוק') + '</button></div>';
+      after.parentNode.insertBefore(e, after.nextSibling); one(h, b, e);
+    });
+  };
+  var one = function (h, b, d) {
+    var cap = num(b[0].v), k = b[1], c = CUP[k], id = b[2], o = lvGet(h, id), f0 = o.f, f = f0, dr = d.querySelector('.hdrag'), sl = d.querySelector('.hslide'), H = c[1] * Math.min(58 / c[0], 102 / c[1]), rtl = F.lang !== 'es', px = 163 / 106;
+    var amt = function (x) { return F.isMl(h) ? Math.round(cap * x) : r2(cap * x); };
+    var show = function () {
+      dr.querySelector('svg').innerHTML = paint(k, f); dr.querySelector('.hknob').style.top = ((105 - H * f) * px).toFixed(1) + 'px';
+      sl.querySelector('.hbar i').style.width = f * 100 + '%'; sl.querySelector('.hthumb').style[rtl ? 'right' : 'left'] = f * 100 + '%';
+      d.querySelector('.hbl').textContent = lvName(f); sl.setAttribute('aria-valuenow', Math.round(f * 100)); sl.setAttribute('aria-valuetext', lvName(f)); d.querySelector('.hfill').style.display = f0 < 1 ? '' : 'none';
+    };
+    var save = function (fill) {
+      if (f === f0) return show(); var day = todayStr(), v0 = F.hval(h.id), now = Date.now(), fix = !fill && f > f0 && f <= o.p && now - o.t < FIX, dv = f < f0 || fix ? r2(amt(f0) - amt(f)) : 0, v = r2(Math.max(0, v0 + dv));
+      var foc = document.activeElement === sl, done = v - v0; if (S._lastAdd) delete S._lastAdd[h.id];
+      lvSet(h, id, f < f0 ? { f: f, p: now - o.t < FIX ? Math.max(o.p, f0) : f0, t: now } : fix ? { f: f, p: o.p, t: now } : { f: f, p: f, t: 0 });
+      if (done) F.setHabitDay(h, day, v); var won = !!$('celebrate').innerHTML; again(h); if (foc) { var n = box.querySelector('.hbot .hslide'); if (n) n.focus(); }
+      if (!won) F.toast(f < f0 ? tf('שתית {n}', { n: F.hnum(h, done) + ' ' + F.hunit(h) }) : fix ? t('תוקן') : t('הבקבוק התמלא, בלי לשנות כמה שתית'), 5000, function () { lvSet(h, id, o); if (done) F.setHabitDay(h, day, r2(Math.max(0, F.hval(h.id, day) - done))); again(h); F.toast(t('בוטל ✓')); });
+    };
+    [[dr, 1], [sl, 0]].forEach(function (q) {
+      var el = q[0], up = q[1], at = null, on = false;
+      el.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+      el.addEventListener('pointerdown', function (e) { if (e.button) return; at = up ? e.clientY : e.clientX; on = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+      el.addEventListener('pointermove', function (e) {
+        if (at == null) return; var m = up ? at - e.clientY : (e.clientX - at) * (rtl ? -1 : 1); if (!on && Math.abs(m) < 5) return; on = true; d.classList.add('on');
+        f = Math.max(0, Math.min(1, Math.round((f0 + m / (up ? H * px : sl.offsetWidth)) * 20) / 20)); show();
+      });
+      var end = function (e) { if (at == null) return; at = null; d.classList.remove('on'); if (e.type === 'pointercancel') { f = f0; show(); } else if (on) save(); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    });
+    var kt; sl.addEventListener('keydown', function (e) { var g = { ArrowUp: 1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key]; if (!g) return; e.preventDefault(); f = Math.max(0, Math.min(1, Math.round(f * 20 + g) / 20)); show(); clearTimeout(kt); kt = setTimeout(function () { if (sl.isConnected) save(); }, 700); });
+    d.querySelector('.hfill').addEventListener('click', function () { f = 1; save(true); });
     show();
   };
 
@@ -113,7 +165,7 @@
     var qs = (h.quick || []).filter(function (q) { return num(q.v) > 0 && (q.e || q.n); });
     [].forEach.call(sh.querySelectorAll('.htile'), function (b, i) { var p = qs[i] && wet(h) ? F.cupPic(qs[i], 64) : '', e = b.querySelector('.e'); if (p && e) { e.innerHTML = p; e.classList.add('cup'); } });
     [].forEach.call(sh.querySelectorAll('.hlinks button,.hlinkbtn'), function (b) { b.textContent = b.textContent.replace(/^(✏️|💡|↩️)\s*/, ''); });
-    var note = document.createElement('div'); note.className = 'hnote'; note.textContent = t('גוררים כדי לשנות'); d.querySelector('.grow').appendChild(note); slide(h, d);
+    var note = document.createElement('div'); note.className = 'hnote'; note.textContent = t('גוררים כדי לשנות'); d.querySelector('.grow').appendChild(note); slide(h, d); bottles(h, d);
     [].forEach.call(sh.querySelectorAll('.wbars i'), function (b) { if (b.offsetHeight > 4 || b.style.height !== '4px') b.style.background = col; });
     return r;
   };
