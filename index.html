@@ -15,18 +15,18 @@
 <script>
 /* the icon each person picked. iPhone takes the picture from apple-touch-icon as long as the manifest names none; other phones need it inside the manifest */
 window.ferManifest=function(k){
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))return "manifest-plain.webmanifest?v=58";
-  var b=location.href.split(/[?#]/)[0].replace(/[^\/]*$/,""),u=b+"icons/"+k+".png?v=58",i={src:u,sizes:"512x512",type:"image/png"};
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))return "manifest-plain.webmanifest?v=61";
+  var b=location.href.split(/[?#]/)[0].replace(/[^\/]*$/,""),u=b+"icons/"+k+".png?v=61",i={src:u,sizes:"512x512",type:"image/png"};
   return "data:application/manifest+json,"+encodeURIComponent(JSON.stringify({name:"Fernanda",short_name:"Fernanda",id:b,start_url:b,scope:b,display:"standalone",background_color:"#F6EFE4",theme_color:"#F6EFE4",lang:"he",dir:"rtl",icons:[i,Object.assign({purpose:"maskable"},i)]}));
 };
 try{var q=localStorage.getItem("fer.ik"),k=localStorage.getItem("fer.icon"),L=function(r){return document.querySelector("link[rel="+r+"]")};
-if(q&&/^[a-z]+-[a-z]+$/.test(q)){L("manifest").href=ferManifest(q);L("apple-touch-icon").href="icons/"+q+".png?v=58";}
+if(q&&/^[a-z]+-[a-z]+$/.test(q)){L("manifest").href=ferManifest(q);L("apple-touch-icon").href="icons/"+q+".png?v=61";}
 else if(k&&k!=="burgundy"&&/^[a-z]+(-[a-z]+)?$/.test(k)){L("manifest").href="manifest-"+k+".webmanifest?v=47";L("apple-touch-icon").href="icon-"+k+"-512.png?v=47";}}catch(e){}
 </script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=58">
-<link rel="stylesheet" href="home.css?v=58">
+<link rel="stylesheet" href="app.css?v=61">
+<link rel="stylesheet" href="home.css?v=61">
 </head>
 <body>
 <div id="app"></div>
@@ -51,44 +51,44 @@ else if(k&&k!=="burgundy"&&/^[a-z]+(-[a-z]+)?$/.test(k)){L("manifest").href="man
     <div class="note" data-i18n>🔒 המידע הפרטי שלך נשמר רק בדרייב שלך</div>
   </div>
 </div>
-<script src="config.js?v=58"></script>
-<script src="es.js?v=58"></script>
-<script src="phrases.js?v=58"></script>
-<script src="core.js?v=58"></script>
-<script src="app.js?v=58"></script>
-<script src="ui.js?v=58"></script>
-<script src="extras.js?v=58"></script>
-<script src="push.js?v=58"></script>
-<script src="v2.js?v=58"></script>
-<script src="plan.js?v=58"></script>
-<script src="stats.js?v=58"></script>
-<script src="quick.js?v=58"></script>
-<script src="rules.js?v=58"></script>
-<script src="board.js?v=58"></script>
-<script src="home2.js?v=58"></script>
-<script src="shop2.js?v=58"></script>
-<script src="uni.js?v=58"></script>
-<script src="more.js?v=58"></script>
-<script src="v3.js?v=58"></script>
-<script src="v4.js?v=58"></script>
-<script src="v5.js?v=58"></script>
-<script src="v6.js?v=58"></script>
-<script src="v7.js?v=58"></script>
-<script src="steps.js?v=58"></script>
-<script src="widget.js?v=58"></script>
-<script src="look.js?v=58"></script>
-<script src="art2.js?v=58"></script>
-<script src="rooms.js?v=58"></script>
-<script src="v9.js?v=58"></script>
-<script src="solo.js?v=58"></script>
-<script src="v8.js?v=58"></script>
-<script src="home.js?v=58"></script>
-<script src="corner.js?v=58"></script>
-<script src="forms.js?v=58"></script>
-<script src="cups.js?v=58"></script>
-<script src="rnd.js?v=58"></script>
-<script src="targets.js?v=58"></script>
-<script src="keep.js?v=58"></script>
-<script src="remind.js?v=58"></script>
+<script src="config.js?v=61"></script>
+<script src="es.js?v=61"></script>
+<script src="phrases.js?v=61"></script>
+<script src="core.js?v=61"></script>
+<script src="app.js?v=61"></script>
+<script src="ui.js?v=61"></script>
+<script src="extras.js?v=61"></script>
+<script src="push.js?v=61"></script>
+<script src="v2.js?v=61"></script>
+<script src="plan.js?v=61"></script>
+<script src="stats.js?v=61"></script>
+<script src="quick.js?v=61"></script>
+<script src="rules.js?v=61"></script>
+<script src="board.js?v=61"></script>
+<script src="home2.js?v=61"></script>
+<script src="shop2.js?v=61"></script>
+<script src="uni.js?v=61"></script>
+<script src="more.js?v=61"></script>
+<script src="v3.js?v=61"></script>
+<script src="v4.js?v=61"></script>
+<script src="v5.js?v=61"></script>
+<script src="v6.js?v=61"></script>
+<script src="v7.js?v=61"></script>
+<script src="steps.js?v=61"></script>
+<script src="widget.js?v=61"></script>
+<script src="look.js?v=61"></script>
+<script src="art2.js?v=61"></script>
+<script src="rooms.js?v=61"></script>
+<script src="v9.js?v=61"></script>
+<script src="solo.js?v=61"></script>
+<script src="v8.js?v=61"></script>
+<script src="home.js?v=61"></script>
+<script src="corner.js?v=61"></script>
+<script src="forms.js?v=61"></script>
+<script src="cups.js?v=61"></script>
+<script src="rnd.js?v=61"></script>
+<script src="targets.js?v=61"></script>
+<script src="keep.js?v=61"></script>
+<script src="remind.js?v=61"></script>
 </body>
 </html>

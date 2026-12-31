@@ -5,7 +5,7 @@
 (function () {
   Object.assign(window.ES || {}, {
     'משימה אחת להיום': 'Una tarea para hoy', '{n} משימות להיום': '{n} tareas para hoy', 'אין יותר משימות להיום': 'No quedan tareas para hoy', 'משהו להיום': 'algo para hoy', 'כל המשימות והתזכורות': 'Todas las tareas y recordatorios', 'כל המשימות': 'Todas las tareas',
-    'יום פנוי': 'Día libre', 'עוד אין כאן כלום': 'Todavía no hay nada', 'הוספה ל{d}': 'Agregar para {d}', 'לסדר את הכרטיסים': 'Ordenar las tarjetas', 'הכרטיסים בבית': 'Tarjetas de inicio', 'אפשר להוסיף': 'Para agregar', 'הרשימה של היום נשארת תמיד למעלה.': 'La lista de hoy siempre queda arriba.',
+    'יום פנוי': 'Día libre', 'זהו להיום': 'Nada más por hoy', 'עוד אין כאן כלום': 'Todavía no hay nada', 'הוספה ל{d}': 'Agregar para {d}', 'לסדר את הכרטיסים': 'Ordenar las tarjetas', 'הכרטיסים בבית': 'Tarjetas de inicio', 'אפשר להוסיף': 'Para agregar', 'הרשימה של היום נשארת תמיד למעלה.': 'La lista de hoy siempre queda arriba.',
     'לחיצה מוסיפה': 'tocar suma', 'נשאר בתקציב': 'Queda del presupuesto', 'חריגה מהתקציב': 'Pasado del presupuesto', 'הוצאות החודש': 'Gastos del mes', 'צריך לקנות': 'Hay que comprar', 'הכול יש': 'Hay de todo', '{a} ועוד {n}': '{a} y {n} más', 'מה להגיד': 'Qué decir', 'לגלות': 'Descubrir', 'סגורים': 'A mano',
     'רצף: {h}': 'Racha: {h}', 'באיחור': 'Atrasado', 'תזכורת': 'Recordatorio', 'פגישה': 'Reunión', 'כל היום': 'Todo el día', '{n} פעמים ביום': '{n} veces por día', 'פתק מ{w}': 'Nota de {w}', 'של {w}': 'De {w}', 'משותף': 'Compartido', 'בוצעו ({n})': 'Hechas ({n})', 'תזכורות': 'Recordatorios', 'משימה חדשה… (מחר 18:00)': 'Tarea nueva… (mañana 18:00)',
     'אחר כך': 'Más adelante', 'השבוע': 'Esta semana', 'בלי תאריך': 'Sin fecha', 'של מי ההוצאות': 'De quién son los gastos', 'רק שלי': 'Solo míos', 'שילמתי': 'Pagué yo', 'שולם ע״י {w}': 'Pagó {w}', 'סך הכול {a}': 'Total {a}', 'החלק שלך {a}': 'Tu parte {a}', 'בלי שכירות וחשבונות {a}': 'Sin alquiler ni cuentas {a}',
@@ -156,13 +156,17 @@
     return '<div class="row !row"><span class="ck cal">' + pic('meet', 28) + '</span><button class="grow" data-a="calOpen" data-id="' + esc(x.id) + '"><span class="t">' + esc(x.title) + '</span><span class="s">' + [x.time ? '' : t('כל היום'), x.time && x.end ? '<bdi class="num">' + esc(x.time + '–' + x.end) + '</bdi>' : '', x.loc ? esc(x.loc) : ''].filter(Boolean).join(' · ') + '</span></button>' + (x.time ? '<b class="tm num">' + esc(x.time) + '</b>' : '') + '</div>';
   };
   /* everything that happens on one day: late first, then by the hour, then the rest */
+  /* today shows only what is still ahead: a meeting leaves when it ends, a reminder after its last time. An open task stays, its hour passing doesn't make it done */
+  var gone = X.gone = function (d, s, e) { if (d !== todayStr() || !s) return false; if (e && e < s) return false; return (e || s) < nowHM(); };
   var dayRows = function (d) {
-    var td = todayStr(), L = [];
+    var td = todayStr(), L = [], hid = 0;
     (d === td ? F.todayTasks() : F.allTasks().filter(function (x) { return x.due === d && F.isMine(x); })).forEach(function (x) { L.push([(x.done ? '4' : x.due < td ? '0' + x.due : x.time ? '2' + x.time : '3'), trow(x)]); });
-    if (F.reminders) F.reminders().filter(function (r) { return r.time && F.remToday(r, d); }).forEach(function (r) { L.push(['2' + (F.remTimes(r)[0] || ''), remRow(r)]); });
-    if (F.calDay && S.cal) F.calDay(d).forEach(function (x) { if (x.kind === 'busy' && F.solo()) return; L.push([x.time ? '2' + x.time : '1', calRow(x)]); });
-    return L.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function (x) { return x[1]; });
+    if (F.reminders) F.reminders().filter(function (r) { return r.time && F.remToday(r, d); }).forEach(function (r) { var tm = F.remTimes(r), rn = F.rndOf && F.rndOf(r), nx = tm.filter(function (q) { return !gone(d, q); })[0]; if (rn ? gone(d, rn.b) : !nx) { hid++; return; } L.push(['2' + (rn ? tm[0] || rn.a : nx), remRow(r)]); });
+    if (F.calDay && S.cal) F.calDay(d).forEach(function (x) { if (x.kind === 'busy' && F.solo()) return; if (gone(d, x.time, x.end)) { hid++; return; } L.push([x.time ? '2' + x.time : '1', calRow(x)]); });
+    L = L.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function (x) { return x[1]; }); L.hid = hid; return L;
   };
+  /* when something ends while the screen is open, it leaves by itself */
+  var hid0 = null; setInterval(function () { if (document.visibilityState !== 'visible' || !S.ready || S.view !== 'today' || document.querySelector('#sheet:not(.hide)')) return; var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; try { var n = todayStr() + dayRows(todayStr()).hid; if (hid0 !== null && n !== hid0) F.render(); hid0 = n; } catch (e) {} }, 30000);
   var emptyBox = X.empty = function (txt, k) { var a = F.homeArt().filter(function (q) { return ANIM.test(q); }); k = k || a[0] || bag(); return '<div class="empty">' + '<svg width="74" height="82" viewBox="0 0 74 82" aria-hidden="true">' + use(k, 0, 0, 74, 82) + '</svg><p>' + txt + '</p></div>'; };
 
   /* ---------- the cards on the home screen ---------- */
@@ -216,9 +220,9 @@
     var nm = es ? ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][now.getDay()] : now.getDay() === 6 ? 'שבת' : 'יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'][now.getDay()];
     h = top_(nm, 0, now.getDate() + (es ? ' de ' : ' ') + M[now.getMonth()] + ' · ' + (left ? left === 1 ? t('משימה אחת להיום') : tf('{n} משימות להיום', { n: left }) : t('אין יותר משימות להיום'))) + room('today') + '<div class="cols"><div>';
     if (F.noteCard) h += F.noteCard(); if (X.weekCard) h += X.weekCard();
-    h += '<div class="days">'; for (i = 0; i < 7; i++) { var d = addDays(td, i), n = F.dayItems(d).filter(function (x) { return x.kind !== 'busy' && x.kind !== 'r'; }).length; h += '<button data-a="calSel" data-d="' + d + '" class="' + (sel === d ? 'on' : '') + '" aria-pressed="' + (sel === d) + '"><span>' + (i ? DOW(wday(d)) : t('היום')) + '</span><b class="num">' + Number(d.slice(8)) + '</b><i class="' + (n ? 'dot' : '') + '"></i></button>'; } h += '</div>';
+    h += '<div class="days">'; for (i = 0; i < 7; i++) { var d = addDays(td, i), n = F.dayItems(d).filter(function (x) { return x.kind !== 'busy' && x.kind !== 'r' && !(x.kind === 'cal' && gone(d, x.time, x.end)); }).length; h += '<button data-a="calSel" data-d="' + d + '" class="' + (sel === d ? 'on' : '') + '" aria-pressed="' + (sel === d) + '"><span>' + (i ? DOW(wday(d)) : t('היום')) + '</span><b class="num">' + Number(d.slice(8)) + '</b><i class="' + (n ? 'dot' : '') + '"></i></button>'; } h += '</div>';
     var L = dayRows(sel);
-    h += '<section class="card list">' + (L.length ? L.join('') : emptyBox(sel === td ? t('יום פנוי') : t('עוד אין כאן כלום'))) + btn('nAddDay', '+ ' + esc(tf('הוספה ל{d}', { d: ES_() ? F.dueLabel(sel).toLowerCase() : F.dueLabel(sel) })), 'addrow', { d: sel }) + '</section>';
+    h += '<section class="card list">' + (L.length ? L.join('') : emptyBox(sel === td ? L.hid ? t('זהו להיום') : t('יום פנוי') : t('עוד אין כאן כלום'))) + btn('nAddDay', '+ ' + esc(tf('הוספה ל{d}', { d: ES_() ? F.dueLabel(sel).toLowerCase() : F.dueLabel(sel) })), 'addrow', { d: sel }) + '</section>';
     if (S.calErr === 'api') h += '<p class="lab">' + t('צריך להפעיל את Google Calendar API בפרויקט בגוגל קלאוד, ואז לרענן.') + '</p>';
     h += '<button class="more" data-a="nGo" data-v="tasks"><span>' + t('כל המשימות והתזכורות') + '</span><b>' + F.allTasks().filter(function (x) { return !x.done; }).length + ' ›</b></button>';
     if (!/calendar/.test(String(F.auth().scopes || ''))) h += '<button class="more m2" data-a="calConnect"><span>' + t('לחבר את היומן של גוגל') + '</span><b>›</b></button>';

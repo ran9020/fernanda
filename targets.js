@@ -12,6 +12,7 @@
     'לא לספור ביעד': 'No contar en el objetivo', 'לספור ביעד': 'Contar en el objetivo', 'לא ביעד': 'fuera del objetivo', 'ההוצאה נשארת ברשימה, אבל לא נספרת ביעד': 'El gasto sigue en la lista, pero no cuenta en el objetivo', 'נספרת ביעד ✓': 'Cuenta en el objetivo ✓', '{c}: חרגת מהיעד ב־{a}': '{c}: te pasaste por {a}', '{c}: הקצב מהיר. נשארו {a} ל־{n} ימים': '{c}: vas rápido. Quedan {a} para {n} días',
     'הגדרות של הכסף': 'Ajustes de dinero', 'יעד לחודש': 'Objetivo mensual', 'יעד משותף לחודש': 'Objetivo compartido', 'החודש מתחיל ב־': 'El mes empieza el', 'אמצעי תשלום': 'Medios de pago', 'יום סגירת חשבון': 'Día de saldar cuentas', 'קטגוריות וחנויות': 'Categorías y tiendas', 'לא נקבע': 'Sin definir',
     'לפי הממוצע של {n} חודשים': 'Según el promedio de {n} meses', 'לפי חודש אחד בלבד. כדאי לעדכן בעוד חודש': 'Según un solo mes. Conviene revisarlo en un mes', 'לפי חודש אחד לא מלא, אז ייתכן שזה נמוך מדי': 'Según un mes incompleto, puede quedar bajo', 'הערכה לפי הימים שעברו החודש. כדאי לעדכן בעוד חודש': 'Estimado con los días de este mes. Conviene revisarlo en un mes', 'עוד אין מספיק הוצאות רשומות כדי להציע': 'Todavía no hay suficientes gastos para proponer', '{a} בחודש': '{a} por mes', 'הצעה לתקציב שלך': 'Propuesta de presupuesto', 'היעדים שלך': 'Tus objetivos', 'אפשר לשנות כל סכום. שדה ריק: בלי יעד.': 'Podés cambiar cualquier monto. Vacío: sin objetivo.', 'למלא הכול לפי ההצעה': 'Completar con la propuesta', 'סך היעדים': 'Suma de objetivos', 'יעד לחודש כולו': 'Objetivo del mes', 'בלי הוצאות לאחרונה': 'Sin gastos recientes', 'להציע לי תקציב לפי מה שכבר רשום': 'Proponerme un presupuesto con lo registrado', 'יעדים והצעות': 'Objetivos y propuestas',
+    'להוסיף {n}': 'Sumar {n}',
     'חיות': 'Mascotas', 'אורחים': 'Visitas', 'טיול': 'Viaje', 'בית חכם': 'Google', 'פילטר': 'Filtro', 'הכרטיסים במסך היום': 'Las tarjetas de Hoy', 'להוריד {n}': 'Restar {n}', 'נוסף: {n}': 'Sumado: {n}', 'ירד: {n}': 'Restado: {n}', 'בוטל ✓': 'Deshecho ✓'
   });
   var X = F.X, N = X.N, nis = X.nis, pic = X.pic, btn = X.btn, book = X.book;
@@ -210,10 +211,12 @@
     var r = hs.apply(this, arguments), v = F.hval(h.id);
     [].forEach.call(document.querySelectorAll('#sheet .htile'), function (b) {
       var q = num(b.getAttribute('data-v')), w = document.createElement('div'), m = document.createElement('button'), n = F.isMl(h) ? q + ' ' + t('מ״ל') : F.hnum(h, q); w.className = 'hcell'; b.parentNode.insertBefore(w, b); w.appendChild(b);
-      m.className = 'hminus'; m.textContent = '−'; m.setAttribute('data-a', 'hAdd'); m.setAttribute('data-id', h.id); m.setAttribute('data-v', -Math.min(q, v || q)); m.setAttribute('aria-label', tf('להוריד {n}', { n: n })); m.disabled = !(v > 0); w.appendChild(m);
+      m.className = 'hminus'; m.textContent = '−'; m.setAttribute('data-a', 'hAdd'); m.setAttribute('data-id', h.id); m.setAttribute('data-v', -Math.min(q, v || q)); m.setAttribute('aria-label', tf('להוריד {n}', { n: n })); m.disabled = !(v > 0); var p = document.createElement('button'), s = document.createElement('div'); p.className = 'hplus'; p.textContent = '+'; p.setAttribute('data-a', 'hAdd'); p.setAttribute('data-id', h.id); p.setAttribute('data-v', q); p.setAttribute('aria-label', tf('להוסיף {n}', { n: n })); s.className = 'hstep'; s.appendChild(m); s.appendChild(p); w.appendChild(s);
     });
     return r;
   };
+  /* reaching the goal from inside the window: what is behind the party is up to date too */
+  var add = F.A.hAdd; F.A.hAdd = function (el) { var h = S.priv.find('habits', at(el, 'id')), r = add.apply(this, arguments); if (h && $('celebrate').innerHTML) F.habitSheet(h); return r; };
   var tap = F.A.habitTap;
   F.A.habitTap = function (el) {
     var h = S.priv.find('habits', at(el, 'id')), a = h && F.hval(h.id), r = tap.apply(this, arguments); if (!h) return r; var b = F.hval(h.id);

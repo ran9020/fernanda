@@ -2,7 +2,7 @@
 'use strict';
 
 (function () {
-  Object.assign(window.ES || {}, { 'ציור': 'Dibujo', 'לבחור מהבית': 'De casa', 'כוס ירוקה': 'Taza verde', 'כוס זכוכית': 'Vaso de vidrio', 'בקבוק ירוק': 'Botella verde', 'בקבוק צהוב': 'Botella amarilla', 'כוס קפה': 'Taza de café', 'ספל מנומר': 'Taza leopardo', 'האימוג׳י': 'El emoji', 'מלא!': '¡Lleno!', 'עציץ': 'Planta', 'מה מתמלא': 'Qué se llena' });
+  Object.assign(window.ES || {}, { 'ציור': 'Dibujo', 'לבחור מהבית': 'De casa', 'כוס ירוקה': 'Taza verde', 'כוס זכוכית': 'Vaso de vidrio', 'בקבוק ירוק': 'Botella verde', 'בקבוק צהוב': 'Botella amarilla', 'כוס קפה': 'Taza de café', 'ספל מנומר': 'Taza leopardo', 'האימוג׳י': 'El emoji', 'מלא!': '¡Lleno!', 'עציץ': 'Planta', 'מה מתמלא': 'Qué se llena', 'גוררים כדי לשנות': 'Arrastrá para cambiar', 'כמה היום': 'Cuánto hoy', 'עודכן: {n}': 'Actualizado: {n}' });
   var X = F.X, box = $('sheet'); if (!X || !box) return;
 
   /* the everyday glass: smooth rim, arched facets, thick base */
@@ -47,17 +47,48 @@
     return '<ellipse cx="30" cy="96.500" rx="' + (w * .5).toFixed(1) + '" ry="2.500" fill="#2B211E" opacity=".12"/><g opacity=".26">' + d + '</g>' + (k > 0 ? '<clipPath id="' + id + '"><rect x="-10" y="' + lv.toFixed(1) + '" width="80" height="120"/></clipPath><g clip-path="url(#' + id + ')">' + d + '</g>' + (k < 1 ? '<path d="M' + (x + 1).toFixed(1) + ' ' + lv.toFixed(1) + 'h' + (w - 2).toFixed(1) + '" stroke="#5FA9CC" stroke-width="1.600" stroke-linecap="round"/>' : '') : '');
   };
 
+  /* ---------- dragging: up and down on the drawing, along the bar, or with the arrow keys. It starts from where it is, so a touch by mistake changes nothing ---------- */
+  var slide = function (h, d) {
+    var g = num(h.goal) || 1, v0 = F.hval(h.id), v = v0, mx = Math.max(g, v0), dr = d.querySelector('.hdrag'), sl = d.querySelector('.hslide'), svg = dr.querySelector('svg'), knob = dr.querySelector('.hknob'), c = CUP[F.habCup(h)];
+    var st = F.isMl(h) ? 50 : g >= 1000 ? 100 : /ליטר|liter|litro|ל׳/i.test(h.unit || '') ? .05 : num(h.step) > 0 && num(h.step) < 1 ? num(h.step) : 1, H = c ? c[1] * Math.min(58 / c[0], 102 / c[1]) : 0, rtl = F.lang !== 'es', px = 163 / 106;
+    var show = function () {
+      var k = v / g, p = Math.min(1, v / mx) * 100; svg.innerHTML = F.habPic(h, k); knob.style.display = c ? '' : 'none'; knob.style.top = ((105 - H * Math.min(1, k)) * px).toFixed(1) + 'px';
+      sl.querySelector('.hbar i').style.width = p + '%'; sl.querySelector('.hthumb').style[rtl ? 'right' : 'left'] = p + '%'; d.querySelector('.hv').textContent = F.hnum(h, v);
+      var s = d.querySelector('.hstat'); if (s && v !== v0) s.textContent = v >= g ? t('הגעת ליעד היום') : tf('עוד {n} {u} ליעד', { n: F.hnum(h, g - v), u: F.hunit(h) });
+      sl.setAttribute('aria-valuemin', 0); sl.setAttribute('aria-valuemax', F.hnum(h, mx)); sl.setAttribute('aria-valuenow', F.hnum(h, v)); sl.setAttribute('aria-valuetext', F.hnum(h, v) + ' ' + F.hunit(h));
+    };
+    var save = function () {
+      if (v === v0) return show(); var a = v0, b = v, sh = box.querySelector('.sheet'), y = sh ? sh.scrollTop : 0, foc = document.activeElement === sl; if (S._lastAdd) delete S._lastAdd[h.id]; F.setHabitDay(h, todayStr(), b);
+      var won = !!$('celebrate').innerHTML; F.habitSheet(h); sh = box.querySelector('.sheet'); if (sh) sh.scrollTop = y; if (foc) { var n = box.querySelector('.hslide'); if (n) n.focus(); }
+      if (!won) F.toast(tf('עודכן: {n}', { n: t(h.name) + ' ' + F.hnum(h, b) + ' ' + F.hunit(h) }), 5000, function () { F.setHabitDay(h, todayStr(), a); if (box.querySelector('.hsheet')) F.habitSheet(h); F.toast(t('בוטל ✓')); });
+    };
+    [[dr, 1], [sl, 0]].forEach(function (q) {
+      var el = q[0], up = q[1], at = null, on = false;
+      el.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });   /* not the drag that closes the window */
+      el.addEventListener('pointerdown', function (e) { if (e.button) return; at = up ? e.clientY : e.clientX; on = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+      el.addEventListener('pointermove', function (e) {
+        if (at == null) return; var m = up ? at - e.clientY : (e.clientX - at) * (rtl ? -1 : 1), len = up ? (H || 90) * px : sl.offsetWidth; if (!on && Math.abs(m) < 5) return; on = true; d.classList.add('on');
+        v = Math.max(0, Math.min(mx, Math.round((v0 + m / len * mx) / st) * st)); if (v0 + m / len * mx >= mx) v = mx; v = r2(v); show();
+      });
+      var end = function (e) { if (at == null) return; at = null; d.classList.remove('on'); if (e.type === 'pointercancel') { v = v0; show(); } else if (on) save(); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    });
+    var kt; sl.addEventListener('keydown', function (e) { var k = { ArrowUp: 1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key]; if (!k) return; e.preventDefault(); v = r2(Math.max(0, Math.min(mx, v + k * st))); show(); clearTimeout(kt); kt = setTimeout(function () { if (sl.isConnected) save(); }, 700); });
+    show();
+  };
+
   /* ---------- the habit sheet: its plant instead of the ring, the cups as they look at home ---------- */
   var hs0 = F.habitSheet;
   F.habitSheet = function (h) {
     var r = hs0.apply(this, arguments), sh = box.querySelector('.sheet'), ring = sh && sh.querySelector('.ring'); if (!ring) return r;
     var v = F.hval(h.id), g = num(h.goal) || 1, col = h.color || '#9ED7E6', st = sh.querySelector('.hstat'), d = document.createElement('div'); sh.classList.add('hsheet');
     d.className = 'hhero'; d.style.setProperty('--c', col);
-    d.innerHTML = '<svg viewBox="0 -8 60 106" width="92" height="163" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><div class="grow"><div class="hv num">' + ring.querySelector('.hv').innerHTML + '</div><div class="hg">' + ring.querySelector('.hg').innerHTML + '</div><div class="hbar"><i style="width:' + Math.min(100, Math.round(v / g * 100)) + '%"></i></div></div>';
+    d.innerHTML = '<div class="hdrag"><svg viewBox="0 -8 60 106" width="92" height="163" aria-hidden="true">' + F.habPic(h, v / g) + '</svg><i class="hknob"></i></div><div class="grow"><div class="hv num">' + ring.querySelector('.hv').innerHTML + '</div><div class="hg">' + ring.querySelector('.hg').innerHTML + '</div><div class="hslide" role="slider" tabindex="0" aria-label="' + t('כמה היום') + '"><div class="hbar"><i></i></div><b class="hthumb"></b></div></div>';
     ring.parentNode.replaceChild(d, ring); if (st) { st.textContent = st.textContent.replace(/^✓\s*/, ''); d.querySelector('.grow').appendChild(st); }
     var qs = (h.quick || []).filter(function (q) { return num(q.v) > 0 && (q.e || q.n); });
     [].forEach.call(sh.querySelectorAll('.htile'), function (b, i) { var p = qs[i] && wet(h) ? F.cupPic(qs[i], 64) : '', e = b.querySelector('.e'); if (p && e) { e.innerHTML = p; e.classList.add('cup'); } });
     [].forEach.call(sh.querySelectorAll('.hlinks button,.hlinkbtn'), function (b) { b.textContent = b.textContent.replace(/^(✏️|💡|↩️)\s*/, ''); });
+    var note = document.createElement('div'); note.className = 'hnote'; note.textContent = t('גוררים כדי לשנות'); d.querySelector('.grow').appendChild(note); slide(h, d);
     [].forEach.call(sh.querySelectorAll('.wbars i'), function (b) { if (b.offsetHeight > 4 || b.style.height !== '4px') b.style.background = col; });
     return r;
   };
